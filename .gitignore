@@ -1,0 +1,19 @@
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
+# Secrets: the USGS API key lives in .env or a Windows environment variable, never in git
+.env
+
+# Python virtual environment and caches (rebuilt from requirements.txt)
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data: large and re-downloadable from USGS / IEM, so not stored in git.
+# The data/README.md explains how to rebuild it.
+data/*
+!data/README.md
+
+# Model checkpoints are large; small result CSVs and figures ARE committed
+*.pt
+*.pth
+*.ckpt

@@ -1,0 +1,27 @@
+# AI use log (for ISEF Form 2A)
+
+Tool: Claude (Anthropic), Claude Code desktop app. Used as a cited resource for explaining concepts, feedback, and writing code and setup files.
+Not used to write: the research plan, abstract, poster text, conclusions or citations (ISEF Rules 2026–27, p.3).
+
+Every AI-written code section in the project carries a comment like
+`# AI-assisted (Claude), YYYY-MM-DD, see ai_log.md`.
+
+The full first prompt for this project is saved in `START_PROMPT.md`.
+
+## Earlier AI help (before this log)
+
+- Before 2026-11-16: an AI-run feasibility pilot paired 17 USGS field visits with webcam photos (about 13/17 labels matched). An AI research report became `docs/plan.md`. The pilot's data is not used in the project; I will redo the pilot myself.
+
+## Entries
+
+| Date | What I asked | What the AI did / wrote | Files |
+|---|---|---|---|
+| 2026-11-16 | Read docs/plan.md and the folder, then summarize Phase 0 and the first step for today | Summarized the plan and listed the first tasks (email the SRC chair, confirm an adult sponsor, request an API key). No files changed. | — |
+| 2026-11-16 | "Yes, set up" (set up the folders, git, venv, notebook and AI log) | Created the folder layout; wrote `.gitignore`, `.env.example`, `data/README.md`, a blank-template `notebook.md` and this log | `.gitignore`, `.env.example`, `data/README.md`, `notebook.md`, `ai_log.md`, empty folders |
+| 2026-11-16 | "Why not Python 3.14 or newer ones?" | Explained: ML libraries ship precompiled builds per Python version, and those lag behind new releases. The local venv should match Colab's Python version. Suggested checking Colab with `!python --version`. | — |
+| 2026-11-16 | "Is it still running?" | Said nothing was running and listed the two items waiting on me (Colab's Python version, git name/email) | — |
+| 2026-11-16 | Asked whether the start prompt had been fully carried out | Checked progress against the prompt (below) and added these log rows | `ai_log.md` |
+| 2026-11-16 | Asked for a to-do list to build my next prompt from | Listed the remaining tasks by who does them | — |
+| 2026-11-16 | Shared my API key email; asked whether the key costs money | Said the key is free (api.data.gov does no billing; going over the limit gives HTTP 429). Told me to store the key myself with setx or .env and not paste it into chat. | — |
+| 2026-11-16 | "Only add necessary files and run PowerShell as needed. Don't delete anything." (This project isn't entered in ISEF yet, so I skipped the paperwork step for now.) | Installed Python 3.12.10 next to 3.14 (`py install 3.12-64`); created `.venv`; installed 9 data packages; wrote `requirements.txt` and saved exact versions to `requirements-lock.txt`; wrote `src/check_api_key.py` and tested it with a fake key and with no key (no internet use) | `requirements.txt`, `requirements-lock.txt`, `src/check_api_key.py`, `.venv/` |
+| 2026-11-16 | Gave my git name and email for this repo | Set the repo-local git user.name/user.email; checked the staged files had no key-like strings; made the first commit | `.git/` |

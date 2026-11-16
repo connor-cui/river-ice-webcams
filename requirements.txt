@@ -1,0 +1,14 @@
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
+# Packages for LOCAL work on the laptop (data collection, cleaning, baselines, figures).
+# Neural-network training runs on Google Colab, so PyTorch is NOT installed here.
+# Exact installed versions are recorded in requirements-lock.txt.
+
+requests          # HTTP calls to the USGS APIs, the S3 image bucket and Iowa Mesonet
+python-dotenv     # reads USGS_API_KEY from a git-ignored .env file
+pandas            # tables: visits, cameras, manifest.csv
+numpy             # numeric arrays
+pillow            # open and crop JPEG images
+opencv-python-headless  # brightness and Laplacian-variance blur checks
+scikit-learn      # StratifiedGroupKFold, logistic regression (FDD baseline), metrics
+matplotlib        # figures
+tqdm              # progress bars for long loops
