@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 # Use the CROPPED images: the raw overlay shows the date, and month predicts the label,
 # so raw tiles would let the checker guess (finding from refinement pass 2).
-IMG_DIR = PROCESSED / "images_crop45"
+IMG_DIR = PROCESSED / "images_crop100"  # updated after the all-camera crop check
 TILE_W, TILE_H, COLS, PER_SHEET = 480, 271, 4, 8
 
 

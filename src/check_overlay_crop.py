@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
 
-from qc_images import CROP_PX, IMG_DIR, PROCESSED
+from qc_images import CROP_PX, IMG_DIR, PROCESSED, crop_px_for
 
 BAND, PER_PAGE, LABEL_W = 30, 25, 60
 
@@ -33,7 +33,8 @@ def main():
         for i, r in enumerate(chunk.itertuples()):
             n = start + i + 1
             im = Image.open(IMG_DIR / r.image_key).convert("RGB")
-            sheet.paste(im.crop((0, CROP_PX, 720, CROP_PX + BAND)), (LABEL_W, i * (BAND + 4)))
+            c = crop_px_for(r.image_key)
+            sheet.paste(im.crop((0, c, 720, c + BAND)), (LABEL_W, i * (BAND + 4)))
             d.text((4, i * (BAND + 4) + 6), str(n), fill="black", font=font)
             index.append({"n": n, "camera": r.camera, "page": page})
         sheet.save(out_dir / f"page_{page:02d}.png")
