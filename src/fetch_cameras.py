@@ -1,0 +1,50 @@
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
+"""Step 1: get the NIMS camera list and keep cold-region cameras linked to a USGS gage.
+
+Output: data/interim/cameras_cold.csv (one row per camera; a gage can have several cameras).
+Record fields seen 2026-11-16: camId, nwisId (the gage number), lat, lng, stateAbrv, tz,
+createdDate, newestImageDT, hideCam, smallDir (720-px folder), ingest.intr (minutes).
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+import http_cache as h
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "interim" / "cameras_cold.csv"
+URL = "https://api.waterdata.usgs.gov/nims/v0/cameras"
+LAST_WINTER_END = pd.Timestamp("2026-04-30T23:59:59Z")
+
+
+def main():
+    cams = pd.json_normalize(h.get_json(URL))
+    print(f"All cameras: {len(cams)}")
+    cams["lat"] = pd.to_numeric(cams["lat"], errors="coerce")
+    cams["lng"] = pd.to_numeric(cams["lng"], errors="coerce")
+    cams["createdDate"] = pd.to_datetime(cams["createdDate"], utc=True, errors="coerce")
+    cams["nwisId"] = cams["nwisId"].fillna("").astype(str).str.strip()
+
+    has_gage = cams["nwisId"].str.fullmatch(r"\d{8,15}")
+    visible = cams["hideCam"] != True  # noqa: E712  (treat missing as visible)
+    cold = (cams["lat"] >= 42) | (cams["stateAbrv"] == "AK")
+    old_enough = cams["createdDate"] <= LAST_WINTER_END
+    for name, m in [("linked to a gage", has_gage), ("not hidden", visible),
+                    ("lat>=42 or Alaska", cold), ("created by 2026-04-30", old_enough)]:
+        print(f"  {name:24s}: {m.sum()}")
+
+    keep = cams[has_gage & visible & cold & old_enough].copy()
+    keep["monitoring_location_id"] = "USGS-" + keep["nwisId"]
+    cols = ["camId", "nwisId", "monitoring_location_id", "camName", "stateAbrv", "lat", "lng",
+            "tz", "createdDate", "newestImageDT", "ingest.intr", "smallDir"]
+    keep = keep[[c for c in cols if c in keep.columns]].sort_values(["stateAbrv", "camId"])
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    keep.to_csv(OUT, index=False)
+    print(f"Kept {len(keep)} cameras at {keep['nwisId'].nunique()} gages -> {OUT}")
+    print("By state:", keep["stateAbrv"].value_counts().head(12).to_dict())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
