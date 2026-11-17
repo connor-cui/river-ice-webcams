@@ -1,0 +1,9 @@
+model,ice_as_ice,ice_as_open,open_as_ice,open_as_open
+month,229,57,299,765
+fdd_net,181,90,411,594
+fdd_cum,149,122,486,519
+probe_resnet18,228,58,128,936
+fusion_resnet18,220,51,140,865
+probe_dinov2_vits14,248,38,64,1000
+fusion_dinov2_vits14,235,36,77,928
+lpft_resnet18,237,49,111,953

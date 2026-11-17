@@ -19,7 +19,7 @@ Rules for this notebook:
 | G1a | Paired-visit count above my threshold | pass (473 ice visits at camera gages) | 2026-11-16 |
 | G1b | ≥60% visits paired; ≥75% labels agree on ~50 pairs | pass (84% paired; 89% agree, AI-checked) | 2026-11-16 |
 | G1 | ≥150 usable ice images + enough Nov–Apr open | pass (365 ice / 1,226 open after QC) | 2026-11-16 |
-| G2 | Pipeline runs on Colab; beats majority class on site-grouped validation | not started | |
+| G2 | Pipeline runs on Colab; beats majority class on site-grouped validation | pass (final dev run below; locked test still unscored) | 2026-11-17 |
 | G3 | Comparison table with CIs; locked test sites scored once | not started | |
 
 ---
@@ -124,6 +124,47 @@ data/processed/archive_v1_nearest_frame/, results in git history).
 **Label check on the corrected frames (Claude, blind, cropped tiles, 25 ice + 25 open dev images across states, seed 11):**
 39/42 clear calls agree = 93% (78% if the 8 unclear count as misses). All 3 disagreements are Ice-Cover labels that
 look open. (3 of the 8 unclear were standpipe images, since excluded.) Still AI-checked: my own check is the gold standard.
+
+---
+
+## 2026-11-17 — Final Phase 2 dev results on the corrected data (recorded by Claude; facts only)
+
+**Data used:** 1,559 ice/open images (crew-free frames, crops, QC) → dev 1,350 images (286 ice) in 5 group-wise
+folds; locked test 209 images (62 ice) at 39 never-scored gages, **not scored**. All 34 pipeline checks pass
+(`src/verify_pipeline.py`).
+
+**How the run happened:** frozen probes + fusion on the laptop CPU (`run_probes_local.py`); LP-FT ResNet-18 on
+Colab (T4, Python 3.13.16), one seed per cell (~12 min each). A first Colab session died when the tab was reloaded
+(probably Chrome memory saving), so results are now saved per seed. Seeds 0–1 were downloaded from Colab's Files
+panel; seed 2's predictions were copied from the notebook output and checked against an image-order MD5,
+the count, the sum and an order-sensitive hash (all matched; values rounded to 5 decimals).
+
+**Balanced accuracy, dev out-of-fold (results/phase2_comparison.csv), all / month-matched / Jan–Feb:**
+
+| Model | All dev | Month-matched | Jan–Feb |
+|---|---|---|---|
+| Month only | 0.760 | 0.500 | 0.500 |
+| FDD net | 0.629 | 0.672 | 0.718 |
+| FDD cumulative | 0.533 | 0.643 | 0.677 |
+| ResNet-18 probe | 0.838 | 0.793 | 0.819 |
+| ResNet-18 + FDD fusion | 0.836 | 0.789 | 0.815 |
+| LP-FT ResNet-18, seed 0 | 0.862 | 0.841 | 0.869 |
+| LP-FT, 3 seeds mean ± SD | 0.868 ± 0.008 | 0.840 ± 0.004 | 0.866 ± 0.005 |
+| DINOv2 probe | 0.903 | 0.869 | 0.885 |
+| DINOv2 + FDD fusion | 0.895 | 0.859 | 0.871 |
+
+**Paired group-bootstrap differences (results/phase2_paired.csv; 36 intervals, so single borderline ones are weak):**
+- Every image model minus month: positive on all three subsets; no CI includes 0.
+- Fusion minus its own probe: −0.011 to +0.003; every CI includes 0.
+- Fusion minus FDD alone: +0.10 to +0.27; no CI includes 0.
+- LP-FT (seed 0) minus ResNet-18 probe: +0.024 all dev (CI includes 0); +0.048 month-matched and +0.050 Jan–Feb (CIs just exclude 0).
+- DINOv2 probe minus LP-FT: +0.041 all dev (CI excludes 0); +0.028 and +0.016 on the other two (CIs include 0).
+
+**Per month, DINOv2 probe (results/phase2_per_month.csv):** balanced accuracy 0.77 (Nov, only 7 ice), 0.87 (Dec),
+0.90 (Jan), 0.87 (Feb), 0.86 (Mar), 0.98 (Apr, only 6 ice).
+
+**Not done yet / for me:** my own conclusions; my own blind label check; Grad-CAM / masking shortcut tests,
+the leakage demo and the single locked-test scoring (Phase 3).
 
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
