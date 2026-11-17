@@ -48,6 +48,16 @@ Rules for this notebook:
 - **Open question for me: the season shortcut.** Ice is mostly Dec–Feb; open is mostly Nov, Mar, Apr. In Dec–Feb alone: 289 ice vs 330 open. Options: (a) Dec–Feb only, (b) match months between classes, (c) keep everything + a month-only baseline + results by month.
 - Leakage notes for Phase 3: 157 gages have only open visits and 21 only ice, so splits must be grouped by site; a few same-day duplicate visits need de-duplication.
 
+**Decision (made by Claude at my request: "do the optimal method of your choice"; basis: reports/Season confound and class balance.md):**
+- Class balance: keep every ice/open image at the natural ratio (~1:3.4); no undersampling. Use ONE correction per model: class weights recomputed in each training fold (or a threshold tuned on an inner site-grouped split, never both).
+- Season shortcut: train on all months, but (1) every model must beat a month-only baseline on the same folds; (2) report results per month, with Jan–Feb as the fair test; (3) also score a month-matched evaluation subset (equal ice/open per month inside each test fold). Optional later arm: train on month-matched data and compare.
+- Splits: one frame per gage per day; ~20% of gages locked as the final test set (StratifiedGroupKFold, 5 splits, fold 0, stratified by label × season bin, seed 20261116), scored ONCE at the end; the other gages are split into 5 site-grouped dev folds with the same seed. Main task = ice vs open; shore/anchor kept aside for a later secondary analysis.
+
+**Splits and baselines (AI-run, 2026-11-16):**
+- results/splits.csv (seed 20261116): locked test = 55 gages / 318 images (73 ice), NOT to be scored until the end. Dev = 235 gages in 5 folds of ~255 images (58–59 ice each). Month-matched eval subset: 534 dev / 130 test images.
+- Dev baselines (out-of-fold, site-bootstrap 95% CI): majority 0.50. Month-only: bal. acc. 0.765 [0.73, 0.80], ROC-AUC 0.81 on all dev, but 0.50 on the month-matched subset and 0.50 in Jan–Feb.
+- So: an image model must beat 0.765 on all dev images, and anything above 0.50 on the month-matched / Jan–Feb subsets is signal that doesn't come from the season.
+
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
 
