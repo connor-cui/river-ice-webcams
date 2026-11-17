@@ -1,0 +1,10 @@
+images,model,C,n,n_ice,bal_acc,ci,roc_auc
+all 2024-25 dev images,train 2023-24 -> test 2024-25,1.0,453,117,0.8435210622710623,"[0.797, 0.891]",0.9376780626780626
+all 2024-25 dev images,main site-group CV,per fold,453,117,0.8961004273504274,"[0.858, 0.930]",0.9528133903133903
+"2024-25, gage groups unseen in training winters",train 2023-24 -> test 2024-25,1.0,134,35,0.8352092352092353,"[0.743, 0.924]",0.9235209235209235
+"2024-25, gage groups unseen in training winters",main site-group CV,per fold,134,35,0.8873015873015873,"[0.807, 0.949]",0.9567099567099567
+all 2025-26 dev images,train 2023-24+2024-25 -> test 2025-26,0.01,568,137,0.9154317746879604,"[0.888, 0.940]",0.9631480007451692
+all 2025-26 dev images,main site-group CV,per fold,568,137,0.9046522261926939,"[0.875, 0.932]",0.9578471387200027
+"2025-26, gage groups unseen in training winters",train 2023-24+2024-25 -> test 2025-26,0.01,65,26,0.9102564102564104,"[0.837, 0.980]",0.945759368836292
+"2025-26, gage groups unseen in training winters",main site-group CV,per fold,65,26,0.8717948717948718,"[0.790, 0.952]",0.9299802761341223
+all 2024-25 dev images,size-matched control: train 329 random 2025-26 images (32 ice) -> test 2024-25,per seed,453,117,0.8617368742368743,5 seeds: 0.844-0.877,0.9443223443223443

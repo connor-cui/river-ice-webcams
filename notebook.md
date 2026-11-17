@@ -186,3 +186,38 @@ the leakage demo and the single locked-test scoring (Phase 3).
 
 **Next:**
 -
+
+## 2026-11-17 — Phase 3 dev-only checks and the frozen test protocol (recorded by Claude; facts only)
+
+**Protocol:** `docs/phase3_protocol.md` was written and committed **before any locked-test image was downloaded,
+embedded or scored**. It fixes the primary model (DINOv2 probe), metric (balanced accuracy at 0.5), two primary
+comparisons (DINOv2 − month, DINOv2 − FDD net; Holm), the one-time scoring safeguard and the shortcut-test decision
+rule. Background: `reports/Phase 3 test design.md` (deep research).
+
+**Leakage demo (results/phase3_leakage.csv; same images and tuning, only the fold rule changes; 5 seeds each):**
+
+| Model | Site-group folds (locked) | Site-winter folds | Random image folds |
+|---|---|---|---|
+| DINOv2 probe | 0.903 [0.880, 0.924] | 0.911 ± 0.003 | 0.917 ± 0.004 |
+| ResNet-18 probe | 0.838 [0.804, 0.868] | 0.847 ± 0.004 | 0.865 ± 0.006 |
+| 1-nearest-neighbour look-up (DINOv2) | 0.830 [0.801, 0.857] | 0.839 ± 0.006 | 0.860 ± 0.007 |
+| Site memory (never looks at the image) | 0.500 | 0.706 ± 0.011 | 0.732 ± 0.008 |
+
+- DINOv2 gap, random seed 0 minus site-group: +0.011 [−0.003, +0.026] (paired group bootstrap).
+- Site-ID probe (results/phase3_site_id.csv): the DINOv2 embedding names the site for 95.4% of 945 images from 99
+  sites (chance 2.1%), so the embeddings do recognise each camera.
+- "Site-winter folds" = a site can be in training, but only from other winters.
+
+**Across-winter checks (results/phase3_temporal.csv; DINOv2 probe):**
+
+| Train → test | Images | Forward-in-time | Main site-group CV, same images |
+|---|---|---|---|
+| 2023-24 → 2024-25 | all 453 (117 ice) | 0.844 [0.797, 0.891], AUROC 0.938 | 0.896, AUROC 0.953 |
+| 2023-24 → 2024-25 | 134 from unseen groups (35 ice) | 0.835 [0.743, 0.924] | 0.887 |
+| 2023-25 → 2025-26 | all 568 (137 ice) | 0.915 [0.888, 0.940], AUROC 0.963 | 0.905, AUROC 0.958 |
+| 2023-25 → 2025-26 | 65 from unseen groups (26 ice) | 0.910 [0.837, 0.980] | 0.872 |
+| size-matched control: 329 random 2025-26 images (32 ice) → 2024-25 | all 453 | 0.862 (5 seeds 0.844–0.877), AUROC 0.944 | — |
+
+- Ice share per dev winter: 2023-24 9.7% (32/329), 2024-25 25.8%, 2025-26 24.1%.
+- The 2023-24-only model is trained on 329 images with 32 ice; the size-matched control trained on the same
+  number of images from a *later* winter scores about the same on 2024-25.
