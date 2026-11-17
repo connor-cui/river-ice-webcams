@@ -24,7 +24,9 @@ def score(df):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checker", default="claude")
-    ap.add_argument("--dir", default="g1b_check", help="folder under data/processed")
+    ap.add_argument("--dir", required=True,
+                    help="folder under data/processed written by make_contact_sheet.py, e.g. "
+                         "g1b_check_manifest_MN_2024-25_seed7")
     a = ap.parse_args()
     global CHECK_DIR
     CHECK_DIR = CHECK_DIR.parent / a.dir
@@ -43,8 +45,9 @@ def main():
     bad = df[df["verdict"].isin(["ice", "open"]) & (df["verdict"] != df["label"])]
     if len(bad):
         print("\nDisagreements:")
-        print(bad[["idx", "label", "verdict", "control_condition", "gap_min", "site",
-                   "visit_time_utc", "note"]].to_string(index=False))
+        cols = [c for c in ["idx", "label", "verdict", "control_condition", "gap_min", "site",
+                            "camera", "visit_time_utc", "note"] if c in bad.columns]
+        print(bad[cols].to_string(index=False))
     df.to_csv(CHECK_DIR / f"scored_{a.checker}.csv", index=False)
     return 0
 

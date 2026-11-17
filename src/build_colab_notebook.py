@@ -16,16 +16,18 @@ the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska came
 
 Results are kept in this Colab session (`/content/out`) and the last cell downloads them as
 `phase2_results.zip`. If Colab disconnects, run all again (the upload is needed again).
-Expected time: images ~3 min, embeddings ~5 min, LP-FT ~5–10 min per fold."""),
-    ("code", """import os, sys, json, zipfile, torch
-DATA, OUT = '/content/data', '/content/out'
+Expected time: images ~3 min, embeddings ~5 min, LP-FT ~15 min per seed (3 seeds)."""),
+    ("code", """import os, sys, json, zipfile, hashlib, torch
+DATA = '/content/data'
+if not os.path.exists('/content/colab_phase2_small.zip'):
+    from google.colab import files
+    files.upload()   # choose data/processed/colab_phase2_small.zip
+zipfile.ZipFile('/content/colab_phase2_small.zip').extractall(DATA)   # always refresh from the package
+# results folder is named after the split's fingerprint, so caches from an old split are never reused
+OUT = '/content/out_' + hashlib.md5(open(f'{DATA}/splits_dev.csv', 'rb').read()).hexdigest()[:8]
 os.makedirs(OUT, exist_ok=True)
-if not os.path.exists(f'{DATA}/splits_dev.csv'):
-    if not os.path.exists('/content/colab_phase2_small.zip'):
-        from google.colab import files
-        files.upload()   # choose data/processed/colab_phase2_small.zip
-    zipfile.ZipFile('/content/colab_phase2_small.zip').extractall(DATA)
 sys.path.insert(0, DATA)
+print('results folder:', OUT)
 print('Python', sys.version.split()[0], '| GPU:',
       torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - switch runtime to GPU!')"""),
     ("code", """import numpy as np, pandas as pd, phase2_models as pm
@@ -44,10 +46,11 @@ for name in ['resnet18', 'dinov2_vits14']:
     print(name, emb.shape)
 res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_probe.csv')
 res.round(3)"""),
-    ("markdown", "## 3. LP-FT ResNet-18 (5 folds; resumes from cached folds)"),
+    ("markdown", "## 3. LP-FT ResNet-18 (5 folds x 3 seeds; resumes from cached folds)"),
     ("code", """import time
 t0 = time.time()
-probs['lpft_resnet18'] = pm.lpft_cv(d, IMG, OUT, seed=0)
+for seed in (0, 1, 2):          # plan.md: three seeds for training randomness
+    probs[f'lpft_resnet18_s{seed}'] = pm.lpft_cv(d, IMG, OUT, seed=seed)
 print(f'LP-FT done in {(time.time() - t0) / 60:.0f} min')
 res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_phase2.csv')
 oof = d[['image_key', 'site', 'month', 'fold', 'mm_eval', 'y']].copy()

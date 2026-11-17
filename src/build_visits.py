@@ -36,6 +36,8 @@ def build_visits(raw):
         "control_condition": g["control_condition"].first(),
         "n_timed": g["t"].count(),
         "visit_time_utc": g["t"].median(),           # middle of the visit's readings
+        "t_first": g["t"].min(),                     # crew is on site roughly t_first..t_last
+        "t_last": g["t"].max(),
         "visit_span_min": (g["t"].max() - g["t"].min()).dt.total_seconds() / 60,
         "winter": g["winter"].first(),
     }).reset_index()

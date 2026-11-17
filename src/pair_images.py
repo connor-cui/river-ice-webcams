@@ -1,13 +1,19 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
-"""Step 5-6: pair each visit with the nearest 720-px webcam photo on S3, write a manifest.
+"""Step 5-6: pair each visit with a crew-free 720-px webcam photo on S3, write a manifest.
 
 Usage:
     python pair_images.py --state MN --winter 2024-25 --download   # pilot
     python pair_images.py --download                                # everything
 
 S3 keys look like 720/<camId>/<camId>___YYYY-MM-DDTHH-MM-SSZ.jpg (UTC). Within one camera,
-alphabetical key order is time order, so listing with start-after = (visit - 60 min) returns
-the photos around the visit. Matches further than 60 minutes away are rejected.
+alphabetical key order is time order, so listing with start-after = <window start> returns
+the photos in a time window.
+
+Rule (refinement round 1, 2026-11-16): the photo closest to the visit's time ON SITE caught the
+field crew standing on the ice ("people = ice" shortcut). So only frames 20-80 min BEFORE the
+first reading or 20-80 min AFTER the last reading are eligible; the one nearest the visit wins.
+(Round 2: the BEFORE window now starts at 45 min, because crews set up 20-45 min before the first reading.)
+gap_min is signed minutes from the nearest reading (negative = before the crew arrived).
 """
 import argparse
 import sys
@@ -25,7 +31,9 @@ PROCESSED = ROOT / "data" / "processed"
 IMG_DIR = ROOT / "data" / "raw" / "images"
 BUCKET = "https://usgs-nims-images.s3.amazonaws.com/"
 NS = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
-WINDOW_MIN = 60
+# Refinement round 2: an eye check of 24 ice frames per window found crews in ~15% of frames 20-45 min
+# BEFORE the first reading (setting up / drilling), vs ~0-4% at 45-80 min before and 20-80 min after.
+CREW_BUFFER_BEFORE_MIN, CREW_BUFFER_AFTER_MIN, MAX_OFFSET_MIN = 45, 20, 80
 
 
 def key_time(key):
@@ -34,14 +42,14 @@ def key_time(key):
     return pd.to_datetime(stamp, format="%Y-%m-%dT%H-%M-%SZ", utc=True, errors="coerce")
 
 
-def candidates(cam, visit_t, interval_min):
-    """List photo keys for this camera from (visit - 60 min) onward, within +-60 min."""
-    start = visit_t - pd.Timedelta(minutes=WINDOW_MIN)
+def list_window(cam, start, end, interval_min):
+    """All (key, time, size) for this camera with start <= time <= end (follows truncation)."""
     start_after = f"720/{cam}/{cam}___{start:%Y-%m-%dT%H-%M-%S}Z.jpg"
     interval = interval_min if interval_min and interval_min > 0 else 5
-    max_keys = min(1000, int(2 * WINDOW_MIN / interval) + 10)
+    span = (end - start).total_seconds() / 60
+    max_keys = min(1000, int(span / interval) + 10)
     out = []
-    for _page in range(20):  # follow truncated listings until past visit + 60 min
+    for _page in range(20):
         xml = h.get(BUCKET, {"list-type": "2", "prefix": f"720/{cam}/", "start-after": start_after,
                              "max-keys": str(max_keys)}, pause=0.5)
         root = ET.fromstring(xml)
@@ -51,10 +59,9 @@ def candidates(cam, visit_t, interval_min):
             t = key_time(k)
             if pd.isna(t):
                 continue
-            gap = (t - visit_t).total_seconds() / 60
-            if gap > WINDOW_MIN:
+            if t > end:
                 return out
-            out.append((k, t, gap, int(c.find("s3:Size", NS).text)))
+            out.append((k, t, int(c.find("s3:Size", NS).text)))
         truncated = root.findtext("s3:IsTruncated", default="false", namespaces=NS) == "true"
         if not truncated or not contents:
             return out
@@ -62,11 +69,23 @@ def candidates(cam, visit_t, interval_min):
     return out
 
 
+def candidates(cam, t_first, t_last, interval_min):
+    """Crew-free frames: [t_first-80, t_first-45] and [t_last+20, t_last+80] minutes.
+    Returns (key, time, signed gap to nearest reading in min, size)."""
+    bb, ba = pd.Timedelta(minutes=CREW_BUFFER_BEFORE_MIN), pd.Timedelta(minutes=CREW_BUFFER_AFTER_MIN)
+    m = pd.Timedelta(minutes=MAX_OFFSET_MIN)
+    out = [(k, t, (t - t_first).total_seconds() / 60, s)
+           for k, t, s in list_window(cam, t_first - m, t_first - bb, interval_min)]
+    out += [(k, t, (t - t_last).total_seconds() / 60, s)
+            for k, t, s in list_window(cam, t_last + ba, t_last + m, interval_min)]
+    return out
+
+
 def pair(vc):
     rows = []
     vc = vc.rename(columns={"ingest.intr": "interval_min"})  # dotted name isn't a valid attribute
     for r in tqdm(vc.itertuples(index=False), total=len(vc), desc="pairing"):
-        cands = candidates(r.camId, r.visit_time_utc, r.interval_min)
+        cands = candidates(r.camId, r.t_first, r.t_last, r.interval_min)
         best = min(cands, key=lambda c: abs(c[2])) if cands else None
         rows.append({
             "field_visit_id": r.field_visit_id, "site": r.monitoring_location_id, "camera": r.camId,
@@ -83,7 +102,7 @@ def pair(vc):
                                       "visit_time_utc", "control_condition", "label", "n_candidates",
                                       "image_key", "image_time_utc", "gap_min", "image_bytes", "month"])
     out["gap_min"] = pd.to_numeric(out["gap_min"])  # all-None column would otherwise be object
-    out["high_conf"] = out["gap_min"].abs() <= 30    # plan: <= 30 min = high-confidence subset
+    out["high_conf"] = out["gap_min"].abs() <= 30    # plan.md: <= 30 min = high-confidence subset
     # one gage can have several cameras: keep the camera whose photo is closest in time
     out["abs_gap"] = out["gap_min"].abs()
     paired = (out.dropna(subset=["image_key"]).sort_values("abs_gap")
@@ -108,8 +127,9 @@ def main():
     ap.add_argument("--download", action="store_true")
     a = ap.parse_args()
 
-    vc = pd.read_csv(INTERIM / "visits_at_cameras.csv", parse_dates=["visit_time_utc"])
-    vc["visit_time_utc"] = pd.to_datetime(vc["visit_time_utc"], utc=True)
+    vc = pd.read_csv(INTERIM / "visits_at_cameras.csv")
+    for c in ("visit_time_utc", "t_first", "t_last"):
+        vc[c] = pd.to_datetime(vc[c], utc=True)
     if a.state:
         vc = vc[vc["stateAbrv"] == a.state]
     if a.winter:
@@ -126,7 +146,8 @@ def main():
 
     rate = len(paired) / n_visits if n_visits else 0
     print(f"\nPaired {len(paired)}/{n_visits} visits = {rate:.0%} (G1b needs >= 60%)")
-    print(f"  within 30 min: {(paired['gap_min'].abs() <= 30).sum()}")
+    print(f"  within 30 min of a reading: {paired['high_conf'].sum()}; "
+          f"before crew: {(paired['gap_min'] < 0).sum()}, after crew: {(paired['gap_min'] > 0).sum()}")
     if len(paired):
         print(pd.crosstab(paired["label"], paired["winter"], margins=True).to_string())
         print("\nLabel by month (season-shortcut check):")

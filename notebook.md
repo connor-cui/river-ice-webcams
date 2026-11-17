@@ -86,6 +86,45 @@ Rules for this notebook:
 - Gate G2: PASS (also confirmed by the notebook's own check).
 - Reading: fine-tuning helps the CNN (+0.025 over its frozen probe), but the frozen ViT (DINOv2) is still best. Adding FDD helps DINOv2 by ~0 and hurts ResNet-18 slightly. Paired CIs in results/phase2_paired.csv.
 
+---
+
+## 2026-11-16 (later) — Corrections and refinement rounds 1–2 (recorded by Claude; see ai_log.md)
+
+**Labelling AI-written lines above.** These lines in the entries above are Claude's interpretations, not my
+conclusions: the "Decision (made by Claude…)" block; "So: an image model must beat…"; "…means the model isn't
+just reading the season"; and "Reading: fine-tuning helps the CNN…". I'll write my own conclusions.
+
+**Number corrections (version-1 data):** images without AFDD were 87 of 1,590 (not 81); 290 gages in the splits
+(not 298); FDD month-matched balanced accuracy was 0.6745 → 0.67 (not 0.68). The G1a count is 501 Ice-Cover visits
+before the 120-minute span rule, 473 after it. Two version-1 claims don't hold up under paired tests: "fine-tuning
+helps" (+0.025, CI includes 0) and "FDD hurts ResNet-18" (−0.005 on the same images, CI includes 0).
+
+**Everything from version 1 onward is superseded** by the corrected pipeline below (version-1 manifests in
+data/processed/archive_v1_nearest_frame/, results in git history).
+
+**Changes made after two independent AI reviews:**
+- Photos are chosen **when the crew isn't there**: 45–80 min before the first reading, or 20–80 min after the last.
+  The nearest-in-time photo often showed hydrographers on the ice ("people = ice" shortcut). Eye check of
+  24 ice frames per window: crews in ~15% at 20–45 min before, ~0–4% in the windows now used (a known limitation).
+- **Bottom-of-frame text** cropped on 23 cameras (+1 found later: AK Willow); top crop stays 100 px (120 px for 2 AK cameras).
+- **4 "STANDPIPE" cameras** filmed an instrument, not the river; they're excluded (their gages have river-view cameras).
+  One frame pointing at the sky (Yahara at Stoughton) is excluded. Every camera checked by eye (camera_overview.py).
+- **Splits:** gages within **10 km** are one group. **The locked test set contains only the 39 round-0 test gages
+  that no model has ever scored** (results/original_test_gages.csv), ≥10.3 km from any dev gage; 216 images
+  (66 ice). The first redraw had moved 39 already-scored gages into test, so it was rejected
+  (results/locked_groups_REJECTED_round1_test_had_seen_gages.csv). The lock is results/locked_groups.csv and is never recomputed.
+- **FDD:** one weather station per gage-winter; Nov–Mar must be complete; day-before uses the local date; all states searched.
+- **Statistics:** every logistic model (month, FDD, probes, fusion) is tuned the same way (C on an inner group-wise
+  split, threshold 0.5 with class weights; a tuned threshold would stack two corrections). Bootstrap resamples
+  gage groups; paired tests report the observed difference; comparisons are fixed in advance in analyze_phase2.py;
+  LP-FT runs 3 seeds (paired tests use seed 0). PR-AUC and confusion matrices added.
+- high_conf back to ≤30 min (plan.md).
+- Deviation from plan.md: input 224×448 (frames are ~2.4:1); threshold fixed at 0.5 (see above).
+
+**Label check on the corrected frames (Claude, blind, cropped tiles, 25 ice + 25 open dev images across states, seed 11):**
+39/42 clear calls agree = 93% (78% if the 8 unclear count as misses). All 3 disagreements are Ice-Cover labels that
+look open. (3 of the 8 unclear were standpipe images, since excluded.) Still AI-checked: my own check is the gold standard.
+
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
 

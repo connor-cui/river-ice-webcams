@@ -13,12 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "data" / "processed" / "colab_phase2.zip"
-LOCAL = ROOT / "data" / "processed" / "phase2_local"
+LOCAL = ROOT / "data" / "processed" / "phase2_local_v2"
 
 
 def main():
-    if not (LOCAL / "splits_dev.csv").exists():
-        zipfile.ZipFile(PKG).extractall(LOCAL)
+    zipfile.ZipFile(PKG).extractall(LOCAL)   # always refresh tables/code/images from the current package
     sys.path.insert(0, str(ROOT / "src"))
     import pandas as pd
     import phase2_models as pm

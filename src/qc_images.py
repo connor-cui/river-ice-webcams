@@ -37,20 +37,66 @@ CROP_OVERRIDES = {"AK_Red_Cloud_River_at_Anton_Larsen_Bay_near_Kodiak": 120,
 CROP_DIR = PROCESSED / f"images_crop{CROP_PX}"
 
 
+# Refinement round 1: some cameras burn the date/site/logo into the BOTTOM of the frame. Pixels to cut
+# from the bottom, per camera, found by checking every camera with check_overlay_crop.py --where bottom.
+# 23 cameras found by two text-contrast scores + visual check of every flagged band (2026-11-16);
+# 70 px where the bottom overlay has 3-4 lines, 50 px for one-two lines or a logo.
+BOTTOM_OVERRIDES = {
+    "AK_Matanuska_River_at_Palmer": 70,
+    "AK_Phelan_Creek_near_Paxson": 70,
+    "AK_WILLOW_C_NR_WILLOW_AK": 50,   # small bottom-left text, found in the round-2 blind check
+    "ME_Kennebec_River_at_Calumet_Bridge_at_Augusta": 50,
+    "ME_Penobscot_River_at_Bangor": 50,
+    "MT_Yellowstone_River_Fish_Bypass_Channel_near_Intake": 50,
+    "MT_Yellowstone_River_at_Miles_City": 50,
+    "NE_Missouri_River_at_Decatur": 50,
+    "NE_Niobrara_River_bl_Soldier_Cr_nr_Niobrara_Nebr": 50,
+    "NY_MOHAWK_RIVER_AT_LOCK_9_AT_ROTTERDAM_JUNCTION_HOME_VIEW": 50,
+    "NY_Mohawk_River_at_Freemans_Bridge_in_Schenectady": 50,
+    "NY_Mohawk_River_at_Lock_8_near_Schenectady": 50,
+    "NY_Mohawk_River_at_Rexford": 50,
+    "NY_Mohawk_River_at_Stockade_at_Schenectady": 50,
+    "NY_Mohawk_River_at_Vischer_Ferry_Dam": 50,
+    "OR_Breitenbush_River_above_French_Creek_near_Detroit": 50,
+    "WA_Columbia_River_at_Vancouver": 50,
+    "WA_Cowlitz_River_at_Castle_Rock": 50,
+    "WI_Clam_River_above_Clam_Dam_near_Siren": 50,
+    "WI_JUMP_RIVER_AT_SHELDON": 70,
+    "WI_KK11th": 50,
+    "WI_Menomonee_River_at_Wauwatosa_ABOVE_WATER_FISH_CAMERA": 50,
+    "WI_Oconto_River_near_Gillett": 50,
+    "WI_Yellow_River_at_Babcock": 70,
+}
+
+
+# single frames found by eye (camera_overview.py) that do not show the river, e.g. camera knocked skyward
+EXCLUDE_IMAGES = {
+    "720/WI_Yahara_River_at_Forton_Street_Bridge_at_Stoughton/"
+    "WI_Yahara_River_at_Forton_Street_Bridge_at_Stoughton___2023-11-06T23-01-00Z.jpg",  # sky and wires only
+}
+
+
 def crop_px_for(key):
-    """Crop depth for an image key '720/<camId>/<file>.jpg'."""
+    """Top crop depth for an image key '720/<camId>/<file>.jpg'."""
     cam = key.split("/")[1] if "/" in key else ""
     return CROP_OVERRIDES.get(cam, CROP_PX)
-TH = {"mean_min": 40, "lapvar_min": 100, "std_min": 15, "kb_min": 15}
 
 
-def measure(path, crop_px=CROP_PX):
+def bottom_px_for(key):
+    cam = key.split("/")[1] if "/" in key else ""
+    return BOTTOM_OVERRIDES.get(cam, 0)
+
+
+TH ={"mean_min": 40, "lapvar_min": 100, "std_min": 15, "kb_min": 15}
+
+
+def measure(path, crop_px=CROP_PX, bottom_px=0):
     """Return (crop_bgr, metrics dict) for one image file, or (None, {...error}) if unreadable."""
     kb = path.stat().st_size / 1024
     img = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)  # unicode-safe
     if img is None:
         return None, {"kb": kb, "read_ok": False}
-    crop = img[crop_px:, :, :]
+    crop = img[crop_px:img.shape[0] - bottom_px, :, :]
     grey = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     return crop, {
         "kb": round(kb, 1), "read_ok": True,
@@ -88,15 +134,15 @@ def main():
         if not src.exists():
             rows.append({"qc_fail": "missing"})
             continue
-        crop, met = measure(src, crop_px_for(key))
-        met["crop_px"] = crop_px_for(key)
+        crop, met = measure(src, crop_px_for(key), bottom_px_for(key))
+        met["crop_px"], met["crop_bottom_px"] = crop_px_for(key), bottom_px_for(key)
         if crop is not None:
             # crops are derived files: always rewrite so they match the current crop rule
             dest = CROP_DIR / key
             dest.parent.mkdir(parents=True, exist_ok=True)
             ok, buf = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
             buf.tofile(str(dest))
-        met["qc_fail"] = flag(met)
+        met["qc_fail"] = "not_river" if key in EXCLUDE_IMAGES else flag(met)
         rows.append(met)
     q = pd.concat([m.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
     q["qc_pass"] = q["qc_fail"].fillna("") == ""

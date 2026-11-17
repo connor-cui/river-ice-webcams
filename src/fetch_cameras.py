@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "interim" / "cameras_cold.csv"
 URL = "https://api.waterdata.usgs.gov/nims/v0/cameras"
 LAST_WINTER_END = pd.Timestamp("2026-04-30T23:59:59Z")
+# cameras found by eye (one-photo-per-camera contact sheet) not to show the river; filled in after review
+NOT_RIVER = set()
 
 
 def main():
@@ -26,15 +28,23 @@ def main():
     cams["createdDate"] = pd.to_datetime(cams["createdDate"], utc=True, errors="coerce")
     cams["nwisId"] = cams["nwisId"].fillna("").astype(str).str.strip()
 
-    has_gage = cams["nwisId"].str.fullmatch(r"\d{8,15}")
+    # real gage number: 8-15 digits and not a placeholder like 11111111 / 00000000 / 88888888
+    has_gage = (cams["nwisId"].str.fullmatch(r"\d{8,15}")
+                & ~cams["nwisId"].str.fullmatch(r"(\d)\1+"))
     visible = cams["hideCam"] != True  # noqa: E712  (treat missing as visible)
     cold = (cams["lat"] >= 42) | (cams["stateAbrv"] == "AK")
     old_enough = cams["createdDate"] <= LAST_WINTER_END
-    for name, m in [("linked to a gage", has_gage), ("not hidden", visible),
-                    ("lat>=42 or Alaska", cold), ("created by 2026-04-30", old_enough)]:
+    # plan: "with images from 2023 on" -> newest image must be after the first winter's start
+    recent = pd.to_datetime(cams["newestImageDT"], utc=True, errors="coerce") >= pd.Timestamp("2023-11-01", tz="UTC")
+    for name, m in [("linked to a real gage", has_gage), ("not hidden", visible),
+                    ("lat>=42 or Alaska", cold), ("created by 2026-04-30", old_enough),
+                    ("images since 2023-11", recent)]:
         print(f"  {name:24s}: {m.sum()}")
 
-    keep = cams[has_gage & visible & cold & old_enough].copy()
+    # refinement round 2: "..._STANDPIPE" cameras film an instrument standpipe, not the river
+    river_view = ~cams["camId"].str.upper().str.endswith("_STANDPIPE") & ~cams["camId"].isin(NOT_RIVER)
+    print(f"  {'river view (not standpipe)':24s}: {river_view.sum()}")
+    keep = cams[has_gage & visible & cold & old_enough & recent & river_view].copy()
     keep["monitoring_location_id"] = "USGS-" + keep["nwisId"]
     cols = ["camId", "nwisId", "monitoring_location_id", "camName", "stateAbrv", "lat", "lng",
             "tz", "createdDate", "newestImageDT", "ingest.intr", "smallDir"]

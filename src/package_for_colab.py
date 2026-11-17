@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from qc_images import CROP_OVERRIDES, CROP_PX  # noqa: E402
+from qc_images import BOTTOM_OVERRIDES, CROP_OVERRIDES, CROP_PX  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PROC = ROOT / "data" / "processed"
@@ -23,9 +23,10 @@ CROP = PROC / "images_crop100"
 def write_common(z, dev, v):
     z.writestr("splits_dev.csv", dev.to_csv(index=False))
     z.writestr("visit_fdd_dev.csv", v[v.image_key.isin(dev.image_key)].to_csv(index=False))
-    z.writestr("crop_config.json", json.dumps({"default": CROP_PX, "overrides": CROP_OVERRIDES}))
+    z.writestr("crop_config.json", json.dumps({"default": CROP_PX, "overrides": CROP_OVERRIDES,
+                                               "bottom": BOTTOM_OVERRIDES}))
     z.write(ROOT / "results" / "oof_baselines.csv", "oof_baselines.csv")
-    for f in ("eval_utils.py", "phase2_models.py"):
+    for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
         z.write(ROOT / "src" / f, f)
 
 

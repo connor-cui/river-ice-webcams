@@ -1,62 +1,70 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
-"""Floors every model must beat, on the 5 site-grouped DEV folds only (locked test untouched).
+"""Non-image baselines on the 5 locked, group-wise dev folds (locked test untouched).
 
-- majority: always predict "open"
-- month_only: logistic regression on one-hot month, class weights recomputed per training fold.
-  This measures how much the season shortcut is worth on its own.
-Out-of-fold predictions -> results/oof_baselines.csv; summary -> results/baselines_dev.csv
+All use lr_cv (same tuning budget as the image probes):
+  month     one-hot month                  -> how much the season shortcut is worth on its own
+  fdd_net   sqrt(AFDD_net)  (primary physics baseline; Stefan: ice thickness ~ sqrt(AFDD))
+  fdd_cum   sqrt(AFDD_cum)  (secondary version)
+FDD models are scored only on images that have AFDD.
+Outputs: results/oof_baselines.csv (p_* columns), results/baselines_dev.csv
+(supersedes fdd_baseline.py, refinement round 1)
 """
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 
 import eval_utils as ev
+import lr_cv
 
 ROOT = Path(__file__).resolve().parent.parent
 MONTHS = [11, 12, 1, 2, 3, 4]
 
 
 def month_onehot(months):
-    return np.array([[int(m == k) for k in MONTHS] for m in months])
+    return np.array([[int(m == k) for k in MONTHS] for m in months], dtype=float)
+
+
+def load_dev():
+    s = pd.read_csv(ROOT / "results" / "splits.csv")
+    v = pd.read_csv(ROOT / "data" / "interim" / "visit_fdd.csv")[["image_key", "afdd_net", "afdd_cum"]]
+    d = s[s.split == "dev"].merge(v, on="image_key", how="left").reset_index(drop=True)
+    d["y"] = (d.label == "ice").astype(int)
+    return d
+
+
+def score_table(d, models):
+    rows = []
+    subsets = {"all dev": d, "month-matched": d[d.mm_eval], "Jan-Feb": d[d.month.isin([1, 2])]}
+    for m in models:
+        for name, g in subsets.items():
+            g = g[g[f"p_{m}"].notna()].copy()
+            g["pred"] = (g[f"p_{m}"] >= 0.5).astype(int)
+            r = ev.summary(g.y, g.pred, g[f"p_{m}"])
+            lo, hi = ev.site_bootstrap_ci(g, "bal_acc", n_boot=2000, seed=1)
+            r.update({"model": m, "subset": name, "bal_acc_ci": f"[{lo:.3f}, {hi:.3f}]"})
+            rows.append(r)
+    return pd.DataFrame(rows)[["model", "subset", "n", "ice_prev", "bal_acc", "bal_acc_ci", "macro_f1",
+                               "roc_auc", "pr_auc", "recall_ice", "recall_open"]]
 
 
 def main():
-    s = pd.read_csv(ROOT / "results" / "splits.csv")
-    dev = s[s.split == "dev"].copy()
-    dev["y"] = (dev.label == "ice").astype(int)
-    dev["pred_majority"], dev["p_majority"] = 0, 0.0
-    dev["pred_month"], dev["p_month"] = 0, 0.0
+    d = load_dev()
+    print(f"Dev images: {len(d)}; with AFDD: {d.afdd_net.notna().sum()}")
+    feats = {"month": month_onehot(d.month)}
+    X_dummy = np.zeros((len(d), 1))
+    d["p_month"], info_m = lr_cv.lr_oof(d, feats["month"])
+    d["p_fdd_net"], info_n = lr_cv.lr_oof(d, X_dummy, E=np.sqrt(d[["afdd_net"]].to_numpy(dtype=float)))
+    d["p_fdd_cum"], info_c = lr_cv.lr_oof(d, X_dummy, E=np.sqrt(d[["afdd_cum"]].to_numpy(dtype=float)))
+    print("Chosen C per fold:", {"month": [i["C"] for i in info_m], "fdd_net": [i["C"] for i in info_n]})
+    print("fdd_net coefficient per fold (standardised sqrt AFDD):", [round(i["last_coef"], 2) for i in info_n])
 
-    for k in sorted(dev.fold.unique()):
-        tr, te = dev[dev.fold != k], dev[dev.fold == k]
-        clf = LogisticRegression(class_weight=ev.class_weights(tr.y))
-        clf.fit(month_onehot(tr.month), tr.y)
-        p = clf.predict_proba(month_onehot(te.month))[:, 1]
-        dev.loc[te.index, "p_month"] = p
-        dev.loc[te.index, "pred_month"] = (p >= 0.5).astype(int)
-
-    rows = []
-    for name in ("majority", "month"):
-        d = dev.rename(columns={f"pred_{name}": "pred", f"p_{name}": "p_ice"})
-        for subset, g in [("all dev", d), ("month-matched", d[d.mm_eval]),
-                          ("Jan-Feb", d[d.month.isin([1, 2])])]:
-            r = ev.summary(g.y, g.pred, g.p_ice)
-            lo, hi = ev.site_bootstrap_ci(g, "bal_acc", n_boot=1000, seed=1)
-            r.update({"model": name, "subset": subset, "bal_acc_ci": f"[{lo:.2f}, {hi:.2f}]"})
-            rows.append(r)
-    res = pd.DataFrame(rows)[["model", "subset", "n", "ice_prev", "bal_acc", "bal_acc_ci",
-                              "macro_f1", "roc_auc", "recall_ice", "recall_open"]]
-    pd.set_option("display.width", 160)
+    res = score_table(d, ["month", "fdd_net", "fdd_cum"])
+    pd.set_option("display.width", 170)
     print(res.round(3).to_string(index=False))
-    print("\nMonth-only model, per month (dev, out-of-fold):")
-    pm = ev.per_month(dev.rename(columns={"pred_month": "pred", "p_month": "p_ice"}))
-    print(pm[["n", "ice_prev", "recall_ice", "recall_open"]].round(2).to_string())
-
     res.to_csv(ROOT / "results" / "baselines_dev.csv", index=False)
-    dev[["image_key", "site", "month", "fold", "mm_eval", "y", "p_month", "pred_month"]].to_csv(
+    d[["image_key", "site", "group", "month", "fold", "mm_eval", "y", "p_month", "p_fdd_net", "p_fdd_cum"]].to_csv(
         ROOT / "results" / "oof_baselines.csv", index=False)
     return 0
 

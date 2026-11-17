@@ -1,5 +1,8 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
-"""Phase 2: FDD-only physics baseline vs month-only, on the 5 site-grouped DEV folds.
+"""SUPERSEDED (refinement round 1): use baselines.py, which runs month + FDD through the shared lr_cv code.
+Kept only so the first-round results (results/fdd_baseline_dev.csv) remain reproducible.
+
+Phase 2: FDD-only physics baseline vs month-only, on the 5 site-grouped DEV folds.
 
 Only images that have AFDD are used, and every model is scored on exactly these images.
 Models (logistic regression, class weights recomputed per training fold, threshold 0.5):

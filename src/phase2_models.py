@@ -22,24 +22,23 @@ import pandas as pd
 import torch
 import torch.nn as nn
 from PIL import Image
-from sklearn.decomposition import PCA
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GroupKFold, GroupShuffleSplit
-from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import GroupShuffleSplit
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
 import eval_utils as ev
+import lr_cv
 
 H, W = 224, 448
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
-CS = [0.001, 0.01, 0.1, 1.0, 10.0]
 
 
 def set_seed(seed):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True   # reproducible GPU runs (a little slower)
+    torch.backends.cudnn.benchmark = False
 
 
 def load_table(data_dir):
@@ -60,7 +59,7 @@ TRAIN_TF = transforms.Compose([
     transforms.RandomResizedCrop((H, W), scale=(0.6, 1.0), ratio=(1.7, 2.4)),
     transforms.RandomHorizontalFlip(),
     transforms.ColorJitter(brightness=0.2, contrast=0.2),   # no hue: colour matters for ice
-    transforms.RandomRotation(5),
+    # (RandomRotation removed in refinement round 1: it added black corners test images never have)
     transforms.ToTensor(), transforms.Normalize(MEAN, STD)])
 
 
@@ -101,9 +100,11 @@ def fetch_images(df, img_dir, crop_cfg, pause=0.05):
             time.sleep(5 * (attempt + 1))
         r.raise_for_status()
         im = Image.open(__import__("io").BytesIO(r.content)).convert("RGB")
-        px = crop_cfg["overrides"].get(key.split("/")[1], crop_cfg["default"])
+        cam = key.split("/")[1]
+        px = crop_cfg["overrides"].get(cam, crop_cfg["default"])
+        bottom = crop_cfg.get("bottom", {}).get(cam, 0)   # bottom-of-frame overlays (refinement round 1)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        im.crop((0, px, im.width, im.height)).save(dest, quality=95)
+        im.crop((0, px, im.width, im.height - bottom)).save(dest, quality=95)
         done += 1
         time.sleep(pause)
     return done
@@ -140,45 +141,12 @@ def embed(df, img_dir, name, out_dir, batch=64):
     return emb
 
 
-def _fit_lr(X, y, C):
-    return LogisticRegression(C=C, class_weight=ev.class_weights(y), max_iter=3000).fit(X, y)
-
-
-def choose_C(X, y, groups, seed):
-    """Pick C by balanced accuracy on an inner 3-fold site-grouped split of the training fold."""
-    best, best_c = -1, CS[0]
-    gkf = GroupKFold(n_splits=3)
-    for C in CS:
-        scores = []
-        for tr, va in gkf.split(X, y, groups):
-            if len(set(y[tr])) < 2 or len(set(y[va])) < 2:
-                continue
-            p = _fit_lr(X[tr], y[tr], C).predict(X[va])
-            scores.append(ev.summary(y[va], p)["bal_acc"])
-        if scores and np.mean(scores) > best:
-            best, best_c = np.mean(scores), C
-    return best_c
-
-
-def probe_cv(d, emb, seed=0, fusion=False, pca_dim=32):
-    """Out-of-fold probabilities for the frozen probe (or fusion with sqrt AFDD_net)."""
-    p_all = np.full(len(d), np.nan)
-    use = d.afdd_net.notna().values if fusion else np.ones(len(d), bool)
-    for k in sorted(d.fold.unique()):
-        tr = np.where((d.fold != k).values & use)[0]
-        te = np.where((d.fold == k).values & use)[0]
-        sc = StandardScaler().fit(emb[tr])
-        Xtr, Xte = sc.transform(emb[tr]), sc.transform(emb[te])
-        if fusion:
-            pca = PCA(n_components=min(pca_dim, len(tr) - 1), random_state=seed).fit(Xtr)
-            f = np.sqrt(d.afdd_net.values)
-            fs = StandardScaler().fit(f[tr, None])
-            Xtr = np.hstack([pca.transform(Xtr), fs.transform(f[tr, None])])
-            Xte = np.hstack([pca.transform(Xte), fs.transform(f[te, None])])
-        y = d.y.values
-        C = choose_C(Xtr, y[tr], d.site.values[tr], seed)
-        p_all[te] = _fit_lr(Xtr, y[tr], C).predict_proba(Xte)[:, 1]
-    return p_all
+def probe_cv(d, emb, seed=0, fusion=False, pca_dim=32, return_info=False):
+    """Out-of-fold probabilities for the frozen probe, or fusion = PCA(32) of the embedding + sqrt(AFDD_net).
+    Uses the shared lr_cv code (same tuning budget as the month and FDD baselines)."""
+    E = np.sqrt(d[["afdd_net"]].to_numpy(dtype=float)) if fusion else None
+    p, info = lr_cv.lr_oof(d, emb, E=E, pca_dim=pca_dim if fusion else None, seed=seed)
+    return (p, info) if return_info else p
 
 
 # ---------------------------------------------------------------- 3. LP-FT ResNet-18
@@ -201,7 +169,7 @@ def lpft_fold(d, k, img_dir, out_dir, seed=0, lp_epochs=5, ft_epochs=20, patienc
     set_seed(seed)
     train = d[d.fold != k]
     gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=seed)
-    itr, iva = next(gss.split(train, train.y, train.site))
+    itr, iva = next(gss.split(train, train.y, train.group))   # inner split by gage GROUP
     tr, va, te = train.iloc[itr], train.iloc[iva], d[d.fold == k]
     if max_train:
         tr = tr.sample(min(max_train, len(tr)), random_state=seed)
@@ -222,6 +190,10 @@ def lpft_fold(d, k, img_dir, out_dir, seed=0, lp_epochs=5, ft_epochs=20, patienc
         best, best_state, bad = -1, None, 0
         for ep in range(n):
             m.train(); t0 = time.time()
+            if stage == "LP":       # true frozen probe: backbone BatchNorm statistics must not drift
+                for mod in m.modules():
+                    if isinstance(mod, nn.BatchNorm2d):
+                        mod.eval()
             for x, y in dl_tr:
                 opt.zero_grad()
                 with torch.autocast(device_type=device(), enabled=device() == "cuda"):
@@ -231,14 +203,14 @@ def lpft_fold(d, k, img_dir, out_dir, seed=0, lp_epochs=5, ft_epochs=20, patienc
                 sched.step()
             ba, _ = _bal_acc(m, dl_va)
             log(f"fold {k} {stage} epoch {ep + 1}: inner-val bal_acc {ba:.3f} ({time.time() - t0:.0f}s)")
-            if ba > best:
-                best, bad = ba, 0
+            if best_state is None or (not np.isnan(ba) and ba > best):
+                best, bad = (ba if not np.isnan(ba) else best), 0
                 best_state = {kk: v.detach().clone() for kk, v in m.state_dict().items()}
             else:
                 bad += 1
                 if bad >= patience:
                     break
-        m.load_state_dict(best_state)
+        m.load_state_dict(best_state)   # never None: the first epoch always sets it
         return best
 
     for name, p in m.named_parameters():          # stage 1: linear probe (head only)
@@ -280,7 +252,7 @@ def report(d, probs, month_oof=None, out_csv=None):
         g0 = d[d.p_ice.notna()]
         for sub, g in [("all dev", g0), ("month-matched", g0[g0.mm_eval]), ("Jan-Feb", g0[g0.month.isin([1, 2])])]:
             r = ev.summary(g.y, g.pred, g.p_ice)
-            lo, hi = ev.site_bootstrap_ci(g, "bal_acc", n_boot=500, seed=1)
+            lo, hi = ev.site_bootstrap_ci(g, "bal_acc", n_boot=1000, seed=1)
             r.update({"model": name, "subset": sub, "bal_acc_ci": f"[{lo:.2f}, {hi:.2f}]"})
             rows.append(r)
     res = pd.DataFrame(rows)[["model", "subset", "n", "bal_acc", "bal_acc_ci", "roc_auc",

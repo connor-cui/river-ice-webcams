@@ -20,6 +20,8 @@ INTERIM = ROOT / "data" / "interim"
 IEM = "https://mesonet.agron.iastate.edu"
 START, END = "2022-10-01", "2026-04-30"
 MAX_KM, N_CAND = 50, 3
+ALL_STATES = ("AK AL AR AZ CA CO CT DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE "
+              "NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY").split()
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -48,7 +50,8 @@ def main():
              .drop_duplicates("monitoring_location_id")[["monitoring_location_id", "stateAbrv", "lat", "lng"]])
     print(f"{len(gages)} gages in {gages.stateAbrv.nunique()} states")
 
-    st = pd.concat([stations_for(s) for s in sorted(gages.stateAbrv.unique())], ignore_index=True)
+    # all states, so a nearer station across a state line is found (refinement round 1)
+    st = pd.concat([stations_for(s) for s in ALL_STATES], ignore_index=True)
     st = st[(pd.to_datetime(st.archive_begin, errors="coerce") <= START)
             & (st.archive_end.isna() | (pd.to_datetime(st.archive_end, errors="coerce") >= END))]
     print(f"{len(st)} ASOS stations with archives covering {START}..{END}")
