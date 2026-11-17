@@ -1,4 +1,4 @@
-# AI-assisted (Claude), 2026-11-16, see ai_log.md
+﻿# AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Write notebooks/phase2_colab.ipynb (run it on Google Colab with a T4 GPU)."""
 import json
 from pathlib import Path
@@ -14,9 +14,10 @@ The first cell shows an upload box: choose `data/processed/colab_phase2_small.zi
 dev rows only). The notebook then downloads the dev images from the public USGS S3 bucket and applies
 the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska cameras).
 
-Each LP-FT seed downloads its own results file as soon as it finishes. If Colab disconnects, upload the
-zip again and run only the seeds that have not downloaded yet. Expected time: images ~3 min, LP-FT
-~15 min per seed (3 seeds)."""),
+Each LP-FT seed saves its own results file as soon as it finishes and tries to download it; if the browser
+blocks the download (Chrome may block repeated downloads), use the Files panel → right-click the file →
+Download. If Colab disconnects, upload the zip again and run only the seeds that are still missing. Expected time: images ~3 min, LP-FT
+~12 min per seed (3 seeds)."""),
     ("code", """import os, sys, json, zipfile, hashlib, torch
 DATA = '/content/data'
 if not os.path.exists('/content/colab_phase2_small.zip'):
@@ -39,7 +40,7 @@ n_new = pm.fetch_images(d, IMG, json.load(open(f'{DATA}/crop_config.json')))
 print(n_new, 'images downloaded;', len(d), 'dev images;', d.groupby('fold').y.agg(['size', 'sum']).T)"""),
     ("markdown", """## LP-FT ResNet-18, one seed per cell
 The frozen-embedding probes and fusion run on the laptop (`run_probes_local.py`); only the GPU part runs
-here. Each cell trains 5 folds for one seed (~15 min) and **downloads that seed's out-of-fold
+here. Each cell trains 5 folds for one seed (~12 min) and **downloads that seed's out-of-fold
 predictions immediately**, so a Colab disconnect never loses a finished seed. Put the downloaded
 `oof_lpft_seed*.csv` files into the project's `results/colab_phase2_v3/` folder."""),
 ] + [("code", f"""seed = {s}

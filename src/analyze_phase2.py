@@ -7,13 +7,15 @@ Inputs: results/oof_baselines.csv (month, FDD), results/oof_probe_local.csv (lap
   macro-F1, ROC-AUC, PR-AUC, per-class recall;
 - LP-FT: 3 seeds -> mean and SD of balanced accuracy across seeds; paired comparisons use SEED 0 only
   (a single fit, like every other model; round-2 review: a seed ensemble would get an unfair advantage);
-- paired comparisons are FIXED IN ADVANCE (refinement rounds 1-2), each on the images both models score:
+- paired comparisons are fixed in this file BEFORE the final run, but they were chosen after the first-round
+  (v1) results had been seen, so they are not pre-registered. Each uses the images both models score:
   every model vs month; fusion vs its own probe; fusion vs FDD alone (does the image add to physics?);
   LP-FT vs ResNet-18 probe; DINOv2 probe vs LP-FT; FDD vs month.
 - pooled confusion matrix (all dev) for every model.
   Reported: observed difference + 95% group-bootstrap CI (2000 resamples). 30+ intervals are shown, so a
   single interval that barely excludes 0 is weak evidence.
-Outputs: results/phase2_comparison.csv, results/phase2_paired.csv, results/phase2_lpft_seeds.csv
+Outputs (in --out, default results/): phase2_comparison.csv, phase2_paired.csv, phase2_lpft_seeds.csv,
+phase2_per_month.csv, phase2_confusion.csv
 """
 import sys
 from pathlib import Path
@@ -21,7 +23,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import eval_utils as ev
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works under `python -I` too
+import eval_utils as ev  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SUBSETS = ("all dev", "month-matched", "Jan-Feb")
@@ -132,7 +135,9 @@ def main():
         pm_rows.append(t)
     pmt = pd.concat(pm_rows)
     pmt.to_csv(ROOT_OUT / "phase2_per_month.csv", index=False)
-    primary = "probe_dinov2_vits14"   # primary image model: frozen DINOv2 probe (pre-specified in notebook)
+    # printed example only; every model's per-month table is in phase2_per_month.csv. (DINOv2 was chosen
+    # for printing after the first-round results showed it best, i.e. NOT pre-specified.)
+    primary = "probe_dinov2_vits14"
     if primary in pmt.model.values:
         print(f"\n{primary} per month (all models in phase2_per_month.csv):")
         print(pmt[pmt.model == primary][["month", "n", "n_ice", "bal_acc", "roc_auc", "recall_ice", "recall_open"]]

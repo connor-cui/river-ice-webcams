@@ -163,7 +163,22 @@ the count, the sum and an order-sensitive hash (all matched; values rounded to 5
 **Per month, DINOv2 probe (results/phase2_per_month.csv):** balanced accuracy 0.77 (Nov, only 7 ice), 0.87 (Dec),
 0.90 (Jan), 0.87 (Feb), 0.86 (Mar), 0.98 (Apr, only 6 ice).
 
-**Not done yet / for me:** my own conclusions; my own blind label check; Grad-CAM / masking shortcut tests,
+**Notes from the final independent review (recorded by Claude):**
+- Sample sizes: month and image-only rows use all 1,350 dev images; FDD and fusion rows use the 1,276 with AFDD
+  (month-matched 542 vs 512; Jan–Feb 372 vs 353). So "probe 0.903 vs fusion 0.895" isn't like-for-like; the paired
+  difference on the same 1,276 images is −0.008 [−0.024, +0.007].
+- **Deviation from plan:** the locked test set is 39 of 285 gages (13.7%) and 209 of 1,559 images (13.4%), not
+  the planned ~20%, because only never-scored gages ≥10 km from any dev gage were allowed into it.
+- The comparisons in analyze_phase2.py were fixed before the final run but after the first-round results had
+  been seen, so they are not pre-registered. DINOv2 is printed per month only as an example; all models are in
+  phase2_per_month.csv.
+- Seed-2 check values (printed by Colab, matched by the rebuilt file): image-order MD5
+  ed1a8e1defa1c05c4de079384c9b5336, n = 1350, sum = 506.07565, hash (h = (31h + round(1e5·p)) mod 1e9+7) = 424167426.
+  Its predictions correlate 0.84 with seed 0 and 0.88 with seed 1; no value lies within 5e-6 of 0.5, so rounding
+  can't flip a prediction.
+- The pipeline check script has 35 checks (not 34 as written above).
+
+**Not done yet / for me:** my own conclusions; fill in the Decisions log above; my own blind label check; Grad-CAM / masking shortcut tests,
 the leakage demo and the single locked-test scoring (Phase 3).
 
 **Questions / to check:**

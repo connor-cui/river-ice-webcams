@@ -1,5 +1,6 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
-"""Phase 2 image models, run on Google Colab (GPU) via notebooks/phase2_colab.ipynb.
+"""Phase 2 image models. Frozen probes + fusion run on the laptop (run_probes_local.py); LP-FT runs on
+Google Colab (GPU) via notebooks/phase2_colab.ipynb, one seed per cell.
 
 All models use the same 5 site-grouped DEV folds from splits.csv, class weights recomputed per
 training fold, threshold 0.5, and are scored with eval_utils on: all dev / month-matched / Jan-Feb.
@@ -10,7 +11,7 @@ training fold, threshold 0.5, and are scored with eval_utils on: all dev / month
              inner site-grouped validation split; label smoothing 0.1; mild augmentation (no hue).
 Input size is 224 x 448 (height x width): the cropped frames are ~2.4:1, so a square centre crop
 would discard most of the river.
-Everything is cached to OUT_DIR (Google Drive) so a disconnected Colab session can resume.
+Embeddings and per-fold LP-FT predictions are cached in out_dir, so a rerun in the same session resumes.
 """
 import json
 import random

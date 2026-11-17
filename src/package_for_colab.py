@@ -1,7 +1,7 @@
-# AI-assisted (Claude), 2026-11-16, see ai_log.md
+﻿# AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Build the Colab packages. DEV rows only: the locked test gages are deliberately left out,
 so they cannot be scored by accident.
-- data/processed/colab_phase2.zip        tables + code + cropped dev images (136 MB, for local use)
+- data/processed/colab_phase2.zip        tables + code + cropped dev images (~145 MB, for the laptop probes)
 - data/processed/colab_phase2_small.zip  tables + code + crop rule only (<1 MB); Colab downloads
                                          the images itself from the public USGS S3 bucket
 """

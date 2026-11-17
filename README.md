@@ -28,10 +28,15 @@ Every download is cached in `data/raw/cache/`, so re-running costs no requests.
 | 9 | `fetch_weather.py` | 6, IEM | `data/interim/gage_stations.csv`, `weather_daily.csv` |
 | 10 | `compute_fdd.py` | 6, 9 | `data/interim/visit_fdd.csv` |
 | 11 | `baselines.py` | 8, 10 | `results/oof_baselines.csv`, `baselines_dev.csv` |
-| 12 | `package_for_colab.py` | 8, 10, 11 | `data/processed/colab_phase2_small.zip` (dev rows only) |
-| 13 | `build_colab_notebook.py` | — | `notebooks/phase2_colab.ipynb` → run on Colab (T4), unzip its download into `results/colab_phase2/` |
-| 14 | `run_probes_local.py` (optional) | 12 | laptop CPU re-run of the frozen probes as a cross-check |
-| 15 | `analyze_phase2.py` | 11, 13 | `results/phase2_comparison.csv`, `phase2_paired.csv`, `phase2_lpft_seeds.csv` |
+| 12 | `package_for_colab.py` | 8, 10, 11 | `data/processed/colab_phase2_small.zip` (tables + code, dev rows only; for Colab) and `colab_phase2.zip` (same + cropped dev images; for the laptop) |
+| 13 | `run_probes_local.py` | `colab_phase2.zip` | frozen ResNet-18 / DINOv2 probes + image+FDD fusion on the laptop CPU → `results/oof_probe_local.csv` |
+| 14 | `build_colab_notebook.py` | — | `notebooks/phase2_colab.ipynb`: upload it and `colab_phase2_small.zip` to Colab (T4); it trains LP-FT ResNet-18, one seed per cell; download each `oof_lpft_seed{0,1,2}.csv` (Files panel → right-click → Download) into `results/colab_phase2_v3/` |
+| 15 | `analyze_phase2.py` | 11, 13, 14 | `results/phase2_comparison.csv`, `phase2_paired.csv`, `phase2_lpft_seeds.csv`, `phase2_per_month.csv`, `phase2_confusion.csv` |
+
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (35 checks) and should be run after any change.
+`camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
+Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
+`results/fdd_baseline_dev.csv` (from `fdd_baseline.py`), `data/processed/archive_v1_nearest_frame/`.
 
 Label check (Gate G1b): `make_contact_sheet.py --manifest <manifest> --seed <n>` then fill
 `verdicts_<checker>.csv` and run `compare_check.py --checker <name> --dir <folder it printed>`.
