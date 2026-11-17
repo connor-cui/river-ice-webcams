@@ -15,8 +15,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import eval_utils as ev
-import lr_cv
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works with python -I too (2026-11-17)
+import eval_utils as ev  # noqa: E402
+import lr_cv  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MONTHS = [11, 12, 1, 2, 3, 4]
