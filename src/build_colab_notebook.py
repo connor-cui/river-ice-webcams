@@ -14,9 +14,9 @@ The first cell shows an upload box: choose `data/processed/colab_phase2_small.zi
 dev rows only). The notebook then downloads the dev images from the public USGS S3 bucket and applies
 the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska cameras).
 
-Results are kept in this Colab session (`/content/out`) and the last cell downloads them as
-`phase2_results.zip`. If Colab disconnects, run all again (the upload is needed again).
-Expected time: images ~3 min, embeddings ~5 min, LP-FT ~15 min per seed (3 seeds)."""),
+Each LP-FT seed downloads its own results file as soon as it finishes. If Colab disconnects, upload the
+zip again and run only the seeds that have not downloaded yet. Expected time: images ~3 min, LP-FT
+~15 min per seed (3 seeds)."""),
     ("code", """import os, sys, json, zipfile, hashlib, torch
 DATA = '/content/data'
 if not os.path.exists('/content/colab_phase2_small.zip'):
@@ -37,43 +37,21 @@ month_oof = pd.read_csv(f'{DATA}/oof_baselines.csv')
 IMG = f'{DATA}/images'
 n_new = pm.fetch_images(d, IMG, json.load(open(f'{DATA}/crop_config.json')))
 print(n_new, 'images downloaded;', len(d), 'dev images;', d.groupby('fold').y.agg(['size', 'sum']).T)"""),
-    ("markdown", "## 1–2. Frozen embeddings → logistic regression, and image + FDD fusion"),
-    ("code", """probs = {}
-for name in ['resnet18', 'dinov2_vits14']:
-    emb = pm.embed(d, IMG, name, OUT)
-    probs[f'probe_{name}'] = pm.probe_cv(d, emb)
-    probs[f'fusion_{name}'] = pm.probe_cv(d, emb, fusion=True)
-    print(name, emb.shape)
-res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_probe.csv')
-res.round(3)"""),
-    ("markdown", "## 3. LP-FT ResNet-18 (5 folds x 3 seeds; resumes from cached folds)"),
-    ("code", """import time
-t0 = time.time()
-for seed in (0, 1, 2):          # plan.md: three seeds for training randomness
-    probs[f'lpft_resnet18_s{seed}'] = pm.lpft_cv(d, IMG, OUT, seed=seed)
-print(f'LP-FT done in {(time.time() - t0) / 60:.0f} min')
-res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_phase2.csv')
+    ("markdown", """## LP-FT ResNet-18, one seed per cell
+The frozen-embedding probes and fusion run on the laptop (`run_probes_local.py`); only the GPU part runs
+here. Each cell trains 5 folds for one seed (~15 min) and **downloads that seed's out-of-fold
+predictions immediately**, so a Colab disconnect never loses a finished seed. Put the downloaded
+`oof_lpft_seed*.csv` files into the project's `results/colab_phase2_v3/` folder."""),
+] + [("code", f"""seed = {s}
+p = pm.lpft_cv(d, IMG, OUT, seed=seed)
 oof = d[['image_key', 'site', 'month', 'fold', 'mm_eval', 'y']].copy()
-for k, p in probs.items():
-    oof[f'p_{k}'] = p
-oof.to_csv(f'{OUT}/oof_phase2.csv', index=False)
-res.round(3)"""),
-    ("markdown", """## Gate G2 check and download
-G2 passes if the pipeline ran end to end and an image model beats the majority-class guess (0.50) on
-site-grouped validation, i.e. the lower end of its 95% CI on *all dev* is above 0.50.
-The last cell downloads `phase2_results.zip` (result tables + out-of-fold predictions, no images);
-unzip it into the project's `results/` folder."""),
-    ("code", """all_dev = res[(res.subset == 'all dev') & (res.model != 'month')]
-all_dev = all_dev.assign(ci_low=all_dev.bal_acc_ci.str.extract(r'\\[([\\d.]+)').astype(float))
-print(all_dev[['model', 'bal_acc', 'bal_acc_ci']].to_string(index=False))
-print('\\nG2:', 'PASS' if (all_dev.ci_low > 0.5).any() else 'NOT YET')"""),
-    ("code", """with zipfile.ZipFile('/content/phase2_results.zip', 'w') as z:
-    for f in os.listdir(OUT):
-        if f.endswith('.csv'):
-            z.write(f'{OUT}/{f}', f)
+oof[f'p_lpft_resnet18_s{{seed}}'] = p
+f = f'{{OUT}}/oof_lpft_seed{{seed}}.csv'
+oof.to_csv(f, index=False)
+from eval_utils import summary
+print(f'seed {{seed}}: balanced accuracy on all dev =', round(summary(oof.y, (p >= 0.5).astype(int))['bal_acc'], 3))
 from google.colab import files
-files.download('/content/phase2_results.zip')"""),
-]
+files.download(f)""") for s in (0, 1, 2)]
 
 
 def main():

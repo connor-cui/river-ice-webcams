@@ -37,12 +37,18 @@ def subsets(d):
     return {"all dev": d, "month-matched": d[d.mm_eval], "Jan-Feb": d[d.month.isin([1, 2])]}
 
 
-def load(oof_path):
+def load(oof_paths):
+    """Merge the baseline predictions with one or more image-model prediction files (laptop probes,
+    Colab LP-FT seeds); every file must cover exactly the same dev images."""
     base = pd.read_csv(ROOT / "results" / "oof_baselines.csv")
-    img = pd.read_csv(oof_path)
-    keep = ["image_key"] + [c for c in img.columns if c.startswith("p_")]
-    d = base.merge(img[keep], on="image_key", how="inner")
-    assert len(d) == len(base) == len(img), "baseline and image predictions cover different images"
+    d = base
+    for path in oof_paths:
+        img = pd.read_csv(path)
+        keep = ["image_key"] + [c for c in img.columns if c.startswith("p_") and c not in d.columns]
+        assert set(img.image_key) == set(base.image_key) and img.image_key.is_unique, \
+            f"{path} covers different images than the baselines"
+        d = d.merge(img[keep], on="image_key", how="inner")
+    assert len(d) == len(base)
     seeds = sorted(c for c in d.columns if c.startswith("p_lpft_resnet18_s"))
     if seeds:
         d["p_lpft_resnet18"] = d[seeds[0]]   # seed 0 = the single pre-specified fit used in comparisons
@@ -52,8 +58,9 @@ def load(oof_path):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--oof", default=str(ROOT / "results" / "colab_phase2_v3" / "oof_phase2.csv"),
-                    help="out-of-fold predictions downloaded from Colab")
+    ap.add_argument("--oof", nargs="+", default=[str(ROOT / "results" / "oof_probe_local.csv")] +
+                    [str(ROOT / "results" / "colab_phase2_v3" / f"oof_lpft_seed{s}.csv") for s in (0, 1, 2)],
+                    help="out-of-fold prediction files: laptop probes + Colab LP-FT seeds")
     ap.add_argument("--out", default=str(ROOT / "results"), help="folder for the result tables")
     a = ap.parse_args()
     global ROOT_OUT
