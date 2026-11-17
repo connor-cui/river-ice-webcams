@@ -1,0 +1,153 @@
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
+"""Automatic checks of every pipeline stage's outputs against the project's rules.
+
+Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|all]
+Each check prints PASS/FAIL; the script exits 1 if anything fails. No network, no image loading
+except existence checks, so it is cheap to run.
+"""
+import argparse
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_splits import GROUP_KM, haversine_km  # noqa: E402
+from pair_images import CREW_BUFFER_AFTER_MIN, CREW_BUFFER_BEFORE_MIN, MAX_OFFSET_MIN  # noqa: E402
+from qc_images import BOTTOM_OVERRIDES, CROP_OVERRIDES, CROP_PX, EXCLUDE_IMAGES  # noqa: E402
+
+P, I, R = ROOT / "data" / "processed", ROOT / "data" / "interim", ROOT / "results"
+fails = []
+
+
+def check(name, ok, detail=""):
+    print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f" - {detail}" if detail and not ok else ""))
+    if not ok:
+        fails.append(name)
+
+
+def pairing():
+    m = pd.read_csv(P / "manifest.csv")
+    vc = pd.read_csv(I / "visits_at_cameras.csv")
+    check("manifest: one row per visit", m.field_visit_id.is_unique)
+    g = m.gap_min
+    before_ok = (g <= -CREW_BUFFER_BEFORE_MIN) & (g >= -MAX_OFFSET_MIN)
+    after_ok = (g >= CREW_BUFFER_AFTER_MIN) & (g <= MAX_OFFSET_MIN)
+    check("pairing: every frame inside the crew-free windows", bool((before_ok | after_ok).all()),
+          f"{int((~(before_ok | after_ok)).sum())} frames outside")
+    check("pairing: no STANDPIPE camera", not m.camera.str.upper().str.endswith("_STANDPIPE").any())
+    check("pairing: high_conf means |gap| <= 30", bool((m.high_conf == (g.abs() <= 30)).all()))
+    imgs = ROOT / "data" / "raw" / "images"
+    missing = [k for k in m.image_key if not (imgs / k).exists()]
+    check("pairing: every image downloaded", not missing, f"{len(missing)} missing")
+    # crew window vs OTHER visits at the same gage the same day (another crew could be on site)
+    vc["t_first"] = pd.to_datetime(vc.t_first, utc=True)
+    vc["t_last"] = pd.to_datetime(vc.t_last, utc=True)
+    m["image_time_utc"] = pd.to_datetime(m.image_time_utc, utc=True)
+    j = m[["field_visit_id", "site", "image_time_utc"]].merge(
+        vc[["field_visit_id", "monitoring_location_id", "t_first", "t_last"]].rename(
+            columns={"field_visit_id": "other", "monitoring_location_id": "site"}), on="site")
+    j = j[j.field_visit_id != j.other]
+    inside = (j.image_time_utc >= j.t_first - pd.Timedelta(minutes=CREW_BUFFER_BEFORE_MIN)) & \
+             (j.image_time_utc <= j.t_last + pd.Timedelta(minutes=CREW_BUFFER_AFTER_MIN))
+    check("pairing: no frame inside ANOTHER visit's crew window", not inside.any(), f"{int(inside.sum())} frames")
+
+
+def qc():
+    q = pd.read_csv(P / "manifest_qc.csv")
+    cam = q.image_key.str.split("/").str[1]
+    check("qc: top crop matches rules", bool((q.crop_px == cam.map(CROP_OVERRIDES).fillna(CROP_PX)).all()))
+    check("qc: bottom crop matches rules", bool((q.crop_bottom_px == cam.map(BOTTOM_OVERRIDES).fillna(0)).all()))
+    ex = q[q.image_key.isin(EXCLUDE_IMAGES)]
+    check("qc: excluded frames fail QC", bool((~ex.qc_pass).all()))
+    crops = P / "images_crop100"
+    missing = [k for k in q[q.qc_pass].image_key if not (crops / k).exists()]
+    check("qc: every passing image has a crop", not missing, f"{len(missing)} missing")
+
+
+def splits():
+    s = pd.read_csv(R / "splits.csv")
+    lock = pd.read_csv(R / "locked_groups.csv")
+    orig = set(pd.read_csv(R / "original_test_gages.csv").site)
+    cams = pd.read_csv(I / "cameras_cold.csv").drop_duplicates("monitoring_location_id").set_index("monitoring_location_id")
+    check("splits: test gages were never scored", set(s[s.split == "test"].site) <= orig)
+    check("splits: no group on both sides", s.groupby("group").split.nunique().max() == 1)
+    check("splits: no gage on both sides", s.groupby("site").split.nunique().max() == 1)
+    lk = lock.set_index("group")
+    agree = (s.split == s.group.map(lk.split)) & (s.fold == s.group.map(lk.fold))
+    check("splits: match the lock file", bool(agree[s.split != "unlocked"].all()))
+    tg, dg = sorted(set(s[s.split == "test"].site)), sorted(set(s[s.split == "dev"].site))
+    mind = min(haversine_km(cams.loc[a, "lat"], cams.loc[a, "lng"], cams.loc[dg, "lat"].to_numpy(),
+                            cams.loc[dg, "lng"].to_numpy()).min() for a in tg)
+    check(f"splits: test-dev distance > {GROUP_KM} km", mind > GROUP_KM, f"{mind:.1f} km")
+    day = pd.to_datetime(s.visit_time_utc, utc=True).dt.date
+    check("splits: one frame per gage per day", not pd.DataFrame({"s": s.site, "d": day}).duplicated().any())
+    check("splits: image keys unique", s.image_key.is_unique)
+    mm = s[s.mm_eval]
+    bal = mm.groupby(["split", "fold", "month"]).label.apply(lambda x: (x == "ice").sum() == (x == "open").sum())
+    check("splits: month-matched subset balanced per fold x month", bool(bal.all()))
+    dev = s[s.split == "dev"]
+    check("splits: every dev fold has both classes", bool((dev.groupby("fold").label.nunique() == 2).all()))
+    check("splits: shore/anchor not in main task", set(s.label) <= {"ice", "open"})
+
+
+def fdd():
+    v = pd.read_csv(I / "visit_fdd.csv")
+    q = pd.read_csv(P / "manifest_qc.csv")
+    check("fdd: one row per image", v.image_key.is_unique)
+    check("fdd: covers every QC-passed image", set(q[q.qc_pass].image_key) == set(v.image_key))
+    have = v.dropna(subset=["station"])
+    check("fdd: one station per gage-winter", have.groupby(["site", "winter"]).station.nunique().max() == 1)
+    check("fdd: AFDD_net <= AFDD_cum", bool((have.afdd_net <= have.afdd_cum + 1e-6).all()))
+    tz = pd.read_csv(I / "cameras_cold.csv").set_index("camId").tz.to_dict()
+    j = v.merge(q[["image_key", "camera", "visit_time_utc"]], on="image_key")
+    local = [pd.Timestamp(t).tz_convert(tz.get(c, "UTC")).date() for t, c in zip(j.visit_time_utc, j.camera)]
+    exp = pd.Series([pd.Timestamp(d) - pd.Timedelta(days=1) for d in local]).dt.date.astype(str)
+    check("fdd: day-before uses the local date", bool((exp.to_numpy() == j.fdd_day.astype(str).to_numpy()).all()))
+
+
+def baselines():
+    s = pd.read_csv(R / "splits.csv")
+    o = pd.read_csv(R / "oof_baselines.csv")
+    dev = set(s[s.split == "dev"].image_key)
+    check("baselines: OOF rows == dev images", set(o.image_key) == dev and o.image_key.is_unique)
+    check("baselines: no test image", not (set(o.image_key) & set(s[s.split == "test"].image_key)))
+    check("baselines: month probabilities complete", o.p_month.notna().all())
+
+
+def package():
+    z = zipfile.ZipFile(P / "colab_phase2_small.zip")
+    s = pd.read_csv(R / "splits.csv")
+    sd = pd.read_csv(z.open("splits_dev.csv"))
+    check("package: dev rows only", set(sd.split) == {"dev"})
+    check("package: same dev images as splits.csv", set(sd.image_key) == set(s[s.split == "dev"].image_key))
+    cfg = json.load(z.open("crop_config.json"))
+    check("package: crop config matches rules", cfg["default"] == CROP_PX and cfg["overrides"] == CROP_OVERRIDES
+          and cfg["bottom"] == BOTTOM_OVERRIDES)
+    for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
+        check(f"package: {f} identical to src", z.read(f) == (ROOT / "src" / f).read_bytes())
+    ob = pd.read_csv(z.open("oof_baselines.csv"))
+    check("package: baselines match dev images", set(ob.image_key) == set(sd.image_key))
+
+
+STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", default="all", choices=list(STAGES) + ["all"])
+    a = ap.parse_args()
+    for name, fn in STAGES.items():
+        if a.stage in (name, "all"):
+            print(f"--- {name}")
+            fn()
+    print(f"\n{'ALL CHECKS PASSED' if not fails else f'{len(fails)} CHECK(S) FAILED: ' + '; '.join(fails)}")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

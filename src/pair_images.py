@@ -81,11 +81,26 @@ def candidates(cam, t_first, t_last, interval_min):
     return out
 
 
+def crew_windows(vc):
+    """{gage: [(start, end), ...]} - times when ANY visit's crew may be on site at that gage."""
+    bb = pd.Timedelta(minutes=CREW_BUFFER_BEFORE_MIN)
+    ba = pd.Timedelta(minutes=CREW_BUFFER_AFTER_MIN)
+    v = vc.drop_duplicates("field_visit_id")
+    out = {}
+    for site, f, l in zip(v.monitoring_location_id, v.t_first, v.t_last):
+        out.setdefault(site, []).append((f - bb, l + ba))
+    return out
+
+
 def pair(vc):
     rows = []
+    windows = crew_windows(vc)
     vc = vc.rename(columns={"ingest.intr": "interval_min"})  # dotted name isn't a valid attribute
     for r in tqdm(vc.itertuples(index=False), total=len(vc), desc="pairing"):
         cands = candidates(r.camId, r.t_first, r.t_last, r.interval_min)
+        # refinement: drop frames that fall inside ANY visit's crew window at this gage (same-day visits)
+        busy = windows.get(r.monitoring_location_id, [])
+        cands = [c for c in cands if not any(a <= c[1] <= b for a, b in busy)]
         best = min(cands, key=lambda c: abs(c[2])) if cands else None
         rows.append({
             "field_visit_id": r.field_visit_id, "site": r.monitoring_location_id, "camera": r.camId,

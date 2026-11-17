@@ -1,4 +1,4 @@
-# AI-assisted (Claude), 2026-11-16, see ai_log.md
+﻿# AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Phase 2 analysis (dev folds only; the locked test set is not touched).
 
 Inputs: results/oof_baselines.csv (month, FDD), results/colab_phase2/oof_phase2.csv (image models).
@@ -37,9 +37,9 @@ def subsets(d):
     return {"all dev": d, "month-matched": d[d.mm_eval], "Jan-Feb": d[d.month.isin([1, 2])]}
 
 
-def load():
+def load(oof_path):
     base = pd.read_csv(ROOT / "results" / "oof_baselines.csv")
-    img = pd.read_csv(ROOT / "results" / "colab_phase2" / "oof_phase2.csv")
+    img = pd.read_csv(oof_path)
     keep = ["image_key"] + [c for c in img.columns if c.startswith("p_")]
     d = base.merge(img[keep], on="image_key", how="inner")
     assert len(d) == len(base) == len(img), "baseline and image predictions cover different images"
@@ -50,7 +50,15 @@ def load():
 
 
 def main():
-    d, seeds = load()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--oof", default=str(ROOT / "results" / "colab_phase2_v3" / "oof_phase2.csv"),
+                    help="out-of-fold predictions downloaded from Colab")
+    ap.add_argument("--out", default=str(ROOT / "results"), help="folder for the result tables")
+    a = ap.parse_args()
+    global ROOT_OUT
+    ROOT_OUT = Path(a.out)
+    d, seeds = load(a.oof)
     models = [c[2:] for c in d.columns if c.startswith("p_") and not c.startswith("p_lpft_resnet18_s")]
     rows = []
     for m in models:
@@ -63,7 +71,7 @@ def main():
             rows.append(r)
     res = pd.DataFrame(rows)[["model", "subset", "n", "bal_acc", "bal_acc_ci", "macro_f1", "roc_auc", "pr_auc",
                               "recall_ice", "recall_open"]]
-    res.to_csv(ROOT / "results" / "phase2_comparison.csv", index=False)
+    res.to_csv(ROOT_OUT / "phase2_comparison.csv", index=False)
     pd.set_option("display.width", 170)
     print(res.pivot(index="model", columns="subset", values="bal_acc")[list(SUBSETS)]
           .round(3).sort_values("all dev").to_string())
@@ -75,8 +83,8 @@ def main():
                 srow.append({"seed": c[-1], "subset": name,
                              "bal_acc": ev.summary(g.y, (g[c] >= 0.5).astype(int))["bal_acc"]})
         s = pd.DataFrame(srow)
-        s.to_csv(ROOT / "results" / "phase2_lpft_seeds.csv", index=False)
-        print("\nLP-FT balanced accuracy across seeds (mean ± SD):")
+        s.to_csv(ROOT_OUT / "phase2_lpft_seeds.csv", index=False)
+        print("\nLP-FT balanced accuracy across seeds (mean Â± SD):")
         print(s.groupby("subset").bal_acc.agg(["mean", "std"]).reindex(list(SUBSETS)).round(3).to_string())
 
     prow = []
@@ -90,7 +98,7 @@ def main():
             prow.append({"model": a, "vs": b, "subset": name, "n": len(g), "diff": round(obs, 3),
                          "ci": f"[{lo:+.3f}, {hi:+.3f}]", "ci_excludes_0": bool(lo > 0 or hi < 0)})
     pr = pd.DataFrame(prow)
-    pr.to_csv(ROOT / "results" / "phase2_paired.csv", index=False)
+    pr.to_csv(ROOT_OUT / "phase2_paired.csv", index=False)
     print("\nPre-specified paired comparisons (observed difference, 95% group-bootstrap CI):")
     print(pr.to_string(index=False))
 
@@ -101,7 +109,7 @@ def main():
         cm.append({"model": m, "ice_as_ice": int(((g.y == 1) & pred).sum()), "ice_as_open": int(((g.y == 1) & ~pred).sum()),
                    "open_as_ice": int(((g.y == 0) & pred).sum()), "open_as_open": int(((g.y == 0) & ~pred).sum())})
     cm = pd.DataFrame(cm)
-    cm.to_csv(ROOT / "results" / "phase2_confusion.csv", index=False)
+    cm.to_csv(ROOT_OUT / "phase2_confusion.csv", index=False)
     print("\nPooled confusion matrices (all dev):")
     print(cm.to_string(index=False))
 
@@ -115,3 +123,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
