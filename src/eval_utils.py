@@ -4,7 +4,8 @@
 Positive class = ice. Inputs are arrays y_true (1 = ice), p_ice (probability), y_pred (0/1).
 - summary(): balanced accuracy, macro-F1, ROC-AUC, ice/open recall, n, ice prevalence
 - per_month(): the same metrics month by month (Jan-Feb is the fair test of "sees ice")
-- site_bootstrap_ci(): resample GAGES (not images) because photos from one camera are correlated
+- site_bootstrap_ci(): resample whole gage GROUPS (gages within 10 km merged; plain gages if there is no
+  group column), not images, because photos from one camera are correlated
 - class_weights(): balanced weights for one training fold (recompute per fold)
 """
 import numpy as np
@@ -19,9 +20,10 @@ def summary(y_true, y_pred, p_ice=None):
         "n": len(y_true),
         "ice_prev": round(float(y_true.mean()), 3) if len(y_true) else np.nan,
         "bal_acc": balanced_accuracy_score(y_true, y_pred) if len(set(y_true)) == 2 else np.nan,
-        "macro_f1": f1_score(y_true, y_pred, average="macro", zero_division=0),
-        "recall_ice": recall_score(y_true, y_pred, pos_label=1, zero_division=0),
-        "recall_open": recall_score(y_true, y_pred, pos_label=0, zero_division=0),
+        # undefined (NaN, not 0) when a class is absent, e.g. a month with no ice (fix 2026-11-17)
+        "macro_f1": f1_score(y_true, y_pred, average="macro", zero_division=0) if len(set(y_true)) == 2 else np.nan,
+        "recall_ice": recall_score(y_true, y_pred, pos_label=1, zero_division=0) if (y_true == 1).any() else np.nan,
+        "recall_open": recall_score(y_true, y_pred, pos_label=0, zero_division=0) if (y_true == 0).any() else np.nan,
     }
     two = p_ice is not None and len(set(y_true)) == 2
     out["roc_auc"] = roc_auc_score(y_true, p_ice) if two else np.nan
@@ -83,7 +85,10 @@ def site_bootstrap_ci(df, metric="bal_acc", n_boot=1000, seed=0, pred_col="pred"
 
 
 def paired_site_bootstrap_diff(df, col_a, col_b, metric="bal_acc", n_boot=1000, seed=0):
-    """CI for metric(model A) - metric(model B) on the SAME resampled gages (pred columns)."""
+    """CI for metric(model A) - metric(model B) on the SAME resampled gages (pred columns).
+    Only metrics computed from predictions (bal_acc, macro_f1, recalls); ROC-AUC/PR-AUC need probabilities."""
+    if metric in ("roc_auc", "pr_auc"):
+        raise ValueError("paired_site_bootstrap_diff takes 0/1 prediction columns; AUC metrics need probabilities")
     rng = np.random.default_rng(seed)
     if metric == "bal_acc":
         sites, ca = _site_counts(df, col_a)

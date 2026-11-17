@@ -1,0 +1,11 @@
+model,n,ice_called_ice,ice_called_open,open_called_ice,open_called_open
+month,209,48,14,35,112
+fdd_net,199,41,19,60,79
+fdd_cum,199,36,24,79,60
+probe_resnet18,209,51,11,16,131
+fusion_resnet18,199,48,12,21,118
+probe_dinov2_vits14,209,58,4,8,139
+fusion_dinov2_vits14,199,57,3,5,134
+lpft_resnet18_s0,209,54,8,20,127
+lpft_resnet18_s1,209,54,8,13,134
+lpft_resnet18_s2,209,58,4,21,126

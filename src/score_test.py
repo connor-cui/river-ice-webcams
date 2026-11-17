@@ -50,7 +50,10 @@ N_BOOT, BOOT_SEED = 2000, 1
 
 
 def md5(path):
-    return hashlib.md5(Path(path).read_bytes()).hexdigest()
+    """MD5 of the file with CRLF line endings, whatever the checkout uses (git stores these CSVs with LF;
+    the frozen values were taken on Windows with CRLF). Same value on Windows, Linux, Mac and Colab."""
+    b = Path(path).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    return hashlib.md5(b).hexdigest()
 
 
 def check_frozen():
@@ -101,6 +104,8 @@ def fit_predict(dev, Xd, Xt, Ed=None, Et=None, pca_dim=None):
 
 def predict():
     check_frozen()
+    if SENTINEL.exists():
+        sys.exit("REFUSING: the test set was already scored; re-predicting would overwrite the scored predictions.")
     dev, test = tables(with_test_labels=False)
     print(f"dev {len(dev)} images; test {len(test)} images (labels not loaded)")
     out = test[["image_key", "site", "group", "month", "mm_eval"]].copy()
@@ -238,8 +243,7 @@ def score(deviation=None):
     stamp = [f"scored {dt.datetime.now().isoformat(timespec='seconds')}" + (f" DEVIATION: {deviation}" if deviation else ""),
              *[f"{k} md5 {md5(ROOT / k)}" for k in FROZEN],
              f"{PRED_LR.name} md5 {md5(PRED_LR)}", *[f"{f.name} md5 {md5(f)}" for f in lp_files]]
-    if not deviation:
-        SENTINEL.write_text("\n".join(stamp) + "\n", encoding="utf-8")
+    (SENTINEL if not deviation else out_dir / "STAMP.txt").write_text("\n".join(stamp) + "\n", encoding="utf-8")
     pd.set_option("display.width", 200)
     print(res.round(3).to_string(index=False))
     print(paired.round(3).to_string(index=False))

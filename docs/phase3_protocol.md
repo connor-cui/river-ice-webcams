@@ -119,3 +119,20 @@ Found by an independent AI review after the test was scored. None changes a prim
   same verdict.
 - **Section 5:** `phase3_test_per_month.csv` was rebuilt in place after scoring to add its missing month column.
   Every value is identical (checked by script, and reproduced from a clean checkout).
+
+Added after a second, project-wide review (2026-11-17):
+- **Section 1:** the FDD and fusion candidates train on the 1,276 dev images that have AFDD, not all 1,350
+  (rows without AFDD are skipped, exactly as in dev CV).
+- **Section 3:** the confusion matrices and the per-site dot plot promised here were first missing; they are now
+  made from the committed test predictions (`results/phase3_test_confusion.csv`, `figures/fig_per_site.png`).
+  No new scoring.
+- **Section 3, April:** the test set has no ice in April, so April ice recall and macro-F1 are undefined. The
+  scoring code first wrote 0 for them; `eval_utils.summary` now writes NaN, and the per-month file was rebuilt
+  (only those 20 cells changed).
+- **Section 6, probes on grey-fill variants:** they were trained on variants from all 244 masked cameras, including
+  the 99 rejected by the eye check; only their evaluation rows are restricted to accepted sites.
+- **Section 6, mask sizes:** besides Wolf River, four accepted cameras have one frame 2 px taller than the mask
+  (negligible).
+- **Section 0:** the frozen MD5s were taken on Windows (CRLF line endings) while git stores the files with LF;
+  `score_test.md5` now hashes the content in CRLF form on any computer, so the check also works on Mac, Linux and
+  Colab. The frozen values are unchanged.

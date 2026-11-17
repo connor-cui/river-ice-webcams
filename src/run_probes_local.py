@@ -1,10 +1,11 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Run the frozen-embedding probes and image+FDD fusion on the laptop CPU (no GPU needed).
 
-Uses the same dev-only package as Colab (extracted to data/processed/phase2_local/), the same
+Uses the same dev-only package as Colab (extracted to data/processed/phase2_local_v2/), the same
 phase2_models code and the same scoring. LP-FT is NOT run here (too slow / too much RAM on CPU).
 Outputs: results/results_probe_local.csv, results/oof_probe_local.csv, embeddings cached in
-data/processed/phase2_local/out/.
+data/processed/phase2_local_v2/out/ (delete that folder's emb_*.npz by hand if
+the crop rules ever change: the cache is keyed by image name only).
 """
 import sys
 import time

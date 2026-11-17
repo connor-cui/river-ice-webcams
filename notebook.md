@@ -17,9 +17,9 @@ Rules for this notebook:
 |---|---|---|---|
 | G0 | Forms 1, 1A, 1B signed; SRC chair asked; API key works | key works; forms deferred (not for ISEF yet) | 2026-11-16 |
 | G1a | Paired-visit count above my threshold | pass (473 ice visits at camera gages) | 2026-11-16 |
-| G1b | ≥60% visits paired; ≥75% labels agree on ~50 pairs | pass (84% paired; 89% agree, AI-checked) | 2026-11-16 |
-| G1 | ≥150 usable ice images + enough Nov–Apr open | pass (365 ice / 1,226 open after QC) | 2026-11-16 |
-| G2 | Pipeline runs on Colab; beats majority class on site-grouped validation | pass (final dev run below; locked test still unscored) | 2026-11-17 |
+| G1b | ≥60% visits paired; ≥75% labels agree on ~50 pairs | pass (82% paired after the final crew-free rules; 89% agree first, 93% on the redo with crew-free frames; AI-checked) | 2026-11-16 |
+| G1 | ≥150 usable ice images + enough Nov–Apr open | pass (final data: 348 ice / 1,212 open pass QC; 348 / 1,211 after one frame per gage per day) | 2026-11-16 |
+| G2 | Pipeline runs on Colab; beats majority class on site-grouped validation | pass (final dev run below) | 2026-11-17 |
 | G3 | Comparison table with CIs; locked test sites scored once | pass (scored once 2026-11-17T17:34; both primary comparisons hold) | 2026-11-17 |
 
 ---
@@ -247,7 +247,7 @@ camera from its open-water dates; 244 cameras had a mask. The masks were eye-che
 - Colab-recomputed fold models agree with the laptop ones (DINOv2 predictions agree on 99.6% of dev images).
 
 **Locked test set (results/phase3_test_*.csv; scored once at 2026-11-17T17:34:07 by `score_test.py score`).**
-209 images (62 ice) from 39 gages; 20 gages have any ice image. All models trained on all 1,350 dev images.
+209 images (62 ice) from 39 gages; 20 gages have any ice image. All models trained on all 1,350 dev images (FDD and fusion models: the 1,276 that have AFDD).
 
 | Model | Dev (CV) | Test, all | Test, month-matched (80; FDD rows 78) | Test, Jan–Feb (58; FDD rows 56) |
 |---|---|---|---|---|
@@ -312,3 +312,31 @@ test probabilities exactly, and confirmed that no test label entered any choice.
   expected to rank these two models.
 - The LP-FT test files are full precision (taken from the Colab zip; their MD5s match the scoring stamp). The earlier
   rounding caveat in the limitations draft was wrong and has been corrected.
+
+## 2026-11-17 — Project-wide review and full rerun (recorded by Claude; facts only)
+
+**Full rerun:** README steps 1–22 run in a fresh `git clone` that had only `data/raw/` (download cache and images)
+and the cached embeddings. Every step finished; `score_test.py score` refused as designed (already scored). **Every
+tracked file came out byte-identical** — splits, baselines, probes, Phase 2 and Phase 3 results, the deviation
+re-score and all figures. The only failing check was the line-ending issue fixed below.
+
+**Three independent AI reviews (data pipeline; models and evaluation; Phase 3, run order and records).** No defect
+changed a label, split, FDD value or reported number. Fixed:
+- Setup: `requirements-lock.txt` pinned CPU PyTorch builds without PyTorch's package index, so a fresh install would
+  fail; the index is now in the file (pip dry-run resolves every package). `requirements.txt` now lists torch.
+- Portability: the frozen MD5s of `splits.csv` / `locked_groups.csv` depended on Windows line endings; hashes are now
+  taken in CRLF form on any computer (values unchanged).
+- Safety: `make_splits.py` stops (writes `splits_NEW.csv`) instead of overwriting a changed frozen split; a new gage
+  near only test groups is left out instead of crashing; `score_test.py predict` refuses after scoring; deviation
+  re-scores write their own stamp; `fdd_baseline.py` (superseded) can no longer overwrite the first-round files.
+- Metrics: recall and macro-F1 for a class that is absent are now NaN, not 0. Only the April test row changed (no
+  ice in April): 20 cells, from 0 to NaN. Every other result file is unchanged.
+- Robustness: image downloads retry on dropped connections and skip one bad frame instead of aborting; cache files
+  are written atomically; every script also runs with `python -I`.
+- Missing outputs promised by the protocol: `results/phase3_test_confusion.csv` (DINOv2: 58/62 ice and 139/147 open
+  right) and `figures/fig_per_site.png`.
+- Records: gate table (G1 final counts 348 ice / 1,212 open; G1b 82% paired, 89% then 93%; G2 wording), limitations
+  draft (shore ice 182; QC removes ice and open at the same rate on the final data, 4.4% vs 4.3%), README Phase 3
+  steps (where the Colab zip's files go, the T4, flags, inputs), data/README, protocol section 8.
+- Noted, not changed: `high_conf` (|gap| ≤ 30 min) now only marks "after" frames, because the before-window starts at
+  45 min; DINOv2 comes from the unpinned torch.hub repository; GPU training is repeatable but not bit-exact.

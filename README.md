@@ -9,11 +9,17 @@ py install 3.12-64
 py -V:3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 ```
+The lock file pins CPU builds of PyTorch, so it points pip at PyTorch's own package index as well as PyPI.
+DINOv2 is loaded with `torch.hub` from the `facebookresearch/dinov2` repository (cached after the first run).
+Colab already has torch, torchvision and transformers; nothing needs installing there.
 Put the USGS key in a git-ignored `.env` file (`USGS_API_KEY=...`, see `.env.example`), then check it:
 `.venv\Scripts\python.exe src\check_api_key.py --ping`
 
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
-Every download is cached in `data/raw/cache/`, so re-running costs no requests.
+Every download is cached in `data/raw/cache/`, so re-running **with that cache** costs no requests and gives
+the same files (checked: a full rerun in a fresh clone that had only `data/raw/` reproduced every committed
+result). `data/` is not in git; on a new machine without the cache, steps 1–5 fetch live data, which can differ.
+If step 8 would then change `results/splits.csv`, it stops and writes `results/splits_NEW.csv` instead.
 
 | # | Script | Reads | Writes |
 |---|---|---|---|
@@ -39,16 +45,18 @@ Every download is cached in `data/raw/cache/`, so re-running costs no requests.
 |---|---|---|---|
 | 16 | `phase3_dev_checks.py` | 13 | dev only: leakage demo, site-ID probe, across-winter checks → `results/phase3_leakage.csv`, `phase3_site_id.csv`, `phase3_temporal.csv` |
 | 17 | `score_test.py predict` | 13 | every logistic-regression candidate refit on all dev → `results/phase3_test_predictions_lr.csv` (no metrics); `data/processed/colab_phase3_small.zip` (test keys **without labels**) |
-| 18 | Colab: `notebooks/phase3_lpft_run.py` then `notebooks/phase3_shortcut_run.py` | 17 | upload both scripts + the zip via the Files panel; `exec(open('/content/phase3_lpft_run.py').read()); [run_seed(s) for s in (0,1,2)]`, then `exec(open('/content/phase3_shortcut_run.py').read())`; download the single `phase3_shortcut_outputs.zip` (also holds the LP-FT test predictions). The same steps as a notebook: `build_colab_phase3.py` → `notebooks/phase3_lpft_test.ipynb` |
-| 19 | (eye check) | 18 | look at `results/phase3_shortcut/mask_sheet_*.jpg`; record accept/reject per camera in `results/phase3_mask_review.csv` |
-| 20 | `analyze_shortcuts.py` | 18, 19 | shortcut tests + the protocol's decision rule → `results/phase3_shortcut_summary.csv`, `_swaps.csv`, `_gradcam.csv` |
-| 21 | `score_test.py score` | 17, 18 | **runs once** (writes `results/phase3_test_SCORED.txt`; refuses afterwards) → `results/phase3_test_results.csv`, `_paired.csv`, `_lpft_seeds.csv`, `_per_month.csv`, `_per_site.csv`, `_predictions_all.csv` |
-| 22 | `make_figures.py` | 16, 20, 21 | `figures/fig_leakage.png`, `fig_dev_vs_test.png`, `fig_shortcut.png`, `fig_examples.png` |
+| 18 | Colab (Runtime → Change runtime type → **T4 GPU**): `notebooks/phase3_lpft_run.py` then `notebooks/phase3_shortcut_run.py` | 17 | upload both scripts + `colab_phase3_small.zip` to `/content` via the Files panel; run `exec(open('/content/phase3_lpft_run.py').read()); [run_seed(s) for s in (0,1,2)]`, then `exec(open('/content/phase3_shortcut_run.py').read())` (~25 min in all). Download the single `/content/phase3_shortcut_outputs.zip` (Files panel → right-click → Download). Unzip it **twice**: the three `phase3_test_lpft_seed*.csv` files go to `results/`, everything else to `results/phase3_shortcut/`. (`build_colab_phase3.py` → `notebooks/phase3_lpft_test.ipynb` is the LP-FT part only, as a notebook.) |
+| 19 | (eye check) | 18 | look at `results/phase3_shortcut/mask_sheet_*.jpg` (tile numbers → cameras in `mask_sheet_index.csv`); write `results/phase3_mask_review.csv` with columns `camera, accept` (1/0), plus optional `note, checked_by` |
+| 20 | `analyze_shortcuts.py`, then `--all-masks` and `--drop-misaligned` | 18, 19 | shortcut tests + the protocol's decision rule → `results/phase3_shortcut_summary.csv`, `_swaps.csv`, `_gradcam.csv`; the two sensitivity runs add the suffixes `_allmasks` (no eye check) and `_nomisaligned` |
+| 21 | `score_test.py score` | 17, 18 | **runs once** (writes `results/phase3_test_SCORED.txt`; afterwards both `score` and `predict` refuse; `score --deviation "<reason>"` writes to a separate dated folder with its own STAMP.txt) → `results/phase3_test_results.csv`, `_paired.csv`, `_lpft_seeds.csv`, `_per_month.csv`, `_per_site.csv`, `_predictions_all.csv` |
+| 22 | `make_figures.py` | 6, 15, 16, 20, 21 | `figures/fig_leakage.png`, `fig_dev_vs_test.png`, `fig_shortcut.png`, `fig_examples.png`, `fig_per_site.png`; `results/phase3_test_confusion.csv` |
 
 Checks: `verify_pipeline.py --stage all` tests every stage's outputs (49 checks: 35 for Phases 1–2, 14 for Phase 3) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
-`results/fdd_baseline_dev.csv` (from `fdd_baseline.py`), `data/processed/archive_v1_nearest_frame/`.
+`results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it
+cannot overwrite them), `data/processed/archive_v1_nearest_frame/`.
+Every script runs from `src/` as shown, from the project root, or with `python -I`.
 
 Label check (Gate G1b): `make_contact_sheet.py --manifest <manifest> --seed <n>` then fill
 `verdicts_<checker>.csv` and run `compare_check.py --checker <name> --dir <folder it printed>`.

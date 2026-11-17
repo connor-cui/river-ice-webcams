@@ -44,7 +44,8 @@ def main():
     rev = pd.read_csv(ROOT / "results" / "phase3_mask_review.csv")
     keep = set(rev.camera) if all_masks else set(rev[rev.accept == 1].camera)
     # Sensitivity (review 2026-11-17): cameras whose frames changed size, so the mask is stretched onto some
-    # frames. Only one accepted camera is affected (3 of its 9 dev frames).
+    # frames. Among accepted cameras only Wolf River is badly affected (3 of its 9 dev frames are 440 px tall
+    # vs a 305 px mask); four others have one frame 2 px taller than the mask, which is negligible and kept.
     if "--drop-misaligned" in sys.argv:
         keep -= {"WI_Wolf_River_at_New_London", "WI_Underwood_Creek_at_Wauwatosa_ABOVE_WATER_FISH_CAMERA"}
         suffix += "_nomisaligned"

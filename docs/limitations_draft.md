@@ -13,8 +13,8 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
    control section, which may not be the part of the river the camera shows.
 2. **The blind label check was done by the AI, not a person:** 93% agreement on crew-free frames
    (notebook.md, G1b). Connor's own check is still to do.
-3. **Only two classes.** "Ice - Cover" vs Nov–Apr "Clear". Shore ice (176 images) and anchor ice (12)
-   were left out of the main task, so the hardest in-between cases are not tested.
+3. **Only two classes.** "Ice - Cover" vs Nov–Apr "Clear". Shore ice (182 paired images, 173 pass QC)
+   and anchor ice (12) were left out of the main task, so the hardest in-between cases are not tested.
 
 ## Data and sampling
 4. **One network, one region.** All 302 cameras are USGS NIMS cameras in 14 states, and **58% of images
@@ -22,8 +22,10 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
    region. Other camera networks, other countries and night-time images were not tested.
 5. **Season is a strong shortcut.** Knowing only the month gives 0.76 balanced accuracy on dev; the
    month-matched subsets that remove it are smaller (542 dev images, 80 test images).
-6. **Quality filter bias.** The blur filter (Laplacian variance < 100) removes smooth snow-covered ice
-   more often than open water (QC fail rate 5.9% ice vs 4.7% open). Fogged lenses are not caught.
+6. **Quality filter.** On the final data the QC filters remove ice and open-water frames at almost the
+   same rate (4.4% vs 4.3%; Laplacian variance < 100: 4.1% vs 4.0%, from `manifest_qc.csv`). An earlier
+   version of the data showed more ice removed (5.9% vs 4.7%), so the blur rule *can* favour open water and
+   should be watched. Fogged lenses are not caught.
 7. **Overlay crops were set by eye** (100 px top, 120 px for two Alaska cameras, bottom crops for 24
    cameras), so some overlay text may remain in a few frames.
 8. **FDD is approximate.** Air temperature comes from the nearest valid airport station within 50 km,

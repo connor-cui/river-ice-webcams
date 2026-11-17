@@ -7,6 +7,8 @@ colour-blind-checked palette (blue, orange, aqua first); text stays in neutral i
   fig_dev_vs_test.png   balanced accuracy, dev CV vs locked test, with CIs     <- phase2_comparison + phase3_test_results
   fig_shortcut.png      water-only vs background-only, and swap follow rates  <- results/phase3_shortcut_summary.csv
   fig_examples.png      example test images with labels and DINOv2 predictions <- phase3_test_predictions_all.csv
+  fig_per_site.png      DINOv2 accuracy per test gage (+ results/phase3_test_confusion.csv) <- same predictions
+Also needs: results/phase2_comparison.csv (README step 15) and data/processed/images_crop100/ (step 6).
 """
 import re
 from pathlib import Path
@@ -161,6 +163,39 @@ def fig_shortcut():
            "site from its open-water dates, checked by eye (by the AI). Error bars: 95% group-bootstrap CI.")
 
 
+def fig_per_site_and_confusion():
+    """Protocol section 3 promised a per-site dot plot and confusion matrices (added 2026-11-17, from the
+    committed test predictions; no new scoring)."""
+    f = RES / "phase3_test_predictions_all.csv"
+    if not f.exists():
+        return
+    d = pd.read_csv(f)
+    rows = []
+    for c in [c for c in d.columns if c.startswith("p_")]:
+        g = d[d[c].notna()]
+        pred = (g[c] >= 0.5).astype(int)
+        rows.append({"model": c[2:], "n": len(g), "ice_called_ice": int(((g.y == 1) & (pred == 1)).sum()),
+                     "ice_called_open": int(((g.y == 1) & (pred == 0)).sum()),
+                     "open_called_ice": int(((g.y == 0) & (pred == 1)).sum()),
+                     "open_called_open": int(((g.y == 0) & (pred == 0)).sum())})
+    pd.DataFrame(rows).to_csv(RES / "phase3_test_confusion.csv", index=False)
+    print("wrote", RES / "phase3_test_confusion.csv")
+    s = (d.assign(ok=((d.p_probe_dinov2_vits14 >= 0.5).astype(int) == d.y))
+         .groupby("site").agg(n=("y", "size"), n_ice=("y", "sum"), acc=("ok", "mean")).reset_index()
+         .sort_values(["acc", "n"]).reset_index(drop=True))
+    fig, ax = plt.subplots(figsize=(8, 4))
+    has_ice = s.n_ice > 0
+    for mask, col, lab in ((has_ice, S1, "gage with ice images"), (~has_ice, S2, "gage with open water only")):
+        ax.scatter(np.where(mask)[0], s.acc[mask], s=18 + 12 * s.n[mask], color=col, label=lab,
+                   edgecolor="white", linewidth=1, zorder=3)
+    ax.set_ylim(-0.05, 1.05); ax.set_xticks([])
+    ax.set_xlabel("Test gages (39), sorted by accuracy; dot size = number of test images")
+    ax.set_ylabel("Share of the gage's test images right")
+    ax.legend(frameon=False, loc="lower right")
+    ax.set_title("DINOv2 probe on the locked test set, gage by gage", loc="left")
+    finish(fig, ax, "fig_per_site.png", "Plain accuracy per gage (most gages have one class only). 209 images, 39 gages.")
+
+
 def fig_examples():
     f = RES / "phase3_test_predictions_all.csv"
     if not f.exists():
@@ -191,4 +226,4 @@ def fig_examples():
 
 
 if __name__ == "__main__":
-    fig_leakage(); fig_dev_vs_test(); fig_shortcut(); fig_examples()
+    fig_leakage(); fig_dev_vs_test(); fig_shortcut(); fig_examples(); fig_per_site_and_confusion()

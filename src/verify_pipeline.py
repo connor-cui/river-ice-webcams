@@ -1,7 +1,7 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Automatic checks of every pipeline stage's outputs against the project's rules.
 
-Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|all]
+Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|phase3|all]
 Each check prints PASS/FAIL; the script exits 1 if anything fails. No network, no image loading
 except existence checks, so it is cheap to run.
 """
@@ -138,9 +138,9 @@ def phase3():
     """Phase 3 (added 2026-11-17): frozen inputs, blind test package, protocol committed before predictions."""
     import hashlib
     import subprocess
-    from score_test import FROZEN
+    from score_test import FROZEN, md5
     for rel, h in FROZEN.items():
-        check(f"phase3: {rel} unchanged since the protocol", hashlib.md5((ROOT / rel).read_bytes()).hexdigest() == h)
+        check(f"phase3: {rel} unchanged since the protocol", md5(ROOT / rel) == h)
     s = pd.read_csv(R / "splits.csv")
     test = s[s.split == "test"]
     pr = pd.read_csv(R / "phase3_test_predictions_lr.csv")
@@ -168,7 +168,12 @@ def phase3():
         ts = first_commit("results/phase3_test_results.csv")
         check("phase3: protocol committed before scoring", ts is None or tp <= ts)
         stamp = (R / "phase3_test_SCORED.txt").read_text(encoding="utf-8")
-        same = all(f"{f} md5 {hashlib.md5((R / f).read_bytes()).hexdigest()}" in stamp
+        def any_eol_md5(p):
+            """The stamp holds raw-byte MD5s (some files came from Colab with LF, others were written with
+            CRLF), so accept the content in either line-ending form."""
+            b = p.read_bytes().replace(b"\r\n", b"\n")
+            return {hashlib.md5(b).hexdigest(), hashlib.md5(b.replace(b"\n", b"\r\n")).hexdigest()}
+        same = all(any(f"{f} md5 {h}" in stamp for h in any_eol_md5(R / f))
                    for f in ["phase3_test_predictions_lr.csv"] + [f"phase3_test_lpft_seed{s}.csv" for s in (0, 1, 2)])
         check("phase3: prediction files unchanged since scoring (MD5 = scoring stamp)", same)
         m = tr.merge(pr, on="image_key", suffixes=("", "_lr"))

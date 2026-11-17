@@ -38,7 +38,8 @@ def set_seed(seed):
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.deterministic = True   # reproducible GPU runs (a little slower)
+    torch.backends.cudnn.deterministic = True   # more repeatable GPU runs; NOT bit-exact (AMP and some CUDA
+    # backward kernels stay nondeterministic), which is why 3 seeds are run and their spread reported
     torch.backends.cudnn.benchmark = False
 
 
@@ -95,7 +96,13 @@ def fetch_images(df, img_dir, crop_cfg, pause=0.05):
         if dest.exists():
             continue
         for attempt in range(5):
-            r = s.get("https://usgs-nims-images.s3.amazonaws.com/" + key, timeout=60)
+            try:
+                r = s.get("https://usgs-nims-images.s3.amazonaws.com/" + key, timeout=60)
+            except requests.RequestException:          # dropped connection: wait and retry (fix 2026-11-17)
+                if attempt == 4:
+                    raise
+                time.sleep(5 * (attempt + 1))
+                continue
             if r.status_code == 200:
                 break
             time.sleep(5 * (attempt + 1))
@@ -188,6 +195,7 @@ def lpft_fold(d, k, img_dir, out_dir, seed=0, lp_epochs=5, ft_epochs=20, patienc
     scaler = torch.amp.GradScaler(enabled=device() == "cuda")
 
     def run_epochs(opt, sched, n, stage):
+        # each stage keeps its own best epoch; the LP checkpoint is a warm start, never a final candidate
         best, best_state, bad = -1, None, 0
         for ep in range(n):
             m.train(); t0 = time.time()

@@ -1,4 +1,7 @@
-﻿certifi==2026.10.23
+# AI-assisted (Claude), 2026-11-17: exact versions from pip freeze. torch/torchvision are CPU builds, which
+# live on the PyTorch package index (not PyPI), so pip needs this extra index:
+--extra-index-url https://download.pytorch.org/whl/cpu
+certifi==2026.10.23
 charset-normalizer==3.5.2
 cloudpickle==3.1.2
 colorama==0.4.6

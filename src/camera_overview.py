@@ -5,10 +5,12 @@ Usage: python camera_overview.py --manifest manifest.csv
 """
 import argparse
 import sys
+from pathlib import Path
 
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works with python -I too (2026-11-17)
 from qc_images import IMG_DIR, PROCESSED
 
 TW, TH, COLS, PER = 240, 135, 8, 40

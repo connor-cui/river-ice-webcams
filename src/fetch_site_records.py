@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pandas as pd
 
-import http_cache as h
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works with python -I too (2026-11-17)
+import http_cache as h  # noqa: E402
 from fetch_field_measurements import BASES, WINTERS, fetch_all
 
 ROOT = Path(__file__).resolve().parent.parent

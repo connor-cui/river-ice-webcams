@@ -2,7 +2,7 @@
 # Secrets: the USGS API key lives in .env or a Windows environment variable, never in git
 .env
 
-# Python virtual environment and caches (rebuilt from requirements.txt)
+# Python virtual environment and caches (rebuilt from requirements-lock.txt)
 .venv/
 __pycache__/
 *.pyc

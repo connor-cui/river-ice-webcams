@@ -1,6 +1,8 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
 """SUPERSEDED (refinement round 1): use baselines.py, which runs month + FDD through the shared lr_cv code.
-Kept only so the first-round results (results/fdd_baseline_dev.csv) remain reproducible.
+Kept for the record only. It CANNOT reproduce the first-round file results/fdd_baseline_dev.csv (that came from
+the v1 splits, n = 1,204); it reads today's splits. To protect the old files it refuses to run unless given
+--rerun, and then writes *_rerun.csv files instead (fix 2026-11-17).
 
 Phase 2: FDD-only physics baseline vs month-only, on the 5 site-grouped DEV folds.
 
@@ -18,8 +20,9 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-import eval_utils as ev
-from baselines import month_onehot
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eval_utils as ev  # noqa: E402
+from baselines import month_onehot  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -31,6 +34,9 @@ FEATURES = {
 
 
 def main():
+    if "--rerun" not in sys.argv:
+        sys.exit("fdd_baseline.py is superseded by baselines.py (see README). Use --rerun to run it anyway; "
+                 "it then writes results/*_rerun.csv and never touches the first-round files.")
     s = pd.read_csv(ROOT / "results" / "splits.csv")
     v = pd.read_csv(ROOT / "data" / "interim" / "visit_fdd.csv")
     d = s[s.split == "dev"].merge(v[["image_key", "afdd_net", "afdd_cum"]], on="image_key", how="left")
@@ -71,9 +77,9 @@ def main():
     pm = ev.per_month(d.rename(columns={"pred_fdd_net": "pred", "p_fdd_net": "p_ice"}))
     print(pm[["n", "ice_prev", "bal_acc", "roc_auc", "recall_ice", "recall_open"]].round(2).to_string())
 
-    res.to_csv(ROOT / "results" / "fdd_baseline_dev.csv", index=False)
+    res.to_csv(ROOT / "results" / "fdd_baseline_dev_rerun.csv", index=False)
     d[["image_key", "site", "month", "fold", "mm_eval", "y"] + [c for c in d.columns if c.startswith(("p_", "pred_"))]
-      ].to_csv(ROOT / "results" / "oof_fdd.csv", index=False)
+      ].to_csv(ROOT / "results" / "oof_fdd_rerun.csv", index=False)
     return 0
 
 

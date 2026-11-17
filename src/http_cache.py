@@ -79,7 +79,9 @@ def get(url, params=None, pause=1.0, use_cache=True, max_tries=6):
         if r.status_code == 200:
             if use_cache:  # images are saved by the caller instead, so don't store them twice
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(r.content)
+                tmp = path.with_suffix(path.suffix + ".part")
+                tmp.write_bytes(r.content)
+                os.replace(tmp, path)                       # atomic: never a half-written cache file
                 # small sidecar so a human can see what each cache file is
                 path.with_suffix(".url.txt").write_text(full)
             return r.content

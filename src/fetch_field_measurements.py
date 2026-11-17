@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pandas as pd
 
-import http_cache as h
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works with python -I too (2026-11-17)
+import http_cache as h  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "interim" / "field_measurements_raw.csv"

@@ -135,7 +135,10 @@ def make_splits(m, coords, seed=SEED):
         near = [g for s2, g in locked_sites.items() if s2 in xy.index and site in xy.index and
                 haversine_km(xy.loc[site, "lat"], xy.loc[site, "lng"], xy.loc[s2, "lat"], xy.loc[s2, "lng"]) <= GROUP_KM]
         sides = {(split_of[g], fold_of[g]) for g in near}
-        if len(sides) == 1:                            # all nearby locked groups agree -> join
+        if len(sides) == 1 and next(iter(sides))[0] == "test":   # test is frozen: never grows (fix 2026-11-17)
+            print(f"New gage {site} left out: only locked TEST groups nearby")
+            return None
+        if len(sides) == 1:                            # all nearby locked dev groups agree -> join
             print(f"New gage {site} joins locked group {near[0]}")
             return near[0]
         print(f"New gage {site} left out: {'no locked group nearby' if not near else 'near groups on different sides'}")
@@ -178,7 +181,18 @@ def main():
     cols = ["image_key", "field_visit_id", "site", "group", "camera", "state", "winter", "month", "season",
             "visit_time_utc", "label", "gap_min", "high_conf", "split", "fold", "mm_eval"]
     d[cols].to_csv(PROCESSED / "splits.csv", index=False)
-    d[cols].to_csv(ROOT / "results" / "splits.csv", index=False)
+    out = ROOT / "results" / "splits.csv"
+    if out.exists() and "--overwrite" not in sys.argv:
+        old = pd.read_csv(out)
+        new = pd.read_csv(PROCESSED / "splits.csv")
+        if not old.equals(new):                    # the frozen split would change: stop, don't overwrite
+            (ROOT / "results" / "splits_NEW.csv").write_bytes((PROCESSED / "splits.csv").read_bytes())
+            sys.exit("results/splits.csv would CHANGE (new or different images). Wrote results/splits_NEW.csv "
+                     "instead. The Phase 3 test was scored on the old file; only replace it on purpose "
+                     "(--overwrite) and record why.")
+        print("results/splits.csv unchanged")
+        return 0
+    d[cols].to_csv(out, index=False)
     print(f"-> {PROCESSED / 'splits.csv'} and results/splits.csv (seed {SEED})")
     return 0
 

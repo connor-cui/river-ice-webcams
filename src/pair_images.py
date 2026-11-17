@@ -23,7 +23,8 @@ from pathlib import Path
 import pandas as pd
 from tqdm import tqdm
 
-import http_cache as h
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # works with python -I too (2026-11-17)
+import http_cache as h  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INTERIM = ROOT / "data" / "interim"
@@ -132,7 +133,10 @@ def download(keys):
         if dest.exists():
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(h.get(BUCKET + k, pause=0.3, use_cache=False))
+        try:
+            dest.write_bytes(h.get(BUCKET + k, pause=0.3, use_cache=False))
+        except RuntimeError as e:                 # e.g. 403/404 for one frame: report it, keep going
+            print(f"  could not download {k}: {str(e).splitlines()[0]}")
 
 
 def main():

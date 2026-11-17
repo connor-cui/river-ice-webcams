@@ -2,7 +2,7 @@
 """Step 7: quality checks + overlay crop.
 
 For each manifest image: crop the top CROP_PX rows (burned-in date/site text and logo),
-save the crop to data/processed/images_crop/<same key>, then measure on the CROPPED image:
+save the crop to data/processed/images_crop100/<same key>, then measure on the CROPPED image:
   mean grey < 40         -> dark/night
   Laplacian variance < 100 -> blur / fog / lens drops
   grey std < 15          -> blank
