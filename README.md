@@ -45,7 +45,7 @@ Every download is cached in `data/raw/cache/`, so re-running costs no requests.
 | 21 | `score_test.py score` | 17, 18 | **runs once** (writes `results/phase3_test_SCORED.txt`; refuses afterwards) → `results/phase3_test_results.csv`, `_paired.csv`, `_lpft_seeds.csv`, `_per_month.csv`, `_per_site.csv`, `_predictions_all.csv` |
 | 22 | `make_figures.py` | 16, 20, 21 | `figures/fig_leakage.png`, `fig_dev_vs_test.png`, `fig_shortcut.png`, `fig_examples.png` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (35 checks) and should be run after any change.
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (49 checks: 35 for Phases 1–2, 14 for Phase 3) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`), `data/processed/archive_v1_nearest_frame/`.
