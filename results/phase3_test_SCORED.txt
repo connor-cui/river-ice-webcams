@@ -1,0 +1,7 @@
+scored 2026-11-17T17:34:07
+results/splits.csv md5 cccf191b02c536682cfbaa8f6bf4253d
+results/locked_groups.csv md5 55e68f944de96e59ed49eb4ea2175154
+phase3_test_predictions_lr.csv md5 6e91a3d632046a121adedabe19828d18
+phase3_test_lpft_seed0.csv md5 f2c7c5f35a02eb69841df20c10597ec2
+phase3_test_lpft_seed1.csv md5 3a5a5cf63dc2f259a058f7d90dcba6bf
+phase3_test_lpft_seed2.csv md5 b9de94df26275ea7c60d776e4707bf47
