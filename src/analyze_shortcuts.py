@@ -4,6 +4,7 @@ docs/phase3_protocol.md section 6 BEFORE these results existed.
 
 Inputs: results/phase3_shortcut/ (unzipped phase3_shortcut_outputs.zip from notebooks/phase3_shortcut_run.py)
         results/phase3_mask_review.csv   (eye check: camera, accept 1/0, note) -- sites with accept=0 are dropped
+Run with --all-masks for the sensitivity check (no eye check; outputs get the suffix _allmasks).
 Output: results/phase3_shortcut_summary.csv, results/phase3_shortcut_swaps.csv, results/phase3_shortcut_gradcam.csv
 """
 import sys
@@ -38,8 +39,10 @@ def bal_ci(df, pcol):
 
 
 def main():
+    all_masks = "--all-masks" in sys.argv          # sensitivity check: skip the eye check, use every mask
+    suffix = "_allmasks" if all_masks else ""
     rev = pd.read_csv(ROOT / "results" / "phase3_mask_review.csv")
-    keep = set(rev[rev.accept == 1].camera)
+    keep = set(rev.camera) if all_masks else set(rev[rev.accept == 1].camera)
     orig = pd.read_csv(SC / "original_predictions.csv")
     V = pd.read_csv(SC / "variants_predictions.csv")
     V = V[V.camera.isin(keep)].copy()
@@ -127,9 +130,9 @@ def main():
     pd.set_option("display.width", 220, "display.max_colwidth", 90)
     print(res.round(3).to_string(index=False))
     print(gcs.round(3).to_string(index=False))
-    res.to_csv(ROOT / "results" / "phase3_shortcut_summary.csv", index=False)
-    pd.DataFrame(swap_rows).to_csv(ROOT / "results" / "phase3_shortcut_swaps.csv", index=False)
-    gcs.to_csv(ROOT / "results" / "phase3_shortcut_gradcam.csv", index=False)
+    res.to_csv(ROOT / "results" / f"phase3_shortcut_summary{suffix}.csv", index=False)
+    pd.DataFrame(swap_rows).to_csv(ROOT / "results" / f"phase3_shortcut_swaps{suffix}.csv", index=False)
+    gcs.to_csv(ROOT / "results" / f"phase3_shortcut_gradcam{suffix}.csv", index=False)
     return 0
 
 

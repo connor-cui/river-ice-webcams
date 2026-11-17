@@ -1,0 +1,9 @@
+model,test,fill,n,value,ci,metric
+dinov2_vits14,swap_cross,all,447,0.6935123042505593,"[0.617, 0.778]",follows-water rate
+dinov2_vits14,swap_cross,ice water on open banks,151,0.695364238410596,"[0.609, 0.800]",follows-water rate
+dinov2_vits14,swap_cross,open water on ice banks,296,0.6925675675675675,"[0.595, 0.793]",follows-water rate
+dinov2_vits14,swap_same,all,783,0.9310344827586207,"[0.903, 0.953]",accuracy (same-class control)
+resnet18,swap_cross,all,447,0.6174496644295302,"[0.538, 0.705]",follows-water rate
+resnet18,swap_cross,ice water on open banks,151,0.6490066225165563,"[0.535, 0.783]",follows-water rate
+resnet18,swap_cross,open water on ice banks,296,0.6013513513513513,"[0.480, 0.706]",follows-water rate
+resnet18,swap_same,all,783,0.8850574712643678,"[0.847, 0.916]",accuracy (same-class control)

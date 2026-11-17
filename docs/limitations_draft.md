@@ -1,0 +1,58 @@
+# Known limitations: factual list (AI-drafted, for Connor to check and rewrite)
+
+<!-- AI-assisted (Claude), 2026-11-17, see ai_log.md -->
+
+This is a **list of facts**, written by Claude, about what limits this study. It is not the project's
+conclusions. Connor decides which of these matter, how much, and writes the limitations section in his
+own words. Every number points to a file in `results/` or an entry in `notebook.md`.
+
+## Labels
+1. **Labels are not drawn from the photos.** Each label is the field crew's `control_condition` code for
+   the gage control on the day of a USGS visit, paired with a photo taken 45–80 min before the first
+   reading or 20–80 min after the last. Ice can form or break up in that gap, and the code describes the
+   control section, which may not be the part of the river the camera shows.
+2. **The blind label check was done by the AI, not a person:** 93% agreement on crew-free frames
+   (notebook.md, G1b). Connor's own check is still to do.
+3. **Only two classes.** "Ice - Cover" vs Nov–Apr "Clear". Shore ice (176 images) and anchor ice (12)
+   were left out of the main task, so the hardest in-between cases are not tested.
+
+## Data and sampling
+4. **One network, one region.** All 302 cameras are USGS NIMS cameras in 14 states, and **58% of images
+   come from Wisconsin** (909 of 1,559). Test rivers are new to the model but come from the same network and
+   region. Other camera networks, other countries and night-time images were not tested.
+5. **Season is a strong shortcut.** Knowing only the month gives 0.76 balanced accuracy on dev; the
+   month-matched subsets that remove it are smaller (542 dev images, 80 test images).
+6. **Quality filter bias.** The blur filter (Laplacian variance < 100) removes smooth snow-covered ice
+   more often than open water (QC fail rate 5.9% ice vs 4.7% open). Fogged lenses are not caught.
+7. **Overlay crops were set by eye** (100 px top, 120 px for two Alaska cameras, bottom crops for 24
+   cameras), so some overlay text may remain in a few frames.
+8. **FDD is approximate.** Air temperature comes from the nearest valid airport station within 50 km,
+   not at the river. 74 dev and 10 test images have no FDD value and are left out of the FDD and fusion
+   rows.
+
+## Test set and statistics
+9. **The locked test set is small:** 209 images, 62 ice, from 39 gages, and only 20 of those gages have
+   any ice image. CIs are about ±0.06–0.08 balanced accuracy, so models within a few points of each
+   other cannot be ranked (stated in advance in `docs/phase3_protocol.md`).
+10. **Test size deviates from the plan:** 13.7% of gages (13.4% of images), not about 20%, because only
+    never-scored gages at least 10 km from any dev gage could enter it (notebook.md).
+11. **The Phase 2 comparisons were not pre-registered** (they were fixed after first-round results).
+    The Phase 3 protocol was committed before the test set was touched (git history; `verify_pipeline.py`
+    checks it).
+12. **Images are not independent:** several photos per gage. All CIs therefore resample whole gage groups.
+
+## Methods
+13. **The leakage demo uses already de-duplicated data** (one frame per gage per day), so it shows a
+    *lower bound* on how much random splitting inflates scores. A fine-tuned network was not part of
+    the demo.
+14. **Shortcut tests rely on automatic water masks** (SegFormer-b0 trained on ADE20K, which has no ice
+    class). They use one mask per camera from its open-water dates, so changing water levels and camera
+    shifts make the masks imperfect. The masks were accepted or rejected by eye from thumbnails.
+15. **The best model is a vision transformer (DINOv2), not a CNN.** It is used frozen; its patch maps are
+    illustrations, not exact explanations.
+16. **LP-FT test predictions** were copied from Colab's printed output, rounded to 5 decimals, and checked
+    against Colab's checksums. The closest value is 0.0046 from the 0.5 threshold, so rounding cannot flip
+    a prediction.
+17. **AI involvement:** Claude ran the data collection, the label check, the models and the analyses,
+    and made several design decisions under Connor's delegation (`ai_log.md`). This must be disclosed if
+    the project is entered in a fair.
