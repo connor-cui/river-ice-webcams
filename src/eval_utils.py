@@ -38,9 +38,31 @@ def per_month(df, pred_col="pred", prob_col="p_ice"):
     return pd.DataFrame(rows).sort_values("month", key=lambda c: c.map(order)).set_index("month")
 
 
+def _site_counts(df, pred_col):
+    """Per-gage counts (correct ice, n ice, correct open, n open) for fast balanced accuracy."""
+    y, p = df["y"].to_numpy(), df[pred_col].to_numpy()
+    c = pd.DataFrame({"site": df["site"].to_numpy(), "tp": (y == 1) & (p == 1), "pos": y == 1,
+                      "tn": (y == 0) & (p == 0), "neg": y == 0}).groupby("site", sort=True).sum()
+    return c.index.to_numpy(), c[["tp", "pos", "tn", "neg"]].to_numpy(dtype=float)
+
+
+def _boot_bal_acc(counts, idx):
+    """Balanced accuracy for each bootstrap row of gage indices (NaN if a class is absent)."""
+    s = counts[idx].sum(axis=1)          # (n_boot, 4)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return 0.5 * (s[:, 0] / s[:, 1] + s[:, 2] / s[:, 3])
+
+
 def site_bootstrap_ci(df, metric="bal_acc", n_boot=1000, seed=0, pred_col="pred", prob_col="p_ice"):
-    """95% CI for a pooled metric by resampling whole gages with replacement."""
+    """95% CI for a pooled metric by resampling whole gages with replacement.
+    Balanced accuracy uses summed per-gage counts (identical result, ~100x faster)."""
     rng = np.random.default_rng(seed)
+    if metric == "bal_acc":
+        sites, counts = _site_counts(df, pred_col)
+        idx = rng.choice(len(sites), size=(n_boot, len(sites)), replace=True)
+        vals = _boot_bal_acc(counts, idx)
+        vals = vals[~np.isnan(vals)]
+        return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
     groups = {s: g for s, g in df.groupby("site")}
     sites = np.array(list(groups))
     vals = []
@@ -56,6 +78,13 @@ def site_bootstrap_ci(df, metric="bal_acc", n_boot=1000, seed=0, pred_col="pred"
 def paired_site_bootstrap_diff(df, col_a, col_b, metric="bal_acc", n_boot=1000, seed=0):
     """CI for metric(model A) - metric(model B) on the SAME resampled gages (pred columns)."""
     rng = np.random.default_rng(seed)
+    if metric == "bal_acc":
+        sites, ca = _site_counts(df, col_a)
+        _, cb = _site_counts(df, col_b)              # same groupby order -> same gage rows
+        idx = rng.choice(len(sites), size=(n_boot, len(sites)), replace=True)
+        d = _boot_bal_acc(ca, idx) - _boot_bal_acc(cb, idx)
+        d = d[~np.isnan(d)]
+        return float(np.mean(d)), float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))
     groups = {s: g for s, g in df.groupby("site")}
     sites = np.array(list(groups))
     diffs = []

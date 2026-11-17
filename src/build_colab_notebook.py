@@ -9,23 +9,25 @@ CELLS = [
     ("markdown", """# Phase 2 — image models on Colab (river ice vs open water)
 AI-assisted (Claude), 2026-11-16, see ai_log.md
 
-**Before running:** put `data/processed/colab_phase2_small.zip` (tables + code, dev rows only) in the
-top level of Google Drive (`MyDrive/colab_phase2_small.zip`). Then *Runtime → Change runtime type →
-T4 GPU*, and *Run all*. The notebook downloads the dev images from the public USGS S3 bucket and
-applies the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska cameras).
+**How to run (no Google Drive needed):** *Runtime → Change runtime type → T4 GPU*, then *Run all*.
+The first cell shows an upload box: choose `data/processed/colab_phase2_small.zip` (tables + code,
+dev rows only). The notebook then downloads the dev images from the public USGS S3 bucket and applies
+the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska cameras).
 
-Everything is saved to `MyDrive/river_ice_phase2_out/`, so if Colab disconnects, just run all again:
-finished steps load from the cache. Expected time: images ~3 min, embeddings ~5 min, LP-FT ~5–10 min per fold."""),
-    ("code", """from google.colab import drive
-drive.mount('/content/drive')
-import os, sys, json, zipfile, torch
-BASE = '/content/drive/MyDrive'
-DATA, OUT = '/content/data', f'{BASE}/river_ice_phase2_out'
+Results are kept in this Colab session (`/content/out`) and the last cell downloads them as
+`phase2_results.zip`. If Colab disconnects, run all again (the upload is needed again).
+Expected time: images ~3 min, embeddings ~5 min, LP-FT ~5–10 min per fold."""),
+    ("code", """import os, sys, json, zipfile, torch
+DATA, OUT = '/content/data', '/content/out'
 os.makedirs(OUT, exist_ok=True)
 if not os.path.exists(f'{DATA}/splits_dev.csv'):
-    zipfile.ZipFile(f'{BASE}/colab_phase2_small.zip').extractall(DATA)
+    if not os.path.exists('/content/colab_phase2_small.zip'):
+        from google.colab import files
+        files.upload()   # choose data/processed/colab_phase2_small.zip
+    zipfile.ZipFile('/content/colab_phase2_small.zip').extractall(DATA)
 sys.path.insert(0, DATA)
-print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - switch runtime to GPU!')"""),
+print('Python', sys.version.split()[0], '| GPU:',
+      torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - switch runtime to GPU!')"""),
     ("code", """import numpy as np, pandas as pd, phase2_models as pm
 pd.set_option('display.width', 160)
 d = pm.load_table(DATA)
@@ -53,14 +55,21 @@ for k, p in probs.items():
     oof[f'p_{k}'] = p
 oof.to_csv(f'{OUT}/oof_phase2.csv', index=False)
 res.round(3)"""),
-    ("markdown", """## Gate G2 check
+    ("markdown", """## Gate G2 check and download
 G2 passes if the pipeline ran end to end and an image model beats the majority-class guess (0.50) on
 site-grouped validation, i.e. the lower end of its 95% CI on *all dev* is above 0.50.
-Then download `results_phase2.csv` and `oof_phase2.csv` from Drive into the project's `results/` folder."""),
+The last cell downloads `phase2_results.zip` (result tables + out-of-fold predictions, no images);
+unzip it into the project's `results/` folder."""),
     ("code", """all_dev = res[(res.subset == 'all dev') & (res.model != 'month')]
 all_dev = all_dev.assign(ci_low=all_dev.bal_acc_ci.str.extract(r'\\[([\\d.]+)').astype(float))
 print(all_dev[['model', 'bal_acc', 'bal_acc_ci']].to_string(index=False))
 print('\\nG2:', 'PASS' if (all_dev.ci_low > 0.5).any() else 'NOT YET')"""),
+    ("code", """with zipfile.ZipFile('/content/phase2_results.zip', 'w') as z:
+    for f in os.listdir(OUT):
+        if f.endswith('.csv'):
+            z.write(f'{OUT}/{f}', f)
+from google.colab import files
+files.download('/content/phase2_results.zip')"""),
 ]
 
 
@@ -73,7 +82,7 @@ def main():
         cell = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True), "id": f"c{i}"}
         if kind == "code":
             cell.update({"execution_count": None, "outputs": []})
-            compile(src.replace("from google.colab import drive", "drive = None"), f"cell{i}", "exec")
+            compile(src, f"cell{i}", "exec")
         nb["cells"].append(cell)
     out = ROOT / "notebooks" / "phase2_colab.ipynb"
     out.write_text(json.dumps(nb, indent=1), encoding="utf-8")
@@ -82,3 +91,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

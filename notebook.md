@@ -74,6 +74,18 @@ Rules for this notebook:
 - **Gate G2: PASS** (the pipeline runs end to end; the image models beat majority and month-only on site-grouped validation). Beating month on the month-matched and Jan–Feb subsets means the model isn't just reading the season.
 - The model is a ViT (DINOv2) rather than a CNN, so if it stays the best, say so honestly (plan.md). LP-FT ResNet-18 is running on Colab for the CNN comparison.
 
+**Colab run (AI-run via Chrome on connor.cui9@gmail.com, 2026-11-16; Python 3.13.16, Tesla T4):**
+- Google Drive mounting failed twice (the pop-up step), so the notebook was changed to need no Drive: package uploaded to session storage, images fetched from USGS S3 and cropped in Colab, results downloaded as phase2_results.zip → results/colab_phase2/.
+- Colab reproduced the laptop probes (DINOv2 0.898 vs 0.902; ResNet-18 0.826 vs 0.824): an independent check on different hardware and Python versions.
+- LP-FT ResNet-18 took 15 min for 5 folds (~10 s/epoch, early stopping after 8–19 FT epochs).
+- Balanced accuracy, dev out-of-fold, all / month-matched / Jan–Feb:
+  - month 0.765 / 0.50 / 0.50; FDD 0.63 / 0.68 / 0.73
+  - ResNet-18 probe 0.826 / 0.798 / 0.806; ResNet-18 fusion 0.816 / 0.769 / 0.771
+  - **LP-FT ResNet-18 0.851 [0.82, 0.88] / 0.820 / 0.856**
+  - **DINOv2 probe 0.898 / 0.875 / 0.898; DINOv2 fusion 0.902 / 0.880 / 0.906**
+- Gate G2: PASS (also confirmed by the notebook's own check).
+- Reading: fine-tuning helps the CNN (+0.025 over its frozen probe), but the frozen ViT (DINOv2) is still best. Adding FDD helps DINOv2 by ~0 and hurts ResNet-18 slightly. Paired CIs in results/phase2_paired.csv.
+
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
 
