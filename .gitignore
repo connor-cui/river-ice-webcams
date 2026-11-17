@@ -17,3 +17,6 @@ data/*
 *.pt
 *.pth
 *.ckpt
+
+# Connor's separate research notes (not part of this project; kept on disk, not in git)
+helpful-individual-research/
