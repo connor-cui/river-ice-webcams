@@ -134,7 +134,43 @@ def package():
     check("package: baselines match dev images", set(ob.image_key) == set(sd.image_key))
 
 
-STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package}
+def phase3():
+    """Phase 3 (added 2026-11-17): frozen inputs, blind test package, protocol committed before predictions."""
+    import hashlib
+    import subprocess
+    from score_test import FROZEN
+    for rel, h in FROZEN.items():
+        check(f"phase3: {rel} unchanged since the protocol", hashlib.md5((ROOT / rel).read_bytes()).hexdigest() == h)
+    s = pd.read_csv(R / "splits.csv")
+    test = s[s.split == "test"]
+    pr = pd.read_csv(R / "phase3_test_predictions_lr.csv")
+    check("phase3: LR test predictions = the 209 locked test images", set(pr.image_key) == set(test.image_key)
+          and len(pr) == 209 and pr.image_key.is_unique)
+    check("phase3: LR prediction file holds no labels", not ({"label", "y"} & set(pr.columns)))
+    with zipfile.ZipFile(P / "colab_phase3_small.zip") as z:
+        tk = pd.read_csv(z.open("test_keys_nolabels.csv"))
+        sd = pd.read_csv(z.open("splits_dev.csv"))
+        check("phase3: Colab package test rows carry no labels", not ({"label", "y"} & set(tk.columns)))
+        check("phase3: Colab package dev rows are exactly dev", set(sd.split) == {"dev"}
+              and set(sd.image_key) == set(s[s.split == "dev"].image_key))
+        for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
+            check(f"phase3: {f} in Colab package identical to src", z.read(f) == (ROOT / "src" / f).read_bytes())
+
+    def first_commit(path):
+        out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%ct", "--", path], cwd=ROOT,
+                             capture_output=True, text=True).stdout.split()
+        return int(out[-1]) if out else None
+    tp, tq = first_commit("docs/phase3_protocol.md"), first_commit("results/phase3_test_predictions_lr.csv")
+    check("phase3: protocol committed before any test prediction", tp is not None and (tq is None or tp <= tq))
+    if (R / "phase3_test_SCORED.txt").exists():
+        tr = pd.read_csv(R / "phase3_test_predictions_all.csv")
+        check("phase3: scored predictions cover the 209 test images", set(tr.image_key) == set(test.image_key))
+        ts = first_commit("results/phase3_test_results.csv")
+        check("phase3: protocol committed before scoring", ts is None or tp <= ts)
+
+
+STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,
+          "phase3": phase3}
 
 
 def main():
