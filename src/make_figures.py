@@ -117,7 +117,7 @@ def fig_dev_vs_test():
     ax.axhline(0.5, color=INK2, lw=0.8, ls=":")
     ax.legend(frameon=False, ncol=2, loc="upper left", bbox_to_anchor=(0, 1.12))
     ax.set_title("Dev cross-validation vs the locked test set (scored once)", loc="left", pad=28)
-    finish(fig, ax, "fig_dev_vs_test.png", "Error bars: 95% CI, bootstrap over gage groups. Test: 209 images, 62 ice, 39 gages.")
+    finish(fig, ax, "fig_dev_vs_test.png", "Error bars: 95% CI, bootstrap over gage groups. Test: 209 images, 62 ice, 39 gages (FDD rows: 199 images with FDD).")
 
 
 def fig_shortcut():

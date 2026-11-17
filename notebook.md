@@ -189,8 +189,8 @@ the leakage demo and the single locked-test scoring (Phase 3).
 
 ## 2026-11-17 — Phase 3 dev-only checks and the frozen test protocol (recorded by Claude; facts only)
 
-**Protocol:** `docs/phase3_protocol.md` was written and committed **before any locked-test image was downloaded,
-embedded or scored**. It fixes the primary model (DINOv2 probe), metric (balanced accuracy at 0.5), two primary
+**Protocol:** `docs/phase3_protocol.md` was written and committed **before any locked-test image was embedded,
+predicted or scored** (the test photos themselves were downloaded and QC-checked in Phase 1; see protocol section 8). It fixes the primary model (DINOv2 probe), metric (balanced accuracy at 0.5), two primary
 comparisons (DINOv2 − month, DINOv2 − FDD net; Holm), the one-time scoring safeguard and the shortcut-test decision
 rule. Background: `reports/Phase 3 test design.md` (deep research).
 
@@ -249,7 +249,7 @@ camera from its open-water dates; 244 cameras had a mask. The masks were eye-che
 **Locked test set (results/phase3_test_*.csv; scored once at 2026-11-17T17:34:07 by `score_test.py score`).**
 209 images (62 ice) from 39 gages; 20 gages have any ice image. All models trained on all 1,350 dev images.
 
-| Model | Dev (CV) | Test, all | Test, month-matched (80) | Test, Jan–Feb (58) |
+| Model | Dev (CV) | Test, all | Test, month-matched (80; FDD rows 78) | Test, Jan–Feb (58; FDD rows 56) |
 |---|---|---|---|---|
 | Month only | 0.760 | 0.768 [0.686, 0.844] | 0.500 | 0.500 |
 | FDD net (199 images) | 0.629 | 0.626 [0.542, 0.707] | 0.628 | 0.700 |
@@ -260,8 +260,8 @@ camera from its open-water dates; 244 cameras had a mask. The masks were eye-che
 | **DINOv2 probe (primary)** | 0.903 | **0.941 [0.901, 0.975]** | 0.913 | 0.919 |
 
 **Primary comparisons (pre-registered, Holm over 2, paired group bootstrap B = 2,000):**
-- DINOv2 − month only: **+0.172 [+0.085, +0.260]**, bootstrap p < 0.0005 (no resample ≤ 0), Holm p < 0.001 → holds.
-- DINOv2 − FDD net (199 images): **+0.319 [+0.239, +0.405]**, bootstrap p < 0.0005, Holm p < 0.001 → holds.
+- DINOv2 − month only: **+0.172 [+0.085, +0.260]**, bootstrap p < 0.001 (0 of 2,000 resamples ≤ 0; smallest resampled difference +0.028), Holm p < 0.002 → holds.
+- DINOv2 − FDD net (199 images): **+0.319 [+0.239, +0.405]**, bootstrap p < 0.001 (smallest resampled difference +0.178), Holm p < 0.002 → holds.
 
 **Secondary (descriptive, CIs only):** DINOv2 − LP-FT seed 0 +0.073 [+0.023, +0.129]; DINOv2 − ResNet-18 probe
 +0.084 [+0.038, +0.143]; fusion − DINOv2 probe +0.012 [−0.015, +0.045]; LP-FT − ResNet-18 probe +0.011 [−0.056, +0.094].
@@ -281,3 +281,34 @@ camera from its open-water dates; 244 cameras had a mask. The masks were eye-che
 **Not done / for Connor:** his own conclusions; Decisions log; his own blind label check; his own look at the
 mask sheets (`results/phase3_shortcut/mask_sheet_*.jpg`) if he wants to replace the AI eye check;
 `docs/limitations_draft.md` is an AI-drafted fact list for him to rewrite.
+
+## 2026-11-17 — Independent review of Phase 3 and clean-checkout rerun (recorded by Claude; facts only)
+
+**Clean-checkout rerun:** a fresh `git clone` in a scratch folder, given only the cached embeddings and
+`visit_fdd.csv` (no images), reran `baselines.py`, `phase3_dev_checks.py`, `score_test.py predict`,
+`analyze_phase2.py`, `analyze_shortcuts.py` (both modes) and the test scoring (into a separate throwaway folder).
+**Every output was byte-identical to the committed files.** (`baselines.py` needed a path line to run under
+`python -I`; fixed, and no output changed.)
+
+**Independent AI review (read-only):** no defect changes a headline number or verdict. It re-implemented the paired
+bootstrap and reproduced +0.172 [+0.085, +0.260], +0.319 [+0.239, +0.405] and +0.073 [+0.023, +0.129], reproduced the LR
+test probabilities exactly, and confirmed that no test label entered any choice. Its findings and what was done:
+- Protocol line 6 said "before any locked-test image was downloaded": wrong (the photos were downloaded in Phase 1).
+  The correction is protocol section 8; the sentence in the Phase 3 entry above is corrected.
+- p-values: with B = 2,000 the honest bound is p < 0.001 (Holm < 0.002), not p < 0.0005. Corrected above.
+- Pre-specified reading of the background-only probe (protocol section 6), on all images: background-only DINOv2
+  0.737 vs month only 0.757 on the same 828 images. By the protocol's rule, **the banks mostly carry season**. (On
+  the month-matched subset the background-only probe still scores 0.671 vs 0.498, so the banks also carry some
+  signal beyond month.)
+- Masks: majority vote over all open frames (the protocol said one image); 3 frames of one accepted camera are
+  misaligned. Dropping that camera: DINOv2 follows water 69.4%, water-only 0.871–0.905 vs background-only
+  0.736–0.790, same verdict (`results/phase3_shortcut_summary_nomisaligned.csv`).
+- The blur fill keeps the removed region's mean colour, so the blur arm overclaims "background only". The verdict
+  needs all three fills, and the grey and tile arms don't have this problem.
+- The mask eye check was done by the AI after the variant predictions existed (so not blind to them), and quickly.
+  The all-masks run gives the same verdict.
+- DINOv2 − LP-FT uses seed 0 (pre-specified), which is the lowest of the three LP-FT seeds on test (0.867; seeds 1–2:
+  0.891, 0.896). Against the 3-seed mean (0.885) the gap is about +0.056. As stated in advance, the test was not
+  expected to rank these two models.
+- The LP-FT test files are full precision (taken from the Colab zip; their MD5s match the scoring stamp). The earlier
+  rounding caveat in the limitations draft was wrong and has been corrected.

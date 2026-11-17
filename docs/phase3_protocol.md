@@ -98,3 +98,24 @@ The question: does the model read the **water surface**, or the banks, trees and
 
 `src/phase3_dev_checks.py` → `results/phase3_leakage.csv`, `phase3_site_id.csv`, `phase3_temporal.csv`.
 These are dev-only and do not change any choice above.
+
+## 8. Corrections and deviations (added 2026-11-17, after scoring; the text above is unchanged)
+
+Found by an independent AI review after the test was scored. None changes a primary result.
+
+- **Line 6 overstates the isolation of the test set.** The locked-test photos were downloaded, quality-checked
+  and looked at (crop checks, camera overview) in Phase 1, together with the dev photos. Accurate wording: this
+  protocol was committed **before any test image was embedded, predicted or scored**, and no test label was
+  read until the single scoring run.
+- **Section 6, masks:** the code makes each site mask by majority vote over **all** open-water dev frames of the
+  camera, not from one open-water image. Frames of a different size are resized to the mask, which misaligns the
+  mask on 3 frames of one accepted camera (WI Wolf River at New London). Dropping that camera leaves the verdict and
+  numbers essentially unchanged (`analyze_shortcuts.py --drop-misaligned`).
+- **Section 6, blur fill:** the removed region is replaced by a blur of itself, so it keeps that region's mean
+  colour (for example the white of ice). The blur arm is therefore not a clean "background only" or "water only"
+  test. The verdict does not depend on it, because the rule requires all three fills.
+- **Section 6, eye check:** done by the AI after the variant predictions had been computed but before any summary
+  of them existed, so it was not blind to the existence of results. The all-masks run (no eye check) gives the
+  same verdict.
+- **Section 5:** `phase3_test_per_month.csv` was rebuilt in place after scoring to add its missing month column.
+  Every value is identical (checked by script, and reproduced from a clean checkout).

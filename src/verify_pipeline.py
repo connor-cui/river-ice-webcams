@@ -167,6 +167,14 @@ def phase3():
         check("phase3: scored predictions cover the 209 test images", set(tr.image_key) == set(test.image_key))
         ts = first_commit("results/phase3_test_results.csv")
         check("phase3: protocol committed before scoring", ts is None or tp <= ts)
+        stamp = (R / "phase3_test_SCORED.txt").read_text(encoding="utf-8")
+        same = all(f"{f} md5 {hashlib.md5((R / f).read_bytes()).hexdigest()}" in stamp
+                   for f in ["phase3_test_predictions_lr.csv"] + [f"phase3_test_lpft_seed{s}.csv" for s in (0, 1, 2)])
+        check("phase3: prediction files unchanged since scoring (MD5 = scoring stamp)", same)
+        m = tr.merge(pr, on="image_key", suffixes=("", "_lr"))
+        lr_cols = [c for c in pr.columns if c.startswith("p_")]
+        check("phase3: scored predictions equal the LR prediction file",
+              all(np.allclose(m[c], m[c + "_lr"], equal_nan=True) for c in lr_cols))
 
 
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,

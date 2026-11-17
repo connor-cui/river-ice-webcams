@@ -43,6 +43,11 @@ def main():
     suffix = "_allmasks" if all_masks else ""
     rev = pd.read_csv(ROOT / "results" / "phase3_mask_review.csv")
     keep = set(rev.camera) if all_masks else set(rev[rev.accept == 1].camera)
+    # Sensitivity (review 2026-11-17): cameras whose frames changed size, so the mask is stretched onto some
+    # frames. Only one accepted camera is affected (3 of its 9 dev frames).
+    if "--drop-misaligned" in sys.argv:
+        keep -= {"WI_Wolf_River_at_New_London", "WI_Underwood_Creek_at_Wauwatosa_ABOVE_WATER_FISH_CAMERA"}
+        suffix += "_nomisaligned"
     orig = pd.read_csv(SC / "original_predictions.csv")
     V = pd.read_csv(SC / "variants_predictions.csv")
     V = V[V.camera.isin(keep)].copy()

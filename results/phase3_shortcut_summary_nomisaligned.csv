@@ -1,0 +1,37 @@
+model,test,fill,n,value,ci,metric
+dinov2_vits14,original image,-,819,0.9119658033592459,"[0.875, 0.941]",balanced accuracy
+dinov2_vits14,water_only,grey,819,0.9050630362105772,"[0.873, 0.934]",balanced accuracy
+dinov2_vits14,water_only,blur,819,0.8708865348209611,"[0.845, 0.899]",balanced accuracy
+dinov2_vits14,water_only,tile,819,0.8718783985177427,"[0.838, 0.904]",balanced accuracy
+dinov2_vits14,background_only,grey,819,0.7655626938413823,"[0.720, 0.805]",balanced accuracy
+dinov2_vits14,background_only,blur,819,0.7897047569178717,"[0.742, 0.834]",balanced accuracy
+dinov2_vits14,background_only,tile,819,0.736154186973859,"[0.691, 0.786]",balanced accuracy
+dinov2_vits14,swap_cross,all,438,0.6940639269406392,"[0.615, 0.781]",follows-water rate
+dinov2_vits14,swap_cross,ice water on open banks,148,0.6891891891891891,"[0.598, 0.795]",follows-water rate
+dinov2_vits14,swap_cross,open water on ice banks,290,0.696551724137931,"[0.597, 0.800]",follows-water rate
+dinov2_vits14,swap_same,all,774,0.9328165374677002,"[0.907, 0.956]",accuracy (same-class control)
+dinov2_vits14,swap_cross,balanced (mean of both directions),438,0.6928704566635601,,follows-water rate
+resnet18,original image,-,819,0.8621863293994442,"[0.815, 0.903]",balanced accuracy
+resnet18,water_only,grey,819,0.7318745720385065,"[0.675, 0.798]",balanced accuracy
+resnet18,water_only,blur,819,0.7727625166149756,"[0.720, 0.836]",balanced accuracy
+resnet18,water_only,tile,819,0.7729085270068876,"[0.718, 0.817]",balanced accuracy
+resnet18,background_only,grey,819,0.6583910661779514,"[0.608, 0.725]",balanced accuracy
+resnet18,background_only,blur,819,0.7146805896805897,"[0.664, 0.777]",balanced accuracy
+resnet18,background_only,tile,819,0.6539251621218833,"[0.584, 0.711]",balanced accuracy
+resnet18,swap_cross,all,438,0.6095890410958904,"[0.530, 0.700]",follows-water rate
+resnet18,swap_cross,ice water on open banks,148,0.6418918918918919,"[0.528, 0.775]",follows-water rate
+resnet18,swap_cross,open water on ice banks,290,0.593103448275862,"[0.477, 0.708]",follows-water rate
+resnet18,swap_same,all,774,0.8837209302325582,"[0.848, 0.916]",accuracy (same-class control)
+resnet18,swap_cross,balanced (mean of both directions),438,0.617497670083877,,follows-water rate
+dinov2_vits14,probe trained on background_only_grey,all,819,0.7416119547267088,"[0.687, 0.796]",balanced accuracy
+dinov2_vits14,probe trained on background_only_grey,month-matched,310,0.6742079541624537,"[0.601, 0.744]",balanced accuracy
+dinov2_vits14,probe trained on water_only_grey,all,819,0.9022787690820477,"[0.872, 0.935]",balanced accuracy
+dinov2_vits14,probe trained on water_only_grey,month-matched,310,0.8948011459386586,"[0.855, 0.930]",balanced accuracy
+resnet18,probe trained on background_only_grey,all,819,0.7484190598944698,"[0.693, 0.805]",balanced accuracy
+resnet18,probe trained on background_only_grey,month-matched,310,0.7148634984833164,"[0.648, 0.779]",balanced accuracy
+resnet18,probe trained on water_only_grey,all,819,0.8398316349136021,"[0.792, 0.881]",balanced accuracy
+resnet18,probe trained on water_only_grey,month-matched,310,0.8396528479946073,"[0.779, 0.888]",balanced accuracy
+month only,month-only baseline (same images),all,819,0.7582118258347766,"[0.710, 0.798]",balanced accuracy
+month only,month-only baseline (same images),month-matched,310,0.49957869902258173,"[0.445, 0.548]",balanced accuracy
+dinov2_vits14,DECISION (protocol section 6),-,,,,uses the water (water>background under all fills: True; follows-water 0.694; same-class control 0.933)
+resnet18,DECISION (protocol section 6),-,,,,uses the water (water>background under all fills: True; follows-water 0.610; same-class control 0.884)

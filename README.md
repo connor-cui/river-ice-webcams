@@ -56,4 +56,5 @@ Label check (Gate G1b): `make_contact_sheet.py --manifest <manifest> --seed <n>`
 ## Locked test set
 `results/locked_groups.csv` fixes which gage groups are the final test set and which dev fold each other
 group is in. It is created once and must not be edited; the test groups are scored only once, at the end
-(Phase 3). The Colab package contains dev rows only.
+(Phase 3). The Phase 2 Colab package contains dev rows only; the Phase 3 package adds the test image keys
+without labels. The test set was scored once (`results/phase3_test_SCORED.txt`).

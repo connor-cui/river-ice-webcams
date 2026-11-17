@@ -32,7 +32,8 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
 
 ## Test set and statistics
 9. **The locked test set is small:** 209 images, 62 ice, from 39 gages, and only 20 of those gages have
-   any ice image. CIs are about ±0.06–0.08 balanced accuracy, so models within a few points of each
+   any ice image. The DINOv2 test CI is about ±0.04 and paired differences about ±0.085 (the protocol
+   expected ±0.06–0.08), so models within a few points of each
    other cannot be ranked (stated in advance in `docs/phase3_protocol.md`).
 10. **Test size deviates from the plan:** 13.7% of gages (13.4% of images), not about 20%, because only
     never-scored gages at least 10 km from any dev gage could enter it (notebook.md).
@@ -50,16 +51,19 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
     shifts make the masks imperfect. The masks were accepted or rejected by eye from thumbnails **by the
     AI** (145 of 244 kept), so the shortcut tests cover 828 of 1,350 dev images. With all 244 masks the
     verdict is the same but the gaps are smaller (results/phase3_shortcut_summary_allmasks.csv).
-    **Background still carries signal:** a probe that sees only the background scores 0.737 (0.671 on the
-    month-matched subset, where month alone scores 0.50), and about 30% of cross-class swaps follow the
-    banks, not the water. "Uses the water" means "mainly", not "only".
+    **What the banks carry:** a probe that sees only the background scores 0.737, close to month alone
+    (0.757) on the same images, so by the protocol's rule the banks mostly carry season. On the
+    month-matched subset it still scores 0.671 (month alone 0.50). About 30% of cross-class swaps follow
+    the banks, not the water. "Uses the water" means "mainly", not "only".
+    **Mask and fill caveats:** masks are a majority vote over each camera's open frames (3 frames of one
+    camera are misaligned; dropping it changes nothing). The blur fill keeps the removed region's mean colour.
+    The AI's mask eye check was not blind to the existence of variant predictions.
     **The test set has no ice in April** (57 April images, all open). The two Alaska glacial rivers in the
     test set (one open image each) were both called ice.
 15. **The best model is a vision transformer (DINOv2), not a CNN.** It is used frozen; its patch maps are
     illustrations, not exact explanations.
-16. **LP-FT test predictions** were copied from Colab's printed output, rounded to 5 decimals, and checked
-    against Colab's checksums. The closest value is 0.0046 from the 0.5 threshold, so rounding cannot flip
-    a prediction.
+16. **LP-FT on test is one training run per seed.** The pre-specified comparison uses seed 0, which
+    turned out to be the lowest of the three on test (0.867 vs 0.891 and 0.896).
 17. **AI involvement:** Claude ran the data collection, the label check, the models and the analyses,
     and made several design decisions under Connor's delegation (`ai_log.md`). This must be disclosed if
     the project is entered in a fair.
