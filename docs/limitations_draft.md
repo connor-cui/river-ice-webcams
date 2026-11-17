@@ -47,7 +47,14 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
     the demo.
 14. **Shortcut tests rely on automatic water masks** (SegFormer-b0 trained on ADE20K, which has no ice
     class). They use one mask per camera from its open-water dates, so changing water levels and camera
-    shifts make the masks imperfect. The masks were accepted or rejected by eye from thumbnails.
+    shifts make the masks imperfect. The masks were accepted or rejected by eye from thumbnails **by the
+    AI** (145 of 244 kept), so the shortcut tests cover 828 of 1,350 dev images. With all 244 masks the
+    verdict is the same but the gaps are smaller (results/phase3_shortcut_summary_allmasks.csv).
+    **Background still carries signal:** a probe that sees only the background scores 0.737 (0.671 on the
+    month-matched subset, where month alone scores 0.50), and about 30% of cross-class swaps follow the
+    banks, not the water. "Uses the water" means "mainly", not "only".
+    **The test set has no ice in April** (57 April images, all open). The two Alaska glacial rivers in the
+    test set (one open image each) were both called ice.
 15. **The best model is a vision transformer (DINOv2), not a CNN.** It is used frozen; its patch maps are
     illustrations, not exact explanations.
 16. **LP-FT test predictions** were copied from Colab's printed output, rounded to 5 decimals, and checked

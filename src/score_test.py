@@ -220,7 +220,7 @@ def score(deviation=None):
     pm_rows = []
     for m in models:
         g = t[t[f"p_{m}"].notna()].assign(pred=lambda x: x[f"pred_{m}"].astype(int), p_ice=lambda x: x[f"p_{m}"])
-        pmt = ev.per_month(g)
+        pmt = ev.per_month(g).reset_index()        # keep the month column (fix 2026-11-17)
         pmt.insert(0, "model", m)
         pm_rows.append(pmt)
     per_month = pd.concat(pm_rows)

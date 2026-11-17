@@ -20,7 +20,7 @@ Rules for this notebook:
 | G1b | ≥60% visits paired; ≥75% labels agree on ~50 pairs | pass (84% paired; 89% agree, AI-checked) | 2026-11-16 |
 | G1 | ≥150 usable ice images + enough Nov–Apr open | pass (365 ice / 1,226 open after QC) | 2026-11-16 |
 | G2 | Pipeline runs on Colab; beats majority class on site-grouped validation | pass (final dev run below; locked test still unscored) | 2026-11-17 |
-| G3 | Comparison table with CIs; locked test sites scored once | not started | |
+| G3 | Comparison table with CIs; locked test sites scored once | pass (scored once 2026-11-17T17:34; both primary comparisons hold) | 2026-11-17 |
 
 ---
 
@@ -221,3 +221,63 @@ rule. Background: `reports/Phase 3 test design.md` (deep research).
 - Ice share per dev winter: 2023-24 9.7% (32/329), 2024-25 25.8%, 2025-26 24.1%.
 - The 2023-24-only model is trained on 329 images with 32 ice; the size-matched control trained on the same
   number of images from a *later* winter scores about the same on 2024-25.
+
+## 2026-11-17 — Phase 3 results: shortcut tests (dev) and the locked test set, scored once (recorded by Claude; facts only)
+
+**Shortcut tests on dev (results/phase3_shortcut_summary.csv; protocol section 6).** One SegFormer-b0 water mask per
+camera from its open-water dates; 244 cameras had a mask. The masks were eye-checked **by Claude** from thumbnails
+**before** the test set was scored: 145 accepted, 99 rejected (results/phase3_mask_review.csv). 828 dev images
+(151 ice) at accepted sites. Each variant is scored by the dev fold model that never saw its site.
+
+| DINOv2 probe | grey fill | blur fill | tiled fill |
+|---|---|---|---|
+| Original photo | 0.913 | | |
+| Water only | 0.904 | 0.870 | 0.873 |
+| Background only | 0.764 | 0.789 | 0.730 |
+
+- Same-site swaps, DINOv2: the prediction follows the water in 69.4% [61.7, 77.8] of cross-class swaps (ice water on
+  open banks 69.5%; open water on ice banks 69.3%); same-class control accuracy 0.931.
+- ResNet-18 probe: water only 0.736–0.776 vs background only 0.652–0.710; follows water 61.7%; control 0.885.
+- Probes trained on grey-fill variants (site-grouped CV): water-only DINOv2 0.904 (month-matched 0.896);
+  background-only DINOv2 0.737 (month-matched 0.671); month only on the same images 0.757 (month-matched 0.498).
+- Grad-CAM (supporting only): attribution share in the water / water area share, median: ice images 1.13 (DINOv2),
+  1.09 (ResNet-18); open images 0.90 and 0.82.
+- **Decision rule (fixed in advance): "uses the water" for both models.** Sensitivity with all 244 masks (no eye
+  check): same verdict, smaller gaps (DINOv2 follows water 62.0%; results/phase3_shortcut_summary_allmasks.csv).
+- Colab-recomputed fold models agree with the laptop ones (DINOv2 predictions agree on 99.6% of dev images).
+
+**Locked test set (results/phase3_test_*.csv; scored once at 2026-11-17T17:34:07 by `score_test.py score`).**
+209 images (62 ice) from 39 gages; 20 gages have any ice image. All models trained on all 1,350 dev images.
+
+| Model | Dev (CV) | Test, all | Test, month-matched (80) | Test, Jan–Feb (58) |
+|---|---|---|---|---|
+| Month only | 0.760 | 0.768 [0.686, 0.844] | 0.500 | 0.500 |
+| FDD net (199 images) | 0.629 | 0.626 [0.542, 0.707] | 0.628 | 0.700 |
+| ResNet-18 probe | 0.838 | 0.857 [0.768, 0.924] | 0.862 | 0.869 |
+| LP-FT ResNet-18, seed 0 | 0.862 | 0.867 [0.812, 0.916] | 0.837 | 0.839 |
+| LP-FT, 3 seeds mean (range) | 0.868 | 0.885 (0.867–0.896) | 0.854 | 0.847 |
+| DINOv2 + FDD fusion (199) | 0.895 | 0.957 [0.922, 0.987] | 0.936 | 0.931 |
+| **DINOv2 probe (primary)** | 0.903 | **0.941 [0.901, 0.975]** | 0.913 | 0.919 |
+
+**Primary comparisons (pre-registered, Holm over 2, paired group bootstrap B = 2,000):**
+- DINOv2 − month only: **+0.172 [+0.085, +0.260]**, bootstrap p < 0.0005 (no resample ≤ 0), Holm p < 0.001 → holds.
+- DINOv2 − FDD net (199 images): **+0.319 [+0.239, +0.405]**, bootstrap p < 0.0005, Holm p < 0.001 → holds.
+
+**Secondary (descriptive, CIs only):** DINOv2 − LP-FT seed 0 +0.073 [+0.023, +0.129]; DINOv2 − ResNet-18 probe
++0.084 [+0.038, +0.143]; fusion − DINOv2 probe +0.012 [−0.015, +0.045]; LP-FT − ResNet-18 probe +0.011 [−0.056, +0.094].
+
+**Diagnostics (descriptive only, per protocol section 4):**
+- Test is higher than dev for DINOv2 (0.941 vs 0.903); the test CI [0.901, 0.975] still overlaps the dev CI [0.880, 0.924].
+- Per month (DINOv2): Nov 0.977, Dec 0.849, Jan 0.881, Feb 0.955, Mar 0.950; April has 57 test images and **no
+  ice**, so only open-water recall applies there (0.965).
+- Sites with DINOv2 accuracy < 0.75: two Alaska glacial rivers (1 open image each, both called ice) and one WI site
+  (2 of 3 right).
+- Example gallery (figures/fig_examples.png): the "miss" (labelled ice) shows open water with floating slush; the
+  "false alarm" (labelled open) shows a partly frozen pool. This is an observation on two images, not a measured
+  rate; it fits the known limit that the crew code describes the gage control, not the camera view.
+- Fix after scoring (2026-11-17): `phase3_test_per_month.csv` was missing its month column (pandas index dropped).
+  Rebuilt from the committed predictions; every number identical (checked by script). No metric changed.
+
+**Not done / for Connor:** his own conclusions; Decisions log; his own blind label check; his own look at the
+mask sheets (`results/phase3_shortcut/mask_sheet_*.jpg`) if he wants to replace the AI eye check;
+`docs/limitations_draft.md` is an AI-drafted fact list for him to rewrite.

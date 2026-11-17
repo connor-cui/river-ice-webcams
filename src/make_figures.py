@@ -125,11 +125,11 @@ def fig_shortcut():
     if not f.exists():
         return
     d = pd.read_csv(f)
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4), gridspec_kw={"width_ratios": [3, 2]})
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"width_ratios": [3, 2]})
     ax = axes[0]
     groups, vals, errs = [], [[], [], []], [[], [], []]
     for m, lab in (("dinov2_vits14", "DINOv2"), ("resnet18", "ResNet-18")):
-        for kind, kl in (("water_only", "water only"), ("background_only", "background only")):
+        for kind, kl in (("water_only", "water\nonly"), ("background_only", "background\nonly")):
             groups.append(f"{lab}\n{kl}")
             for i, fill in enumerate(("grey", "blur", "tile")):
                 r = d[(d.model == m) & (d.test == kind) & (d.fill == fill)].iloc[0]
@@ -158,7 +158,7 @@ def fig_shortcut():
     ax.legend(frameon=False, ncol=2, loc="upper left", bbox_to_anchor=(0, 1.14))
     ax.set_title("Same-site swaps", loc="left", pad=30)
     finish(fig, ax, "fig_shortcut.png", "Left: dashed line = score on the unmodified photos. Water masks: SegFormer-b0 (ADE20K), one per "
-           "site from its open-water dates, checked by eye. Error bars: 95% group-bootstrap CI.")
+           "site from its open-water dates, checked by eye (by the AI). Error bars: 95% group-bootstrap CI.")
 
 
 def fig_examples():
