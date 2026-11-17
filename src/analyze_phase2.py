@@ -1,7 +1,8 @@
-﻿# AI-assisted (Claude), 2026-11-16, see ai_log.md
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Phase 2 analysis (dev folds only; the locked test set is not touched).
 
-Inputs: results/oof_baselines.csv (month, FDD), results/colab_phase2/oof_phase2.csv (image models).
+Inputs: results/oof_baselines.csv (month, FDD), results/oof_probe_local.csv (laptop probes + fusion),
+        results/colab_phase2_v3/oof_lpft_seed{0,1,2}.csv (Colab LP-FT seeds).
 - comparison table on all dev / month-matched / Jan-Feb, with balanced accuracy + group-bootstrap CI,
   macro-F1, ROC-AUC, PR-AUC, per-class recall;
 - LP-FT: 3 seeds -> mean and SD of balanced accuracy across seeds; paired comparisons use SEED 0 only
@@ -91,7 +92,7 @@ def main():
                              "bal_acc": ev.summary(g.y, (g[c] >= 0.5).astype(int))["bal_acc"]})
         s = pd.DataFrame(srow)
         s.to_csv(ROOT_OUT / "phase2_lpft_seeds.csv", index=False)
-        print("\nLP-FT balanced accuracy across seeds (mean Â± SD):")
+        print("\nLP-FT balanced accuracy across seeds (mean +/- SD):")
         print(s.groupby("subset").bal_acc.agg(["mean", "std"]).reindex(list(SUBSETS)).round(3).to_string())
 
     prow = []
@@ -120,11 +121,22 @@ def main():
     print("\nPooled confusion matrices (all dev):")
     print(cm.to_string(index=False))
 
-    best = "fusion_dinov2_vits14" if "p_fusion_dinov2_vits14" in d else models[-1]
-    g = d[d[f"p_{best}"].notna()].copy()
-    g["pred"], g["p_ice"] = (g[f"p_{best}"] >= 0.5).astype(int), g[f"p_{best}"]
-    print(f"\n{best} per month:")
-    print(ev.per_month(g)[["n", "ice_prev", "bal_acc", "roc_auc", "recall_ice", "recall_open"]].round(2).to_string())
+    # per-month results for EVERY model (no post-hoc "best" choice); n_ice shows how thin small months are
+    pm_rows = []
+    for m in models:
+        g = d[d[f"p_{m}"].notna()].copy()
+        g["pred"], g["p_ice"] = (g[f"p_{m}"] >= 0.5).astype(int), g[f"p_{m}"]
+        t = ev.per_month(g).reset_index()
+        t["n_ice"] = g.groupby("month").y.sum().reindex(t.month).to_numpy()
+        t.insert(0, "model", m)
+        pm_rows.append(t)
+    pmt = pd.concat(pm_rows)
+    pmt.to_csv(ROOT_OUT / "phase2_per_month.csv", index=False)
+    primary = "probe_dinov2_vits14"   # primary image model: frozen DINOv2 probe (pre-specified in notebook)
+    if primary in pmt.model.values:
+        print(f"\n{primary} per month (all models in phase2_per_month.csv):")
+        print(pmt[pmt.model == primary][["month", "n", "n_ice", "bal_acc", "roc_auc", "recall_ice", "recall_open"]]
+              .round(2).to_string(index=False))
     return 0
 
 
