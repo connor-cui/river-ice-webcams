@@ -58,6 +58,14 @@ Rules for this notebook:
 - Dev baselines (out-of-fold, site-bootstrap 95% CI): majority 0.50. Month-only: bal. acc. 0.765 [0.73, 0.80], ROC-AUC 0.81 on all dev, but 0.50 on the month-matched subset and 0.50 in Jan–Feb.
 - So: an image model must beat 0.765 on all dev images, and anything above 0.50 on the month-matched / Jan–Feb subsets is signal that doesn't come from the season.
 
+**Phase 2 started (AI-run, 2026-11-16):**
+- Weather: IEM ASOS daily max/min, 2022-10-01..2026-04-30; nearest station within 50 km with archive from ≤2022-10-01 (median 14 km). 32 of 298 gages have no station → 81 of 1,590 images (5%) lack AFDD (mostly NY); FDD comparisons use only images that have it.
+- AFDD rules: Tmean = (max+min)/2; fill gaps ≤2 days; drop a station-winter if >5% missing (934/1012 valid) → next-nearest station; value from the day BEFORE the visit; two versions (cum, net).
+- Within every month ice visits have higher AFDD_net than open (Jan median 325 vs 190, Feb 651 vs 203).
+- FDD-only baseline (dev, out-of-fold): fdd_net bal. acc. 0.63 all / 0.675 month-matched / 0.73 Jan–Feb. Beats month-only by +0.18 [+0.11, +0.24] (matched) and +0.23 [+0.18, +0.27] (Jan–Feb), but loses on all data (−0.14), because a single threshold can't fit March–April thaw. Within-month ROC-AUC 0.80–0.99. fdd_net > fdd_cum on every subset.
+- Idea for later (not started): a physics model that also uses recent warmth (thaw degree days) for breakup.
+- Colab: notebooks/phase2_colab.ipynb + data/processed/colab_phase2.zip (dev images ONLY, 136 MB; locked test excluded). Input 224×448 instead of 224×224 (frames are ~2.4:1). Smoke-tested locally on 80 images (code runs; not results).
+
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
 

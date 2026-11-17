@@ -1,0 +1,81 @@
+# AI-assisted (Claude), 2026-11-16, see ai_log.md
+"""Write notebooks/phase2_colab.ipynb (run it on Google Colab with a T4 GPU)."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+CELLS = [
+    ("markdown", """# Phase 2 — image models on Colab (river ice vs open water)
+AI-assisted (Claude), 2026-11-16, see ai_log.md
+
+**Before running:** upload `data/processed/colab_phase2.zip` (dev images only) to Google Drive at
+`MyDrive/river_ice/colab_phase2.zip`. Then *Runtime → Change runtime type → T4 GPU*, and *Run all*.
+
+Everything is saved to `MyDrive/river_ice/phase2_out/`, so if Colab disconnects, just run all again:
+finished steps load from the cache. Expected time: embeddings ~5 min, LP-FT ~5–10 min per fold."""),
+    ("code", """from google.colab import drive
+drive.mount('/content/drive')
+import os, sys, zipfile, torch
+BASE = '/content/drive/MyDrive/river_ice'
+DATA, OUT = '/content/data', f'{BASE}/phase2_out'
+os.makedirs(OUT, exist_ok=True)
+if not os.path.exists(f'{DATA}/splits_dev.csv'):
+    zipfile.ZipFile(f'{BASE}/colab_phase2.zip').extractall(DATA)   # local copy: much faster than Drive
+sys.path.insert(0, DATA)
+print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - switch runtime to GPU!')"""),
+    ("code", """import numpy as np, pandas as pd, phase2_models as pm
+pd.set_option('display.width', 160)
+d = pm.load_table(DATA)
+month_oof = pd.read_csv(f'{DATA}/oof_baselines.csv')
+IMG = f'{DATA}/images'
+print(len(d), 'dev images;', d.groupby('fold').y.agg(['size', 'sum']).T)"""),
+    ("markdown", "## 1–2. Frozen embeddings → logistic regression, and image + FDD fusion"),
+    ("code", """probs = {}
+for name in ['resnet18', 'dinov2_vits14']:
+    emb = pm.embed(d, IMG, name, OUT)
+    probs[f'probe_{name}'] = pm.probe_cv(d, emb)
+    probs[f'fusion_{name}'] = pm.probe_cv(d, emb, fusion=True)
+    print(name, emb.shape)
+res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_probe.csv')
+res.round(3)"""),
+    ("markdown", "## 3. LP-FT ResNet-18 (5 folds; resumes from cached folds)"),
+    ("code", """import time
+t0 = time.time()
+probs['lpft_resnet18'] = pm.lpft_cv(d, IMG, OUT, seed=0)
+print(f'LP-FT done in {(time.time() - t0) / 60:.0f} min')
+res = pm.report(d, probs, month_oof=month_oof, out_csv=f'{OUT}/results_phase2.csv')
+oof = d[['image_key', 'site', 'month', 'fold', 'mm_eval', 'y']].copy()
+for k, p in probs.items():
+    oof[f'p_{k}'] = p
+oof.to_csv(f'{OUT}/oof_phase2.csv', index=False)
+res.round(3)"""),
+    ("markdown", """## Gate G2 check
+G2 passes if the pipeline ran end to end and an image model beats the majority-class guess (0.50) on
+site-grouped validation, i.e. the lower end of its 95% CI on *all dev* is above 0.50.
+Then download `results_phase2.csv` and `oof_phase2.csv` from Drive into the project's `results/` folder."""),
+    ("code", """all_dev = res[(res.subset == 'all dev') & (res.model != 'month')]
+all_dev = all_dev.assign(ci_low=all_dev.bal_acc_ci.str.extract(r'\\[([\\d.]+)').astype(float))
+print(all_dev[['model', 'bal_acc', 'bal_acc_ci']].to_string(index=False))
+print('\\nG2:', 'PASS' if (all_dev.ci_low > 0.5).any() else 'NOT YET')"""),
+]
+
+
+def main():
+    nb = {"nbformat": 4, "nbformat_minor": 5,
+          "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3"},
+                       "accelerator": "GPU", "colab": {"provenance": []}},
+          "cells": []}
+    for i, (kind, src) in enumerate(CELLS):
+        cell = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True), "id": f"c{i}"}
+        if kind == "code":
+            cell.update({"execution_count": None, "outputs": []})
+            compile(src.replace("from google.colab import drive", "drive = None"), f"cell{i}", "exec")
+        nb["cells"].append(cell)
+    out = ROOT / "notebooks" / "phase2_colab.ipynb"
+    out.write_text(json.dumps(nb, indent=1), encoding="utf-8")
+    print(f"Wrote {out} ({len(CELLS)} cells; all code cells compile)")
+
+
+if __name__ == "__main__":
+    main()
