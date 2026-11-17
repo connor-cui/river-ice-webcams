@@ -9,19 +9,21 @@ CELLS = [
     ("markdown", """# Phase 2 — image models on Colab (river ice vs open water)
 AI-assisted (Claude), 2026-11-16, see ai_log.md
 
-**Before running:** upload `data/processed/colab_phase2.zip` (dev images only) to Google Drive at
-`MyDrive/river_ice/colab_phase2.zip`. Then *Runtime → Change runtime type → T4 GPU*, and *Run all*.
+**Before running:** put `data/processed/colab_phase2_small.zip` (tables + code, dev rows only) in the
+top level of Google Drive (`MyDrive/colab_phase2_small.zip`). Then *Runtime → Change runtime type →
+T4 GPU*, and *Run all*. The notebook downloads the dev images from the public USGS S3 bucket and
+applies the same overlay crop as the laptop pipeline (100 px; 120 px for two Alaska cameras).
 
-Everything is saved to `MyDrive/river_ice/phase2_out/`, so if Colab disconnects, just run all again:
-finished steps load from the cache. Expected time: embeddings ~5 min, LP-FT ~5–10 min per fold."""),
+Everything is saved to `MyDrive/river_ice_phase2_out/`, so if Colab disconnects, just run all again:
+finished steps load from the cache. Expected time: images ~3 min, embeddings ~5 min, LP-FT ~5–10 min per fold."""),
     ("code", """from google.colab import drive
 drive.mount('/content/drive')
-import os, sys, zipfile, torch
-BASE = '/content/drive/MyDrive/river_ice'
-DATA, OUT = '/content/data', f'{BASE}/phase2_out'
+import os, sys, json, zipfile, torch
+BASE = '/content/drive/MyDrive'
+DATA, OUT = '/content/data', f'{BASE}/river_ice_phase2_out'
 os.makedirs(OUT, exist_ok=True)
 if not os.path.exists(f'{DATA}/splits_dev.csv'):
-    zipfile.ZipFile(f'{BASE}/colab_phase2.zip').extractall(DATA)   # local copy: much faster than Drive
+    zipfile.ZipFile(f'{BASE}/colab_phase2_small.zip').extractall(DATA)
 sys.path.insert(0, DATA)
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - switch runtime to GPU!')"""),
     ("code", """import numpy as np, pandas as pd, phase2_models as pm
@@ -29,7 +31,8 @@ pd.set_option('display.width', 160)
 d = pm.load_table(DATA)
 month_oof = pd.read_csv(f'{DATA}/oof_baselines.csv')
 IMG = f'{DATA}/images'
-print(len(d), 'dev images;', d.groupby('fold').y.agg(['size', 'sum']).T)"""),
+n_new = pm.fetch_images(d, IMG, json.load(open(f'{DATA}/crop_config.json')))
+print(n_new, 'images downloaded;', len(d), 'dev images;', d.groupby('fold').y.agg(['size', 'sum']).T)"""),
     ("markdown", "## 1–2. Frozen embeddings → logistic regression, and image + FDD fusion"),
     ("code", """probs = {}
 for name in ['resnet18', 'dinov2_vits14']:

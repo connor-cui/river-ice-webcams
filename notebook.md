@@ -66,6 +66,14 @@ Rules for this notebook:
 - Idea for later (not started): a physics model that also uses recent warmth (thaw degree days) for breakup.
 - Colab: notebooks/phase2_colab.ipynb + data/processed/colab_phase2.zip (dev images ONLY, 136 MB; locked test excluded). Input 224×448 instead of 224×224 (frames are ~2.4:1). Smoke-tested locally on 80 images (code runs; not results).
 
+**Frozen-feature image models, run on the laptop CPU (AI-run, 2026-11-16; results/results_probe_local.csv):**
+- Balanced accuracy, dev out-of-fold [site-bootstrap 95% CI], all / month-matched / Jan–Feb:
+  - ResNet-18 probe 0.824 [0.79, 0.85] / 0.788 / 0.798
+  - DINOv2-small probe 0.902 [0.88, 0.93] / 0.876 [0.84, 0.91] / 0.901 (ROC-AUC 0.955 / 0.931 / 0.950)
+  - DINOv2 + FDD fusion 0.904 / 0.880 / 0.903 (fusion adds ~nothing over the image alone)
+- **Gate G2: PASS** (the pipeline runs end to end; the image models beat majority and month-only on site-grouped validation). Beating month on the month-matched and Jan–Feb subsets means the model isn't just reading the season.
+- The model is a ViT (DINOv2) rather than a CNN, so if it stays the best, say so honestly (plan.md). LP-FT ResNet-18 is running on Colab for the CNN comparison.
+
 **Questions / to check:**
 - When does "experimentation" begin for my project? (asked SRC chair on ____; answer: ____)
 

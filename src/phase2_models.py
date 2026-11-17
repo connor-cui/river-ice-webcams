@@ -81,6 +81,34 @@ def device():
     return "cuda" if torch.cuda.is_available() else "cpu"
 
 
+def fetch_images(df, img_dir, crop_cfg, pause=0.05):
+    """Download each 720-px frame from the public USGS S3 bucket and crop the overlay
+    (same rule as qc_images.py: crop_cfg = {"default": 100, "overrides": {camId: px}}).
+    Skips images already on disk, so it can be re-run after a disconnect."""
+    import requests
+    img_dir = Path(img_dir)
+    s = requests.Session()
+    s.headers["User-Agent"] = "student-river-ice-research/0.1"
+    done = 0
+    for key in df.image_key:
+        dest = img_dir / key
+        if dest.exists():
+            continue
+        for attempt in range(5):
+            r = s.get("https://usgs-nims-images.s3.amazonaws.com/" + key, timeout=60)
+            if r.status_code == 200:
+                break
+            time.sleep(5 * (attempt + 1))
+        r.raise_for_status()
+        im = Image.open(__import__("io").BytesIO(r.content)).convert("RGB")
+        px = crop_cfg["overrides"].get(key.split("/")[1], crop_cfg["default"])
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        im.crop((0, px, im.width, im.height)).save(dest, quality=95)
+        done += 1
+        time.sleep(pause)
+    return done
+
+
 # ---------------------------------------------------------------- 1. frozen embeddings
 def backbone(name):
     if name == "resnet18":
