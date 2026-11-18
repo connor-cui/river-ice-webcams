@@ -34,14 +34,12 @@ def package():
     e = pd.read_csv(ROOT / "data" / "external_2022_23" / "table.csv")[["image_key"]]
     ff = ROOT / "data" / "extra_frames" / "frames.csv"
     with_extra = "--with-extra" in sys.argv and ff.exists()
-    if with_extra:                           # stage 2 package: the extra crew-free frames only
+    extra = pd.DataFrame(columns=["image_key"])
+    if with_extra:                           # also the extra crew-free frames (stage 2), in the same Colab run
         f = pd.read_csv(ff)
-        keys = f[f.qc_pass][["extra_key"]].rename(columns={"extra_key": "image_key"}).drop_duplicates()
-    else:                                    # stage 1 package: original labelled photos only
-        keys = pd.concat([s, e]).drop_duplicates()
-    keys = keys.reset_index(drop=True)
-    extra = keys if with_extra else keys.iloc[:0]
-    pkg = ROOT / "data" / "processed" / ("improve_pkg_extra.zip" if with_extra else "improve_pkg.zip")
+        extra = f[f.qc_pass][["extra_key"]].rename(columns={"extra_key": "image_key"}).drop_duplicates()
+    keys = pd.concat([s, e, extra]).drop_duplicates().reset_index(drop=True)
+    pkg = ROOT / "data" / "processed" / "improve_pkg.zip"
     with zipfile.ZipFile(pkg, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("keys.csv", keys.to_csv(index=False))          # keys only: no labels, no splits
         z.writestr("crop_config.json", json.dumps({"default": CROP_PX, "overrides": CROP_OVERRIDES,
