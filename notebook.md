@@ -535,3 +535,13 @@ errors 39 → 30. Against the photo (clear photos, 476): errors 22 → 13, balan
 Pattern: v2 mostly makes **fewer false "ice" calls** on open water (the snowy-bank weakness), with ice recall about the
 same. Plain accuracy moves more than balanced accuracy because ~79% of photos are open water. The pattern is turned into
 a pre-stated key secondary for winter 2026-27 (protocol Amendment 2), the only clean test left.
+
+## 2026-11-18 — Fresh-clone check (recorded by Claude)
+
+Cloned the GitHub repo into an empty folder and ran the try-it tool there. It crashed: it needs
+`data/interim/cameras_cold.csv`, which was git-ignored with the rest of `data/`. Fixed by committing that one file
+(public USGS camera metadata, 136 KB; the rest of `data/` stays out of git), and the "seen in winter 2022-23?" check
+now reads the tracked `results/external_2022_23_predictions.csv` instead of the git-ignored data table. Tested from the
+clone: `--list-cameras`, `--camera ... --latest` with v1, v2 and v3, and `--image` all work. No secrets are tracked
+(only `.env.example`; `.env` was never committed). Rebuilding the results still needs the data re-downloaded
+(`data/README.md`); the scored results, figures and models are in git.

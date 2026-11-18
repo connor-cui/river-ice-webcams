@@ -12,6 +12,10 @@ __pycache__/
 # The data/README.md explains how to rebuild it.
 data/*
 !data/README.md
+# the public USGS camera list (136 KB) is kept so try_model.py works from a fresh clone (2026-11-18)
+!data/interim/
+data/interim/*
+!data/interim/cameras_cold.csv
 
 # Model checkpoints are large; small result CSVs and figures ARE committed
 *.pt

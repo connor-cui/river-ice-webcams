@@ -171,8 +171,8 @@ def seen_status(cam, version="v3"):
     cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
     site = cams.set_index("camId").monitoring_location_id.get(cam)
     hit = s[(s.camera == cam) | (s.site == site)]
-    ext = ROOT / "data" / "external_2022_23" / "table.csv"
-    in_2223 = ext.exists() and (cam in set(pd.read_csv(ext).camera) or site in set(pd.read_csv(ext).site))
+    ext = pd.read_csv(ROOT / "results" / "external_2022_23_predictions.csv")   # tracked; the photos v3 trained on
+    in_2223 = cam in set(ext.camera) or site in set(ext.site)
     if version == "v3":
         return ("a river the model trained on (v3 uses every labelled photo)" if (not hit.empty or in_2223)
                 else "never used in the project (new camera: a real test of the model)")
