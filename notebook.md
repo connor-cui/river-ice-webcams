@@ -343,3 +343,34 @@ changed a label, split, FDD value or reported number. Fixed:
   pipeline checks pass in the fresh clone and in the project folder.
 - Noted, not changed: `high_conf` (|gap| ≤ 30 min) now only marks "after" frames, because the before-window starts at
   45 min; DINOv2 comes from the unpinned torch.hub repository; GPU training is repeatable but not bit-exact.
+
+## 2026-11-17 — Extra test on a new winter, 2022-23 (recorded by Claude; facts only)
+
+Asked by Connor ("how is its performance on new camera data? load in a bit more image data"). Plan
+`docs/external_winter_protocol.md` committed (19:43) **before** any 2022-23 record or photo was downloaded. Same
+rules as the project; frozen dev-trained models; scored once (`results/external_2022_23_SCORED.txt`).
+
+**Data:** 18,000+ field records → 6,414 visits → 370 at camera gages (the rule "camera must exist at the visit" removes
+most: many cameras were registered later) → 282 paired → **256 images (37 ice)** after QC and one frame per gage
+per day, from 102 gages. Slices: seen rivers (dev gages) 230 images (30 ice); new rivers (>10 km from every dev gage)
+**23 images (6 ice)**; 3 images near but not at dev gages. 5 cameras new to the project, all kept by the label-blind
+eye check (Claude). 240 images have AFDD (gages new to the project have no weather station list).
+
+| Model | All 2022-23 (256; FDD rows 240) | Seen rivers, new winter (230) | New rivers (23, 6 ice) |
+|---|---|---|---|
+| Month only | 0.725 [0.651, 0.806] | 0.732 | 0.686 |
+| FDD net | 0.537 [0.426, 0.640] | 0.530 | 0.550 |
+| ResNet-18 probe | 0.807 [0.705, 0.911] | 0.796 | 0.941 |
+| DINOv2 + FDD fusion | 0.923 [0.863, 0.972] | 0.916 | 0.958 |
+| **DINOv2 probe (primary)** | **0.916 [0.834, 0.981]**, ROC-AUC 0.968 | 0.920 [0.842, 0.982] | 0.971 [0.906, 1.000] |
+
+- Primary comparison (pre-set): DINOv2 − month on new rivers +0.284 [+0.079, +0.533], but the slice has only 6 ice
+  images (< 20), so **by the plan it is too small to conclude anything**.
+- By the plan's reading rule, the all-images DINOv2 score 0.916 lies inside the locked-test CI [0.901, 0.975]:
+  consistent with the locked test, on a winter the model never saw. The FDD baseline is much weaker this winter
+  (0.537 vs 0.626 on the locked test).
+- Ice is rarer this winter (14.5% of images vs 21% in dev).
+
+**Try-it tool:** `src/try_model.py` + `models/dinov2_probe.joblib` (README "Try it yourself"). Checked: the saved model
+reproduces the scored locked-test DINOv2 predictions exactly; Souris River (ND) on 2025-01-15/16 → ice, P = 0.98–0.99;
+Red River at Fargo on 2026-11-17 → open, P = 0.16–0.33.

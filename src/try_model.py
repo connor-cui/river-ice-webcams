@@ -1,0 +1,226 @@
+# AI-assisted (Claude), 2026-11-17, see ai_log.md
+"""Try the final model yourself: ice or open water?
+
+The model is the project's primary model, frozen DINOv2-small features + logistic regression, trained on the
+1,350 dev images exactly as for the locked test (C chosen by grouped CV, class-balanced, threshold 0.5).
+It is saved once to models/dinov2_probe.joblib (small) and reused.
+
+Examples (run from the project folder; the first run downloads DINOv2 if it is not cached yet):
+  .venv\\Scripts\\python.exe src\\try_model.py --list-cameras WI
+  .venv\\Scripts\\python.exe src\\try_model.py --camera WI_Wolf_River_at_New_London --date 2025-01-15
+  .venv\\Scripts\\python.exe src\\try_model.py --camera WI_Wolf_River_at_New_London --date 2025-01-10 --days 10
+  .venv\\Scripts\\python.exe src\\try_model.py --camera MN_Red_Lake_River_at_Crookston --latest
+  .venv\\Scripts\\python.exe src\\try_model.py --image C:\\path\\photo.jpg  (or a folder of .jpg files)
+Results open as a web page: tryit/index.html (photo, P(ice), call, and whether the model ever saw that river).
+
+Notes:
+- USGS photos are cropped with the project's overlay rules (top text bar, camera-specific bottom bars).
+  Your own photos are not cropped unless you pass --crop-top N.
+- P(ice) >= 0.5 is called ice. The model was tested on rivers it never saw (balanced accuracy 0.94 on the locked
+  test), but only on northern-US USGS cameras in daylight, Nov-Apr, with full ice cover vs clear water. Shore ice,
+  night photos, fog, snow on the lens, or other kinds of cameras are outside what it was tested on.
+"""
+import argparse
+import base64
+import html
+import io
+import sys
+import webbrowser
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parent.parent
+MODEL = ROOT / "models" / "dinov2_probe.joblib"
+TRY = ROOT / "tryit"
+BUCKET = "https://usgs-nims-images.s3.amazonaws.com/"
+
+
+# ------------------------------------------------------------------ model
+def build_model():
+    """Fit the final DINOv2 probe on all dev images (same code path as score_test.fit_predict)."""
+    import joblib
+    import lr_cv
+    import score_test as st
+    dev, _ = st.tables(with_test_labels=False)
+    z = np.load(st.DEV_EMB / "emb_dinov2_vits14.npz", allow_pickle=True)
+    lk = dict(zip(z["keys"], z["emb"]))
+    X = np.stack([lk[k] for k in dev.image_key])
+    y, g = dev.y.to_numpy(), dev.group.to_numpy()
+    C = lr_cv.choose_C(X, y, g)
+    f = lr_cv.Features().fit(X)
+    clf = lr_cv._fit(f.transform(X), y, C)
+    MODEL.parent.mkdir(exist_ok=True)
+    joblib.dump({"features": f, "clf": clf, "C": C, "n_train": len(dev), "splits_md5": st.md5(st.RES / "splits.csv"),
+                 "backbone": "facebookresearch/dinov2 dinov2_vits14 (CLS token)", "input": "224x448"}, MODEL)
+    print(f"saved {MODEL} (C={C}, trained on {len(dev)} dev images)")
+
+
+def load_model():
+    import joblib
+    if not MODEL.exists():
+        build_model()
+    return joblib.load(MODEL)
+
+
+_BACKBONE = None
+
+
+def embed(images):
+    global _BACKBONE
+    import torch
+    import phase2_models as pm
+    torch.set_num_threads(4)
+    if _BACKBONE is None:
+        _BACKBONE = pm.backbone("dinov2_vits14").eval()
+    with torch.no_grad():
+        x = torch.stack([pm.EVAL_TF(im.convert("RGB")) for im in images])
+        return _BACKBONE(x).numpy()
+
+
+# ------------------------------------------------------------------ inputs
+def crop_usgs(im, key):
+    from qc_images import bottom_px_for, crop_px_for
+    top, bottom = crop_px_for(key), bottom_px_for(key)
+    return im.crop((0, top, im.width, im.height - bottom))
+
+
+def camera_frames(cam, date, days, per_day, latest):
+    import http_cache as h
+    import pair_images as pi
+    if latest:
+        cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
+        row = cams[cams.camId == cam]
+        newest = pd.to_datetime(row.newestImageDT.iloc[0], utc=True) if len(row) else pd.Timestamp.now(tz="UTC")
+        start, end = newest - pd.Timedelta(days=1), newest + pd.Timedelta(days=1)
+    else:
+        start = pd.Timestamp(date, tz="UTC")
+        end = start + pd.Timedelta(days=days)
+    keys = pi.list_window(cam, start, end, 60)
+    if not keys:
+        sys.exit(f"No photos found for {cam} between {start:%Y-%m-%d} and {end:%Y-%m-%d}. "
+                 "Check the name with --list-cameras.")
+    df = pd.DataFrame(keys, columns=["key", "time", "size"])
+    cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
+    tz = cams.set_index("camId").tz.get(cam, "America/Chicago")
+    local_hour = df.time.dt.tz_convert(tz).dt.hour
+    df = df[(local_hour >= 9) & (local_hour <= 15)]                       # daylight at the camera (local time)
+    if df.empty:
+        sys.exit("No daylight photos in that window.")
+    if latest:
+        df = df.tail(per_day)
+    else:
+        df = df.groupby(df.time.dt.date, group_keys=False).apply(
+            lambda g: g.iloc[np.linspace(0, len(g) - 1, min(per_day, len(g))).astype(int)])
+    out = []
+    for k in df.key:
+        im = Image.open(io.BytesIO(h.get(BUCKET + k, pause=0.2, use_cache=False))).convert("RGB")
+        out.append((k.split("/")[-1], crop_usgs(im, k)))
+    return out
+
+
+def local_frames(paths, crop_top):
+    files = []
+    for p in map(Path, paths):
+        files += sorted(p.glob("*.jp*g")) if p.is_dir() else [p]
+    out = []
+    for f in files:
+        im = Image.open(f).convert("RGB")
+        if crop_top:
+            im = im.crop((0, crop_top, im.width, im.height))
+        out.append((f.name, im))
+    return out
+
+
+def seen_status(cam):
+    s = pd.read_csv(ROOT / "results" / "splits.csv")
+    hit = s[s.camera == cam]
+    if hit.empty:
+        return "never used in the project (new camera)"
+    return {"dev": "a training (dev) river", "test": "a locked-test river (never trained on)"}[hit.split.iloc[0]]
+
+
+# ------------------------------------------------------------------ output
+def write_page(rows, title, note):
+    (TRY / "images").mkdir(parents=True, exist_ok=True)
+    cards = []
+    for i, (name, im, p) in enumerate(rows):
+        fn = f"images/{i:03d}.jpg"
+        im.save(TRY / fn, quality=90)                    # a copy to keep; the page embeds its own
+        buf = io.BytesIO()
+        small = im.copy()
+        small.thumbnail((900, 900))
+        small.save(buf, format="JPEG", quality=85)
+        fn = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+        call = "ICE" if p >= 0.5 else "open water"
+        col = "#2a78d6" if p >= 0.5 else "#1baf7a"
+        cards.append(f'<figure><img src="{fn}" alt="{html.escape(name)}"><figcaption><b style="color:{col}">{call}</b>'
+                     f' &nbsp;P(ice) = {p:.2f}<div class="bar"><span style="width:{p * 100:.0f}%;background:{col}">'
+                     f'</span></div><small>{html.escape(name)}</small></figcaption></figure>')
+    page = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Ice or open water</title><style>
+body{{font-family:system-ui,sans-serif;margin:16px;background:#fcfcfb;color:#0b0b0b}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}}
+figure{{margin:0;background:#fff;border:1px solid #e4e3df;border-radius:8px;overflow:hidden}}
+img{{width:100%;display:block}} figcaption{{padding:8px 10px}} small{{color:#52514e}}
+.bar{{height:6px;background:#eee;border-radius:3px;margin:6px 0}} .bar span{{display:block;height:6px;border-radius:3px}}
+p{{color:#52514e;max-width:70ch}}</style></head><body><h2>{html.escape(title)}</h2><p>{html.escape(note)}</p>
+<div class="grid">{''.join(cards)}</div><p>Model: frozen DINOv2-small + logistic regression trained on 1,350 dev images
+(USGS NIMS webcams, Nov-Apr, 2023-26). Threshold 0.5. Images: USGS NIMS webcams, public domain.</p></body></html>"""
+    (TRY / "index.html").write_text(page, encoding="utf-8")
+    return TRY / "index.html"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--image", nargs="+", help="photo files or folders")
+    ap.add_argument("--crop-top", type=int, default=0, help="pixels to cut from the top of your own photos")
+    ap.add_argument("--camera", help="USGS NIMS camera id (see --list-cameras)")
+    ap.add_argument("--date", help="first day, YYYY-MM-DD (UTC)")
+    ap.add_argument("--days", type=int, default=1)
+    ap.add_argument("--per-day", type=int, default=3, help="photos per day (spread over daylight hours)")
+    ap.add_argument("--latest", action="store_true", help="the camera's newest photos")
+    ap.add_argument("--list-cameras", nargs="?", const="", metavar="STATE")
+    ap.add_argument("--rebuild-model", action="store_true")
+    ap.add_argument("--no-open", action="store_true", help="don't open the page in a browser")
+    a = ap.parse_args()
+
+    if a.list_cameras is not None:
+        c = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
+        c = c[c.stateAbrv == a.list_cameras.upper()] if a.list_cameras else c
+        s = pd.read_csv(ROOT / "results" / "splits.csv").drop_duplicates("camera").set_index("camera").split
+        c["in_project"] = c.camId.map(s).fillna("not used")
+        print(c[["camId", "stateAbrv", "newestImageDT", "in_project"]].sort_values("camId").to_string(index=False))
+        return 0
+    if a.rebuild_model:
+        build_model()
+    if a.camera:
+        if not (a.date or a.latest):
+            sys.exit("Give --date YYYY-MM-DD or --latest with --camera.")
+        frames = camera_frames(a.camera, a.date, a.days, a.per_day, a.latest)
+        title, note = f"{a.camera}", f"This camera is {seen_status(a.camera)}. Times in file names are UTC."
+    elif a.image:
+        frames = local_frames(a.image, a.crop_top)
+        title, note = "Your photos", "Not cropped" if not a.crop_top else f"Top {a.crop_top} px cropped."
+    else:
+        ap.print_help()
+        return 1
+    if not frames:
+        sys.exit("No images found.")
+    m = load_model()
+    X = embed([im for _, im in frames])
+    p = m["clf"].predict_proba(m["features"].transform(X))[:, 1]
+    for (name, _), pi_ in zip(frames, p):
+        print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {name}")
+    page = write_page([(n, im, float(q)) for (n, im), q in zip(frames, p)], title, note)
+    print(f"-> {page}")
+    if not a.no_open:
+        webbrowser.open(page.as_uri())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -15,6 +15,21 @@ Colab already has torch, torchvision and transformers; nothing needs installing 
 Put the USGS key in a git-ignored `.env` file (`USGS_API_KEY=...`, see `.env.example`), then check it:
 `.venv\Scripts\python.exe src\check_api_key.py --ping`
 
+## Try it yourself
+
+`src/try_model.py` runs the final model (frozen DINOv2-small + logistic regression, trained on the 1,350 dev images,
+exactly the model scored on the locked test) on any photos and opens the answers as a web page (`tryit/index.html`):
+```
+.venv\Scripts\python.exe src\try_model.py --list-cameras WI
+.venv\Scripts\python.exe src\try_model.py --camera ND_Souris_River_near_Westhope --date 2025-01-15 --days 3
+.venv\Scripts\python.exe src\try_model.py --camera ND_Red_River_of_the_North_at_Fargo --latest
+.venv\Scripts\python.exe src\try_model.py --image C:\path\to\photo.jpg
+```
+`--camera` downloads that camera's daylight photos from the public USGS bucket and crops the overlay text the same
+way as the project; the page says whether the model ever trained on that river. The model file is
+`models/dinov2_probe.joblib` (it reproduces the scored test predictions exactly). It was only tested on northern-US
+USGS cameras, in daylight, Nov–Apr, full ice cover vs clear water.
+
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
 Every download is cached in `data/raw/cache/`, so re-running **with that cache** costs no requests and gives
 the same files (checked: a full rerun in a fresh clone that had only `data/raw/` reproduced every committed
@@ -50,6 +65,14 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 20 | `analyze_shortcuts.py`, then `--all-masks` and `--drop-misaligned` | 18, 19 | shortcut tests + the protocol's decision rule → `results/phase3_shortcut_summary.csv`, `_swaps.csv`, `_gradcam.csv`; the two sensitivity runs add the suffixes `_allmasks` (no eye check) and `_nomisaligned` |
 | 21 | `score_test.py score` | 17, 18 | **runs once** (writes `results/phase3_test_SCORED.txt`; afterwards both `score` and `predict` refuse; `score --deviation "<reason>"` writes to a separate dated folder with its own STAMP.txt) → `results/phase3_test_results.csv`, `_paired.csv`, `_lpft_seeds.csv`, `_per_month.csv`, `_per_site.csv`, `_predictions_all.csv` |
 | 22 | `make_figures.py` | 6, 15, 16, 20, 21 | `figures/fig_leakage.png`, `fig_dev_vs_test.png`, `fig_shortcut.png`, `fig_examples.png`, `fig_per_site.png`; `results/phase3_test_confusion.csv` |
+
+**Extra test on a new winter (2022-23)** (plan frozen first: `docs/external_winter_protocol.md`)
+
+| Step | Script | Makes |
+|---|---|---|
+| 23 | `external_winter.py data` | 2022-23 visits paired, QC'd, cropped, AFDD → `data/external_2022_23/table.csv` |
+| 24 | `external_winter.py cameras` + eye check | one photo per camera new to the project, no labels → write `results/external_2022_23_camera_review.csv` (`camera, keep`) |
+| 25 | `external_winter.py score` | **once**: `results/external_2022_23_results.csv`, `_primary.csv`, `_per_month.csv`, `_predictions.csv` |
 
 Checks: `verify_pipeline.py --stage all` tests every stage's outputs (50 checks: 35 for Phases 1–2, 15 for Phase 3) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.

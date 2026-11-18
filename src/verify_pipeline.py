@@ -1,7 +1,7 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Automatic checks of every pipeline stage's outputs against the project's rules.
 
-Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|phase3|all]
+Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|phase3|external|all]
 Each check prints PASS/FAIL; the script exits 1 if anything fails. No network, no image loading
 except existence checks, so it is cheap to run.
 """
@@ -187,8 +187,30 @@ def phase3():
               all(np.allclose(m[c], m[c + "_lr"], equal_nan=True) for c in lr_cols))
 
 
+def external():
+    """Extra test on winter 2022-23 (added 2026-11-17): plan before data, no overlap with the project's data."""
+    import subprocess
+
+    def first_commit(path):
+        out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%ct", "--", path], cwd=ROOT,
+                             capture_output=True, text=True).stdout.split()
+        return int(out[-1]) if out else None
+    tp = first_commit("docs/external_winter_protocol.md")
+    tr = first_commit("results/external_2022_23_results.csv")
+    check("external: plan committed before any external result", tp is not None and (tr is None or tp <= tr))
+    pr = R / "external_2022_23_predictions.csv"
+    if not pr.exists():
+        return
+    e = pd.read_csv(pr)
+    s = pd.read_csv(R / "splits.csv")
+    check("external: no 2022-23 photo is in the project's splits", not (set(e.image_key) & set(s.image_key)))
+    check("external: every photo is from winter 2022-23",
+          bool(e.image_key.str.extract(r"___(\d{4}-\d{2})")[0].between("2022-11", "2023-04").all()))
+    check("external: scored once (stamp present)", (R / "external_2022_23_SCORED.txt").exists())
+
+
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,
-          "phase3": phase3}
+          "phase3": phase3, "external": external}
 
 
 def main():

@@ -1,0 +1,2 @@
+comparison,slice,n,n_ice,diff_bal_acc,ci,holds,too_small
+DINOv2 probe - month only,B new rivers,23,6,0.28431372549019607,"[+0.079, +0.533]",True,True

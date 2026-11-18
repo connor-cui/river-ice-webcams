@@ -20,3 +20,6 @@ data/*
 
 # Connor's separate research notes (not part of this project; kept on disk, not in git)
 helpful-individual-research/
+
+# try_model.py output pages and photos (re-made on every run)
+tryit/

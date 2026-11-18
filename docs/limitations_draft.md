@@ -69,3 +69,8 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
 17. **AI involvement:** Claude ran the data collection, the label check, the models and the analyses,
     and made several design decisions under Connor's delegation (`ai_log.md`). This must be disclosed if
     the project is entered in a fair.
+
+## Extra test on winter 2022-23
+18. The new-winter test is mostly **seen rivers in a new year** (230 of 256 images). Only 23 images (6 ice) come
+    from new rivers, too few to conclude anything about new cameras from that winter; the locked test remains the
+    main evidence for new rivers. Many 2022-23 visits were lost because cameras were registered later.
