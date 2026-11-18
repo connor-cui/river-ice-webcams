@@ -46,10 +46,10 @@ class Ds(torch.utils.data.Dataset):
 
 @torch.no_grad()
 def run_dinov2(hub_name, h=224, w=448, bs=32):
-    m = torch.hub.load('facebookresearch/dinov2', hub_name).to(DEV).eval().half()
+    m = torch.hub.load('facebookresearch/dinov2', hub_name).to(DEV).eval()          # fp32, like the laptop
     feats = {'cls': [], 'clsmean': [], 'cls_flip': [], 'clsmean_flip': []}
     for x in torch.utils.data.DataLoader(Ds(tf(h, w)), batch_size=bs, num_workers=2):
-        x = x.to(DEV).half()
+        x = x.to(DEV)
         outs = []
         for xx in (x, torch.flip(x, dims=[3])):
             o = m.forward_features(xx)
@@ -60,7 +60,7 @@ def run_dinov2(hub_name, h=224, w=448, bs=32):
         feats['clsmean_flip'].append(((outs[0][1] + outs[1][1]) / 2).cpu())
     tag = hub_name.replace('dinov2_', '') + ('' if (h, w) == (224, 448) else '_hr')
     for k, v in feats.items():
-        np.savez(f'{OUT}/emb_{tag}_{k}.npz', keys=keys.image_key.values, emb=torch.cat(v).numpy())
+        np.savez(f'{OUT}/emb_{tag}_{k}.npz', keys=keys.image_key.values, emb=torch.cat(v).numpy().astype(np.float16))
     del m; torch.cuda.empty_cache()
     print('done', tag, flush=True)
 
@@ -70,18 +70,28 @@ def run_hf_vision(model_id, tag, bs=32):
     """CLIP / SigLIP image towers from Hugging Face (preinstalled transformers on Colab)."""
     from transformers import AutoModel, AutoProcessor
     proc = AutoProcessor.from_pretrained(model_id)
-    m = AutoModel.from_pretrained(model_id, torch_dtype=torch.float16).to(DEV).eval()
+    m = AutoModel.from_pretrained(model_id).to(DEV).eval()
     out = []
     for i in range(0, len(keys), bs):
         ims = [Image.open(f'{IMG}/{k}').convert('RGB') for k in keys.image_key[i:i + bs]]
-        x = proc(images=ims, return_tensors='pt')['pixel_values'].to(DEV).half()
+        x = proc(images=ims, return_tensors='pt')['pixel_values'].to(DEV)
         out.append(m.get_image_features(pixel_values=x).float().cpu())
-    np.savez(f'{OUT}/emb_{tag}.npz', keys=keys.image_key.values, emb=torch.cat(out).numpy())
+    np.savez(f'{OUT}/emb_{tag}.npz', keys=keys.image_key.values, emb=torch.cat(out).numpy().astype(np.float16))
     del m; torch.cuda.empty_cache()
     print('done', tag, flush=True)
 
 
-JOBS = []   # filled in by the frozen candidate list (docs/improvement_protocol.md)
+def run_siglip():
+    try:
+        run_hf_vision('google/siglip2-so400m-patch14-384', 'siglip')          # C6 (protocol)
+    except Exception as e:
+        print('SigLIP2 failed, pre-set fallback to SigLIP:', repr(e)[:200], flush=True)
+        run_hf_vision('google/siglip-so400m-patch14-384', 'siglip')
+
+
+# Frozen candidate list (docs/improvement_protocol.md): S (B0, C1, M1), B (C2, C3), L (C4, C5), SigLIP (C6)
+JOBS = [(run_dinov2, ('dinov2_vits14',)), (run_dinov2, ('dinov2_vitb14',)), (run_dinov2, ('dinov2_vitl14',)),
+        (lambda: run_siglip(), ())]
 
 
 def run_all():
