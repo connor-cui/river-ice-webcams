@@ -27,7 +27,9 @@ exactly the model scored on the locked test) on any photos and opens the answers
 ```
 `--camera` downloads that camera's daylight photos from the public USGS bucket and crops the overlay text the same
 way as the project; the page says whether the model ever trained on that river. The model file is
-`models/dinov2_probe.joblib` (it reproduces the scored test predictions exactly). It was only tested on northern-US
+`models/dinov2_probe.joblib` (it reproduces the scored test predictions exactly). `--model v2` uses the model adopted
+by the improvement experiments (DINOv2-base, CLS + mean patch): better on dev data (0.931 vs 0.903), no measurable
+difference on the held-out sets (see notebook.md). It was only tested on northern-US
 USGS cameras, in daylight, Nov–Apr, full ice cover vs clear water.
 
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
@@ -73,6 +75,15 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 23 | `external_winter.py data` | 2022-23 visits paired, QC'd, cropped, AFDD → `data/external_2022_23/table.csv` |
 | 24 | `external_winter.py cameras` + eye check | one photo per camera new to the project, no labels → write `results/external_2022_23_camera_review.csv` (`camera, keep`) |
 | 25 | `external_winter.py score` | **once**: `results/external_2022_23_results.csv`, `_primary.csv`, `_per_month.csv`, `_predictions.csv` |
+
+**Improvement experiments** (plan frozen first: `docs/improvement_protocol.md`; research: `reports/Ice classifier improvement methods.md`)
+
+| Step | Script | Makes |
+|---|---|---|
+| 26 | `extra_frames.py` | up to 4 extra crew-free frames per labelled photo → `data/extra_frames/` |
+| 27 | `improve_dev.py package --with-extra`, then Colab `notebooks/improve_embed_run.py` (`run_all()`) | embeddings → unzip into `data/improve/` |
+| 28 | `improve_dev.py run` | dev-only selection with the frozen rule → `results/improve_dev_stage1.csv`, `_stage2.csv`, `_decision.txt` |
+| 29 | `improve_confirm.py` | **once**: second look on the reused held-out sets → `results/improve_confirm_results.csv` |
 
 Checks: `verify_pipeline.py --stage all` tests every stage's outputs (54 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.

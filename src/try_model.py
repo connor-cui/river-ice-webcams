@@ -34,7 +34,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
-MODEL = ROOT / "models" / "dinov2_probe.joblib"
+MODEL = ROOT / "models" / "dinov2_probe.joblib"              # v1: frozen model, scored on the locked test
+MODEL_V2 = ROOT / "models" / "dinov2b_clsmean_probe.joblib"   # v2: adopted by the improvement experiments
 TRY = ROOT / "tryit"
 BUCKET = "https://usgs-nims-images.s3.amazonaws.com/"
 
@@ -59,26 +60,49 @@ def build_model():
     print(f"saved {MODEL} (C={C}, trained on {len(dev)} dev images)")
 
 
-def load_model():
+def build_model_v2():
+    """v2 = DINOv2-B/14, [CLS, mean patch token], logistic regression on all dev images
+    (docs/improvement_protocol.md; dev 0.931 vs 0.903; held-out second look: no measurable difference)."""
     import joblib
-    if not MODEL.exists():
-        build_model()
-    return joblib.load(MODEL)
+    import improve_lib as il
+    import lr_cv
+    dev = il.dev_table()
+    X = il.load_emb(ROOT / "data" / "improve" / "emb_vitb14_clsmean.npz", dev.image_key).astype(np.float32)
+    y, g = dev.y.to_numpy(), dev.group.to_numpy()
+    C = lr_cv.choose_C(X, y, g)
+    f = lr_cv.Features().fit(X)
+    clf = lr_cv._fit(f.transform(X), y, C)
+    joblib.dump({"features": f, "clf": clf, "C": C, "n_train": len(dev),
+                 "backbone": "facebookresearch/dinov2 dinov2_vitb14 ([CLS, mean patch])", "input": "224x448"}, MODEL_V2)
+    print(f"saved {MODEL_V2} (C={C})")
 
 
-_BACKBONE = None
+def load_model(version="v1"):
+    import joblib
+    path, build = (MODEL, build_model) if version == "v1" else (MODEL_V2, build_model_v2)
+    if not path.exists():
+        build()
+    return joblib.load(path)
 
 
-def embed(images):
-    global _BACKBONE
+_BACKBONES = {}
+
+
+def embed(images, version="v1"):
     import torch
     import phase2_models as pm
     torch.set_num_threads(4)
-    if _BACKBONE is None:
-        _BACKBONE = pm.backbone("dinov2_vits14").eval()
+    name = "dinov2_vits14" if version == "v1" else "dinov2_vitb14"
+    if name not in _BACKBONES:
+        _BACKBONES[name] = (pm.backbone(name) if version == "v1"
+                            else torch.hub.load("facebookresearch/dinov2", name)).eval()
+    m = _BACKBONES[name]
     with torch.no_grad():
         x = torch.stack([pm.EVAL_TF(im.convert("RGB")) for im in images])
-        return _BACKBONE(x).numpy()
+        if version == "v1":
+            return m(x).numpy()
+        o = m.forward_features(x)
+        return torch.cat([o["x_norm_clstoken"], o["x_norm_patchtokens"].mean(1)], 1).numpy()
 
 
 # ------------------------------------------------------------------ inputs
@@ -185,6 +209,8 @@ def main():
     ap.add_argument("--latest", action="store_true", help="the camera's newest photos")
     ap.add_argument("--list-cameras", nargs="?", const="", metavar="STATE")
     ap.add_argument("--rebuild-model", action="store_true")
+    ap.add_argument("--model", choices=["v1", "v2"], default="v1",
+                    help="v1 = frozen DINOv2-S model (default, the one in the results); v2 = DINOv2-B CLS+mean")
     ap.add_argument("--no-open", action="store_true", help="don't open the page in a browser")
     a = ap.parse_args()
 
@@ -210,11 +236,14 @@ def main():
         return 1
     if not frames:
         sys.exit("No images found.")
-    m = load_model()
-    X = embed([im for _, im in frames])
+    m = load_model(a.model)
+    X = embed([im for _, im in frames], a.model)
     p = m["clf"].predict_proba(m["features"].transform(X))[:, 1]
     for (name, _), pi_ in zip(frames, p):
         print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {name}")
+    note += (" Model v1: frozen DINOv2-small probe (the one in the results)." if a.model == "v1" else
+             " Model v2: DINOv2-base [CLS + mean patch] probe (better on dev data; no measurable difference on "
+             "held-out data).")
     page = write_page([(n, im, float(q)) for (n, im), q in zip(frames, p)], title, note)
     print(f"-> {page}")
     if not a.no_open:

@@ -74,3 +74,9 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
 18. The new-winter test is mostly **seen rivers in a new year** (230 of 256 images). Only 23 images (6 ice) come
     from new rivers, too few to conclude anything about new cameras from that winter; the locked test remains the
     main evidence for new rivers. Many 2022-23 visits were lost because cameras were registered later.
+
+## Improvement experiments
+19. The improved model (DINOv2-base, CLS + mean patch) beat the frozen model on dev data by a pre-set rule, but on the
+    held-out sets the difference was not measurable (+0.005 on the locked test, −0.002 on 2022-23). Its dev score is
+    inflated by choosing the best of several candidates, and the held-out sets were already used once. Only a new
+    winter can show whether it is really better.

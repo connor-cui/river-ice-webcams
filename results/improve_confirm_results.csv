@@ -1,0 +1,7 @@
+set,model,n,n_ice,bal_acc,ci,roc_auc
+locked test (reused),frozen DINOv2-S CLS (first look),209,62.0,0.9405310511301295,"[0.901, 0.975]",0.967741935483871
+locked test (reused),C3 DINOv2-B CLS+mean (SECOND LOOK),209,62.0,0.9451942067149441,"[0.911, 0.977]",0.9714724599517226
+locked test (reused),difference (adopted - frozen),209,,0.004663155584814671,"[-0.022, +0.036]",
+winter 2022-23 (reused),frozen DINOv2-S CLS (first look),256,37.0,0.9162655806491422,"[0.834, 0.981]",0.9682833518449958
+winter 2022-23 (reused),C3 DINOv2-B CLS+mean (SECOND LOOK),256,37.0,0.9141675922497841,"[0.831, 0.984]",0.9764284832777983
+winter 2022-23 (reused),difference (adopted - frozen),256,,-0.0020979883993581527,"[-0.037, +0.018]",

@@ -1,7 +1,7 @@
 # AI-assisted (Claude), 2026-11-16, see ai_log.md
 """Automatic checks of every pipeline stage's outputs against the project's rules.
 
-Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|phase3|external|all]
+Run after any stage:  python verify_pipeline.py [--stage pairing|qc|splits|fdd|baselines|package|phase3|external|improve|all]
 Each check prints PASS/FAIL; the script exits 1 if anything fails. No network, no image loading
 except existence checks, so it is cheap to run.
 """
@@ -209,8 +209,28 @@ def external():
     check("external: scored once (stamp present)", (R / "external_2022_23_SCORED.txt").exists())
 
 
+def improve():
+    """Improvement experiments (added 2026-11-18): plan before results, dev-only selection, one second look."""
+    import subprocess
+
+    def first_commit(path):
+        out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%ct", "--", path], cwd=ROOT,
+                             capture_output=True, text=True).stdout.split()
+        return int(out[-1]) if out else None
+    tp = first_commit("docs/improvement_protocol.md")
+    ts = first_commit("results/improve_dev_stage1.csv")
+    tc = first_commit("results/improve_confirm_results.csv")
+    check("improve: plan committed before any candidate result", tp is not None and (ts is None or tp <= ts))
+    check("improve: dev selection committed before the second look", ts is None or tc is None or ts <= tc)
+    if (R / "improve_dev_stage1.csv").exists():
+        s1 = pd.read_csv(R / "improve_dev_stage1.csv")
+        check("improve: every candidate scored on all 1,350 dev images", bool((s1.n == 1350).all()))
+    if (R / "improve_confirm_results.csv").exists():
+        check("improve: second look stamped once", (R / "improve_confirm_SCORED.txt").exists())
+
+
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,
-          "phase3": phase3, "external": external}
+          "phase3": phase3, "external": external, "improve": improve}
 
 
 def main():

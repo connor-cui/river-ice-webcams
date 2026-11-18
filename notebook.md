@@ -374,3 +374,43 @@ eye check (Claude). 240 images have AFDD (gages new to the project have no weath
 **Try-it tool:** `src/try_model.py` + `models/dinov2_probe.joblib` (README "Try it yourself"). Checked: the saved model
 reproduces the scored locked-test DINOv2 predictions exactly; Souris River (ND) on 2025-01-15/16 → ice, P = 0.98–0.99;
 Red River at Fargo on 2026-11-17 → open, P = 0.16–0.33.
+
+## 2026-11-17/18 — Improvement experiments (recorded by Claude; facts only)
+
+Asked by Connor ("experiment improvement methods and don't stop until it's better"). Deep research first
+(`reports/Ice classifier improvement methods.md`); plan `docs/improvement_protocol.md` committed (2026-11-17 22:33)
+**before any candidate was computed**: 7 stage-1 candidates + 2 add-ons, dev-only selection on the locked folds plus 2
+extra fold seeds, adopt only if Bonferroni lower bound > 0 (9 comparisons), mean gain >= +0.010 and positive in all 3
+runs; ties within 0.005 go to the cheaper model; one stamped second look at the held-out sets.
+
+Embeddings on a Colab T4 (connor.cui9@gmail.com), fp32; Colab DINOv2-S CLS matches the laptop's (cosine >= 0.9995).
+SigLIP first failed from a bug in Claude's code (new `transformers` output object), fixed and rerun alone.
+
+**Stage 1, dev balanced accuracy (locked folds), gain = mean over 3 fold runs vs the current model (0.903):**
+
+| Candidate | Dev | Mean gain | Bonferroni LB | Pass |
+|---|---|---|---|---|
+| C1 DINOv2-S CLS + mean patch | 0.910 | +0.004 | −0.008 | no |
+| C2 DINOv2-B CLS | 0.921 | +0.021 | −0.006 | no |
+| **C3 DINOv2-B CLS + mean patch** | **0.931** | **+0.027** | +0.005 | **yes (adopted: within 0.005 of the best, cheapest)** |
+| C4 DINOv2-L CLS | 0.932 | +0.025 | +0.005 | yes |
+| C5 DINOv2-L CLS + mean patch | 0.930 | +0.024 | +0.004 | yes |
+| C6 SigLIP So400m | 0.938 | +0.031 | +0.012 | yes |
+| C7 ensemble C5 + C6 | 0.937 | +0.031 | +0.014 | yes |
+
+C3 on the month-matched dev subset: 0.910 (current 0.869). Stage 2 on C3: flip test-time augmentation −0.003,
+multi-frame median (original + up to 4 extra crew-free frames; 732 of 1,350 dev photos had extras) −0.000; neither
+passes. **Adopted: C3.**
+
+**One second look (`results/improve_confirm_results.csv`; both sets already scored once by the frozen model):**
+
+| Set | Frozen DINOv2-S | C3 DINOv2-B CLS+mean | Difference [95% CI] |
+|---|---|---|---|
+| Locked test (209, 62 ice) | 0.941, AUROC 0.968 | 0.945, AUROC 0.971 | +0.005 [−0.022, +0.036] |
+| Winter 2022-23 (256, 37 ice) | 0.916, AUROC 0.968 | 0.914, AUROC 0.976 | −0.002 [−0.037, +0.018] |
+
+- On dev, C3 is better by the pre-set rule (+0.028 [+0.009, +0.047] on the locked folds, positive in all 3 runs).
+- On the held-out sets there is **no measurable difference**. The winner's dev score is inflated by selection, and these
+  sets are too small to resolve a 2–3 point gain (research: CIs about ±3–4 points). So: better on dev, *not shown*
+  better on new rivers. The frozen model stays the one in the results; C3 is available as `try_model.py --model v2`.
+- A real test of v2 needs new data: the 2026-27 winter, after April 2027.
