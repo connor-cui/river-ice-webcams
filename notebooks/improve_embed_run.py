@@ -75,7 +75,9 @@ def run_hf_vision(model_id, tag, bs=32):
     for i in range(0, len(keys), bs):
         ims = [Image.open(f'{IMG}/{k}').convert('RGB') for k in keys.image_key[i:i + bs]]
         x = proc(images=ims, return_tensors='pt')['pixel_values'].to(DEV)
-        out.append(m.get_image_features(pixel_values=x).float().cpu())
+        f = m.get_image_features(pixel_values=x)
+        f = f.pooler_output if hasattr(f, 'pooler_output') else f   # newer transformers return an output object
+        out.append(f.float().cpu())
     np.savez(f'{OUT}/emb_{tag}.npz', keys=keys.image_key.values, emb=torch.cat(out).numpy().astype(np.float16))
     del m; torch.cuda.empty_cache()
     print('done', tag, flush=True)
@@ -107,3 +109,12 @@ def run_all():
             z.write(f'{OUT}/{f}', f)
     print('saved', zp, os.path.getsize(zp) // 1_000_000, 'MB', 'md5', hashlib.md5(open(zp, 'rb').read()).hexdigest(),
           f'{time.time() - t0:.0f}s', flush=True)
+
+
+def run_siglip_only():
+    """Re-run C6 alone (after the 2026-11-17 output-object bug) and zip just its file."""
+    run_siglip()
+    zp = '/content/improve_siglip.zip'
+    with zipfile.ZipFile(zp, 'w', zipfile.ZIP_STORED) as z:
+        z.write(f'{OUT}/emb_siglip.npz', 'emb_siglip.npz')
+    print('saved', zp, os.path.getsize(zp) // 1_000_000, 'MB', 'md5', hashlib.md5(open(zp, 'rb').read()).hexdigest(), flush=True)
