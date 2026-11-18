@@ -85,7 +85,7 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 28 | `improve_dev.py run` | dev-only selection with the frozen rule → `results/improve_dev_stage1.csv`, `_stage2.csv`, `_decision.txt` |
 | 29 | `improve_confirm.py` | **once**: second look on the reused held-out sets → `results/improve_confirm_results.csv` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (54 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test) and should be run after any change.
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (58 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test, 4 for the improvement round) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it
