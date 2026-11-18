@@ -1,0 +1,54 @@
+# Results summary (facts only; every number has a source file)
+
+<!-- AI-assisted (Claude), 2026-11-18, see ai_log.md -->
+
+A single place for the project's numbers. This is **not** the conclusions section: Connor writes those. "Balanced
+accuracy" (BA) is the mean of ice recall and open recall; CIs are 95%, bootstrapped over gage groups (gages within
+10 km merged). Thresholds are 0.5 everywhere.
+
+## Data
+| Set | Photos | Ice | Notes | Source |
+|---|---|---|---|---|
+| Development (5 site-grouped folds) | 1,350 | 286 | 246 gages, winters 2023-24 to 2025-26 | `results/splits.csv` |
+| Locked test (scored once) | 209 | 62 | 39 gages never used in development, ≥ 10 km away | `results/splits.csv` |
+| Winter 2022-23 (scored once) | 256 | 37 | a winter no model saw; mostly development rivers | `results/external_2022_23_*` |
+| Fresh recovered visits (scored once) | 108 | 21 | photos no model saw, from visits an earlier rule dropped | `results/fresh_*` |
+
+## Main result: locked test (rivers never used in development)
+| Model | Dev BA | Test BA [95% CI] |
+|---|---|---|
+| Month only | 0.760 | 0.768 [0.686, 0.844] |
+| FDD (freezing degree days) | 0.629 | 0.626 [0.542, 0.707] |
+| ResNet-18 probe | 0.838 | 0.857 [0.768, 0.924] |
+| LP-FT ResNet-18 (seed 0; 3-seed mean) | 0.862 | 0.867 (0.885) |
+| **DINOv2-S probe (v1, primary)** | 0.903 | **0.941 [0.901, 0.975]** |
+
+Pre-registered comparisons (Holm): DINOv2 − month +0.172 [+0.085, +0.260]; DINOv2 − FDD +0.319 [+0.239, +0.405];
+both p < 0.001. Source: `results/phase3_test_results.csv`, `phase3_test_paired.csv`; plan `docs/phase3_protocol.md`.
+
+## Checks on the main result
+| Question | Finding | Source |
+|---|---|---|
+| Does a random split inflate the score? | DINOv2 0.903 grouped vs 0.917 random (+0.014); a model that never looks at the photo scores 0.50 grouped vs 0.73 random | `results/phase3_leakage.csv` |
+| Does it hold in another year? | train 2023-25 → test 2025-26: 0.915; winter 2022-23 (never seen): 0.916 [0.834, 0.981] | `phase3_temporal.csv`, `external_2022_23_results.csv` |
+| Does it read the water or the banks? | water-only 0.87–0.90 vs background-only 0.73–0.79 (dev); in same-site swaps the prediction follows the water 69% of the time → "mainly the water" | `phase3_shortcut_summary.csv` |
+| How good are the labels? | in a blind visual check, about 5–8% of "Ice - Cover" labels show open water; open labels ~99% right; ~11% of photos are unusable | `photo_verdicts.csv`, notebook 2026-11-18 |
+| Score against the photo instead of the label | clear held-out photos: v1 0.975 (vs 0.951 against the USGS label) | notebook 2026-11-18 |
+
+## Improvement round (selected on development data only)
+| Evidence | v1 (DINOv2-S CLS) | v2 (DINOv2-B CLS + mean patch) | Difference |
+|---|---|---|---|
+| Dev cross-validation | 0.903 | 0.931 | +0.028 [+0.009, +0.047] |
+| Grouped CV over all 1,815 labelled photos | 0.911 | 0.932 | +0.022 [+0.011, +0.034] |
+| Locked test, USGS label (second look) | 0.941 | 0.945 | +0.005 [−0.022, +0.036] |
+| Winter 2022-23, USGS label (second look) | 0.916 | 0.914 | −0.002 [−0.037, +0.018] |
+| Held-out clear photos, photo truth (third look) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
+| Fresh photos, photo truth (first look; 9 clear ice → too small) | 0.938 | 0.963 | +0.025 [+0.000, +0.058] |
+
+Sources: `results/improve_*`, `v3_*`, `fresh_*`; plans `docs/improvement_protocol.md`, `docs/fresh_visits_protocol.md`.
+v3 = v2's recipe trained on all 1,815 labelled photos (no fair test left; used by the try-it tool).
+
+## What is still Connor's
+- His own conclusions and the Decisions log in `notebook.md`.
+- **The blind label check** (`checks/label_check.html`, 80 photos): turns the AI's label-noise estimate into his own.
+- Rewriting `docs/limitations_draft.md` in his own words.

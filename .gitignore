@@ -23,3 +23,6 @@ helpful-individual-research/
 
 # try_model.py output pages and photos (re-made on every run)
 tryit/
+
+# label-check page (large, rebuilt by src/make_label_check.py)
+checks/label_check.html

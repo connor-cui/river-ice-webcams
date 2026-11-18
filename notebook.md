@@ -483,3 +483,12 @@ plan. All three models rank the clear fresh photos perfectly (ROC-AUC 1.00); the
 
 **Not done / for Connor**: the photo verdicts are the AI's; Connor should check a sample (e.g. the 34 label errors) by
 eye before using them as ground truth.
+
+## 2026-11-18 — Decision under delegation ("do what's best for the project"; recorded by Claude)
+
+**Not done:** replacing the training labels with Claude's visual verdicts and retraining. Reasons: the labels would
+then be an AI's judgment instead of the USGS record, which is hard to defend; the held-out sets have already been
+looked at several times; and the label-noise finding is more useful reported as a result than hidden in training.
+**Done instead:** `checks/label_check.html` (80 photos, blind: the 40 photos where the AI disputed the label + 40 where
+it agreed) so Connor can check the labels himself, `src/compare_label_check.py` to score his check, and
+`docs/results_summary.md` (all key numbers with sources, no conclusions).

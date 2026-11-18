@@ -35,6 +35,8 @@ data left: its river-grouped cross-validation over all 1,815 photos gives 0.932 
 recipe on the same folds (+0.022 [+0.011, +0.034]); an internal estimate, not a held-out test. It was only tested on northern-US
 USGS cameras, in daylight, Nov–Apr, full ice cover vs clear water.
 
+**All key numbers in one place:** `docs/results_summary.md`. **Label check for Connor:** run `src/make_label_check.py`, open `checks/label_check.html`, then `src/compare_label_check.py checks/label_check_connor.csv`.
+
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
 Every download is cached in `data/raw/cache/`, so re-running **with that cache** costs no requests and gives
 the same files (checked: a full rerun in a fresh clone that had only `data/raw/` reproduced every committed
