@@ -80,3 +80,5 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
     held-out sets the difference was not measurable (+0.005 on the locked test, −0.002 on 2022-23). Its dev score is
     inflated by choosing the best of several candidates, and the held-out sets were already used once. Only a new
     winter can show whether it is really better.
+20. **v3 (all labelled photos) has no fair test.** Its 0.932 is a cross-validation estimate over photos that also
+    guided the choice of recipe. Use it as the practical model, but report v1's locked-test score as the result.

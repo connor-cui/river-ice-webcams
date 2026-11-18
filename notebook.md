@@ -414,3 +414,22 @@ passes. **Adopted: C3.**
   sets are too small to resolve a 2–3 point gain (research: CIs about ±3–4 points). So: better on dev, *not shown*
   better on new rivers. The frozen model stays the one in the results; C3 is available as `try_model.py --model v2`.
 - A real test of v2 needs new data: the 2026-27 winter, after April 2027.
+
+## 2026-11-18 — v3: the adopted recipe trained on all labelled photos (recorded by Claude; facts only)
+
+Asked by Connor ("Yes, build v3"). `build_v3.py`: DINOv2-B [CLS + mean patch] + logistic regression (lr_cv) on all
+**1,815** labelled photos (385 ice; dev 1,350 + locked test 209 + 2022-23 256) from 290 gages in 220 river groups;
+C = 0.001. Saved as `models/v3_dinov2b_clsmean_all.joblib`; the try-it tool's default.
+
+**No untouched test data is left for v3.** Internal estimate only (river-grouped 5-fold cross-validation over all
+1,815 photos, C chosen inside each training fold; `results/v3_cv.csv`, `results/v3_vs_v1_cv.csv`):
+
+| Photos | v3 recipe | v1 recipe (DINOv2-S CLS), same folds |
+|---|---|---|
+| All 1,815 | 0.932 [0.914, 0.950], AUROC 0.969 | 0.911, AUROC 0.956 |
+| Difference v3 − v1 | +0.022 [+0.011, +0.034] | |
+| of which locked-test photos (209) | 0.945 | |
+| of which 2022-23 photos (256) | 0.923 | |
+
+The recipe was chosen after the held-out sets had been seen, so this is optimistic; it is evidence for *using* v3, not
+a result to report in place of v1's locked-test score. Fit on its own training photos: 0.959 (mild overfit).

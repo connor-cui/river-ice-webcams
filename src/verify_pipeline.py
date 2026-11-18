@@ -227,6 +227,11 @@ def improve():
         check("improve: every candidate scored on all 1,350 dev images", bool((s1.n == 1350).all()))
     if (R / "improve_confirm_results.csv").exists():
         check("improve: second look stamped once", (R / "improve_confirm_SCORED.txt").exists())
+    v3 = ROOT / "models" / "v3_dinov2b_clsmean_all.joblib"
+    if v3.exists():
+        import joblib
+        m = joblib.load(v3)
+        check("improve: v3 trained on all 1,815 labelled photos", m.get("n_train") == 1815)
 
 
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,

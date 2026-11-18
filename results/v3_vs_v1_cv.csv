@@ -1,0 +1,2 @@
+comparison,v1_bal_acc,v3_bal_acc,diff,ci,note
+"v3 recipe - v1 recipe, grouped 5-fold CV over all 1,815 labelled photos (same folds)",0.9105394605394606,0.932067932067932,0.021528471528471482,"[+0.011, +0.034]",internal estimate; recipe chosen after the test sets were seen

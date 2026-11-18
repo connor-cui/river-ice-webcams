@@ -1,0 +1,5 @@
+photos,n,n_ice,bal_acc,ci,roc_auc,recall_ice,recall_open,note
+"all 1,815",1815,385,0.932067932067932,"[0.914, 0.950]",0.9690727454363819,0.9116883116883117,0.9524475524475524,"grouped 5-fold CV over all labelled photos; internal estimate, NOT a held-out test"
+dev,1350,286,0.9297708870077291,"[0.911, 0.948]",0.9685709027814292,0.9055944055944056,0.9539473684210527,"grouped 5-fold CV over all labelled photos; internal estimate, NOT a held-out test"
+locked test,209,62,0.9451942067149441,"[0.911, 0.977]",0.966644722405091,0.9516129032258065,0.9387755102040817,"grouped 5-fold CV over all labelled photos; internal estimate, NOT a held-out test"
+winter 2022-23,256,37,0.9231148957176354,"[0.843, 0.990]",0.974207083796125,0.8918918918918919,0.954337899543379,"grouped 5-fold CV over all labelled photos; internal estimate, NOT a held-out test"

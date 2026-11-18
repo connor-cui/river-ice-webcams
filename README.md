@@ -17,8 +17,10 @@ Put the USGS key in a git-ignored `.env` file (`USGS_API_KEY=...`, see `.env.exa
 
 ## Try it yourself
 
-`src/try_model.py` runs the final model (frozen DINOv2-small + logistic regression, trained on the 1,350 dev images,
-exactly the model scored on the locked test) on any photos and opens the answers as a web page (`tryit/index.html`):
+`src/try_model.py` runs a model on any photos and opens the answers as a web page (`tryit/index.html`). Default
+**v3**: DINOv2-base [CLS + mean patch] + logistic regression trained on **all 1,815 labelled photos** (dev + locked
+test + 2022-23; built by `build_v3.py`). `--model v1` is the frozen DINOv2-small model scored in the results;
+`--model v2` is v3's recipe trained on dev only:
 ```
 .venv\Scripts\python.exe src\try_model.py --list-cameras WI
 .venv\Scripts\python.exe src\try_model.py --camera ND_Souris_River_near_Westhope --date 2025-01-15 --days 3
@@ -27,9 +29,10 @@ exactly the model scored on the locked test) on any photos and opens the answers
 ```
 `--camera` downloads that camera's daylight photos from the public USGS bucket and crops the overlay text the same
 way as the project; the page says whether the model ever trained on that river. The model file is
-`models/dinov2_probe.joblib` (it reproduces the scored test predictions exactly). `--model v2` uses the model adopted
-by the improvement experiments (DINOv2-base, CLS + mean patch): better on dev data (0.931 vs 0.903), no measurable
-difference on the held-out sets (see notebook.md). It was only tested on northern-US
+`models/dinov2_probe.joblib` for v1 (it reproduces the scored test predictions exactly),
+`models/dinov2b_clsmean_probe.joblib` for v2, `models/v3_dinov2b_clsmean_all.joblib` for v3. v3 has no untouched test
+data left: its river-grouped cross-validation over all 1,815 photos gives 0.932 [0.914, 0.950], vs 0.911 for v1's
+recipe on the same folds (+0.022 [+0.011, +0.034]); an internal estimate, not a held-out test. It was only tested on northern-US
 USGS cameras, in daylight, Nov–Apr, full ice cover vs clear water.
 
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
@@ -84,8 +87,9 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 27 | `improve_dev.py package --with-extra`, then Colab `notebooks/improve_embed_run.py` (`run_all()`) | embeddings → unzip into `data/improve/` |
 | 28 | `improve_dev.py run` | dev-only selection with the frozen rule → `results/improve_dev_stage1.csv`, `_stage2.csv`, `_decision.txt` |
 | 29 | `improve_confirm.py` | **once**: second look on the reused held-out sets → `results/improve_confirm_results.csv` |
+| 30 | `build_v3.py` | v3 on all 1,815 labelled photos → `models/v3_dinov2b_clsmean_all.joblib`, `results/v3_cv.csv` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (58 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test, 4 for the improvement round) and should be run after any change.
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (59 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test, 5 for the improvement round) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it

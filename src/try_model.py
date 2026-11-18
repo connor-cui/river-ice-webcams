@@ -12,6 +12,8 @@ Examples (run from the project folder; the first run downloads DINOv2 if it is n
   .venv\\Scripts\\python.exe src\\try_model.py --camera MN_Red_Lake_River_at_Crookston --latest
   .venv\\Scripts\\python.exe src\\try_model.py --image C:\\path\\photo.jpg  (or a folder of .jpg files)
 Results open as a web page: tryit/index.html (photo, P(ice), call, and whether the model ever saw that river).
+Models: --model v3 (default: DINOv2-base, all 1,815 labelled photos), v1 (the frozen model scored in the
+results), v2 (v3's recipe trained on dev only).
 
 Notes:
 - USGS photos are cropped with the project's overlay rules (top text bar, camera-specific bottom bars).
@@ -36,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "models" / "dinov2_probe.joblib"              # v1: frozen model, scored on the locked test
 MODEL_V2 = ROOT / "models" / "dinov2b_clsmean_probe.joblib"   # v2: adopted by the improvement experiments
+MODEL_V3 = ROOT / "models" / "v3_dinov2b_clsmean_all.joblib"  # v3: v2 recipe trained on ALL 1,815 labelled photos
 TRY = ROOT / "tryit"
 BUCKET = "https://usgs-nims-images.s3.amazonaws.com/"
 
@@ -79,6 +82,11 @@ def build_model_v2():
 
 def load_model(version="v1"):
     import joblib
+    if version == "v3":
+        if not MODEL_V3.exists():
+            import build_v3
+            build_v3.main()
+        return joblib.load(MODEL_V3)
     path, build = (MODEL, build_model) if version == "v1" else (MODEL_V2, build_model_v2)
     if not path.exists():
         build()
@@ -159,11 +167,16 @@ def local_frames(paths, crop_top):
     return out
 
 
-def seen_status(cam):
+def seen_status(cam, version="v3"):
     s = pd.read_csv(ROOT / "results" / "splits.csv")
     hit = s[s.camera == cam]
+    ext = ROOT / "data" / "external_2022_23" / "table.csv"
+    in_2223 = ext.exists() and cam in set(pd.read_csv(ext).camera)
+    if version == "v3":
+        return ("a river the model trained on (v3 uses every labelled photo)" if (not hit.empty or in_2223)
+                else "never used in the project (new camera: a real test of the model)")
     if hit.empty:
-        return "never used in the project (new camera)"
+        return "never used in training (new camera)"
     return {"dev": "a training (dev) river", "test": "a locked-test river (never trained on)"}[hit.split.iloc[0]]
 
 
@@ -209,8 +222,9 @@ def main():
     ap.add_argument("--latest", action="store_true", help="the camera's newest photos")
     ap.add_argument("--list-cameras", nargs="?", const="", metavar="STATE")
     ap.add_argument("--rebuild-model", action="store_true")
-    ap.add_argument("--model", choices=["v1", "v2"], default="v1",
-                    help="v1 = frozen DINOv2-S model (default, the one in the results); v2 = DINOv2-B CLS+mean")
+    ap.add_argument("--model", choices=["v1", "v2", "v3"], default="v3",
+                    help="v3 = DINOv2-B CLS+mean trained on all 1,815 labelled photos (default, best for use); "
+                         "v1 = frozen DINOv2-S model (the one scored in the results); v2 = v3's recipe on dev only")
     ap.add_argument("--no-open", action="store_true", help="don't open the page in a browser")
     a = ap.parse_args()
 
@@ -227,7 +241,7 @@ def main():
         if not (a.date or a.latest):
             sys.exit("Give --date YYYY-MM-DD or --latest with --camera.")
         frames = camera_frames(a.camera, a.date, a.days, a.per_day, a.latest)
-        title, note = f"{a.camera}", f"This camera is {seen_status(a.camera)}. Times in file names are UTC."
+        title, note = f"{a.camera}", f"This camera is {seen_status(a.camera, a.model)}. Times in file names are UTC."
     elif a.image:
         frames = local_frames(a.image, a.crop_top)
         title, note = "Your photos", "Not cropped" if not a.crop_top else f"Top {a.crop_top} px cropped."
@@ -241,9 +255,11 @@ def main():
     p = m["clf"].predict_proba(m["features"].transform(X))[:, 1]
     for (name, _), pi_ in zip(frames, p):
         print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {name}")
-    note += (" Model v1: frozen DINOv2-small probe (the one in the results)." if a.model == "v1" else
-             " Model v2: DINOv2-base [CLS + mean patch] probe (better on dev data; no measurable difference on "
-             "held-out data).")
+    note += {"v1": " Model v1: frozen DINOv2-small probe (the one scored in the results).",
+             "v2": " Model v2: DINOv2-base [CLS + mean patch] probe on dev data (better on dev; no measurable "
+                   "difference on held-out data).",
+             "v3": " Model v3: DINOv2-base [CLS + mean patch] trained on all 1,815 labelled photos (river-grouped "
+                   "cross-validation estimate 0.93; no untouched test data is left for it)."}[a.model]
     page = write_page([(n, im, float(q)) for (n, im), q in zip(frames, p)], title, note)
     print(f"-> {page}")
     if not a.no_open:
