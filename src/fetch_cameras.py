@@ -22,7 +22,16 @@ NOT_RIVER = set()
 
 
 def main():
-    cams = pd.json_normalize(h.get_json(URL))
+    keep = select(pd.json_normalize(h.get_json(URL)))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    keep.to_csv(OUT, index=False)
+    print(f"Kept {len(keep)} cameras at {keep['nwisId'].nunique()} gages -> {OUT}")
+    print("By state:", keep["stateAbrv"].value_counts().head(12).to_dict())
+    return 0
+
+
+def select(cams, last_winter_end=LAST_WINTER_END):
+    """The project's camera filters (split out 2026-11-18 so a later winter can reuse them with its own end date)."""
     print(f"All cameras: {len(cams)}")
     cams["lat"] = pd.to_numeric(cams["lat"], errors="coerce")
     cams["lng"] = pd.to_numeric(cams["lng"], errors="coerce")
@@ -34,7 +43,7 @@ def main():
                 & ~cams["nwisId"].str.fullmatch(r"(\d)\1+"))
     visible = cams["hideCam"] != True  # noqa: E712  (treat missing as visible)
     cold = (cams["lat"] >= 42) | (cams["stateAbrv"] == "AK")
-    old_enough = cams["createdDate"] <= LAST_WINTER_END
+    old_enough = cams["createdDate"] <= last_winter_end
     # plan: "with images from 2023 on" -> newest image must be after the first winter's start
     recent = pd.to_datetime(cams["newestImageDT"], utc=True, errors="coerce") >= pd.Timestamp("2023-11-01", tz="UTC")
     for name, m in [("linked to a real gage", has_gage), ("not hidden", visible),
@@ -49,12 +58,7 @@ def main():
     keep["monitoring_location_id"] = "USGS-" + keep["nwisId"]
     cols = ["camId", "nwisId", "monitoring_location_id", "camName", "stateAbrv", "lat", "lng",
             "tz", "createdDate", "newestImageDT", "ingest.intr", "smallDir"]
-    keep = keep[[c for c in cols if c in keep.columns]].sort_values(["stateAbrv", "camId"])
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    keep.to_csv(OUT, index=False)
-    print(f"Kept {len(keep)} cameras at {keep['nwisId'].nunique()} gages -> {OUT}")
-    print("By state:", keep["stateAbrv"].value_counts().head(12).to_dict())
-    return 0
+    return keep[[c for c in cols if c in keep.columns]].sort_values(["stateAbrv", "camId"])
 
 
 if __name__ == "__main__":

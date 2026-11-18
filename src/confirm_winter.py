@@ -1,0 +1,166 @@
+# AI-assisted (Claude), 2026-11-18, see ai_log.md
+"""Confirmation on a winter that did not exist when the models were frozen (docs/winter_2026_27_protocol.md).
+
+Run from the project folder, in this order, after 2027-05-31:
+  python src/confirm_winter.py cameras   fresh NIMS camera list (same filters) -> data/external_2026_27/cameras.csv
+  python src/confirm_winter.py data      visits, pairing, QC, crops (reuses external_winter.py) -> table.csv
+  python src/confirm_winter.py camcheck  one photo per camera new to the project (no labels) -> camera_sheet_*.jpg
+                                         then write results/external_2026_27_camera_review.csv (camera, keep 1/0)
+  python src/confirm_winter.py sheets    (optional) blind sheets of every photo for a photo check
+                                         -> data/external_2026_27/check/ ; write verdicts.csv (tile, verdict)
+  python src/confirm_winter.py score     ONCE: v1, v2, v3 -> results/external_2026_27_*.csv
+--winter YYYY-YY picks another winter (default 2026-27).
+"""
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import joblib
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eval_utils as ev  # noqa: E402
+import external_winter as ew  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+RES = ROOT / "results"
+MODELS = {"v1": ROOT / "models" / "dinov2_probe.joblib", "v2": ROOT / "models" / "dinov2b_clsmean_probe.joblib",
+          "v3": ROOT / "models" / "v3_dinov2b_clsmean_all.joblib"}
+
+
+def setup(winter):
+    ew.configure(winter)
+    ew.CAMS = ew.EXT / "cameras.csv"
+    end = pd.Timestamp(f"{int(winter[:4]) + 1}-04-30", tz="UTC")
+    return end
+
+
+def cameras(winter):
+    import fetch_cameras as fc
+    import http_cache as h
+    end = setup(winter)
+    raw = json.loads(h.get(fc.URL, use_cache=False))         # current newest-photo dates, not the cached ones
+    keep = fc.select(pd.json_normalize(raw), last_winter_end=end + pd.Timedelta(hours=23, minutes=59))
+    ew.EXT.mkdir(parents=True, exist_ok=True)
+    keep.to_csv(ew.CAMS, index=False)
+    print(f"{len(keep)} cameras -> {ew.CAMS}")
+
+
+def data(winter):
+    end = setup(winter)
+    if pd.Timestamp.now(tz="UTC") < end + pd.Timedelta(days=31):
+        sys.exit(f"Too early: {winter} field records are not complete until about {end + pd.Timedelta(days=31):%Y-%m-%d}.")
+    assert ew.CAMS.exists(), "run the 'cameras' step first"
+    ew.data()
+
+
+def camcheck(winter):
+    setup(winter)
+    ew.cameras()
+
+
+def sheets(winter, seed=7):
+    setup(winter)
+    d = pd.read_csv(ew.EXT / "table.csv").sample(frac=1, random_state=seed).reset_index(drop=True)
+    d["tile"] = range(len(d))
+    chk = ew.EXT / "check"
+    chk.mkdir(exist_ok=True)
+    for i in range(0, len(d), 20):
+        sheet = np.full((4 * 250, 5 * 420, 3), 255, np.uint8)
+        for j, r in enumerate(d.iloc[i:i + 20].itertuples()):
+            im = cv2.imdecode(np.fromfile(str(ew.CROPS / r.image_key), np.uint8), cv2.IMREAD_COLOR)
+            t = cv2.resize(im, (410, 220))
+            cv2.putText(t, str(r.tile), (4, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+            sheet[(j // 5) * 250:(j // 5) * 250 + 220, (j % 5) * 420:(j % 5) * 420 + 410] = t
+        cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tofile(str(chk / f"sheet_{i // 20:02d}.jpg"))
+    d[["tile", "image_key"]].to_csv(chk / "key.csv", index=False)
+    print(f"{len(d)} photos -> {chk}; write {chk / 'verdicts.csv'} with columns tile, verdict (I/O/P/U)")
+
+
+def embed(paths, version):
+    import torch
+    import phase2_models as pm
+    from PIL import Image
+    torch.set_num_threads(4)
+    name = "dinov2_vits14" if version == "v1" else "dinov2_vitb14"
+    m = (pm.backbone(name) if version == "v1" else torch.hub.load("facebookresearch/dinov2", name)).eval()
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(paths), 8):
+            x = torch.stack([pm.EVAL_TF(Image.open(p).convert("RGB")) for p in paths[i:i + 8]])
+            if version == "v1":
+                out.append(m(x).numpy())
+            else:
+                o = m.forward_features(x)
+                out.append(torch.cat([o["x_norm_clstoken"], o["x_norm_patchtokens"].mean(1)], 1).numpy())
+    return np.concatenate(out)
+
+
+def score(winter):
+    setup(winter)
+    if ew.SENTINEL.exists():
+        sys.exit(f"REFUSING: already scored ({ew.SENTINEL.read_text().splitlines()[0]})")
+    d = pd.read_csv(ew.EXT / "table.csv")
+    rev = pd.read_csv(RES / f"{ew.PREFIX}_camera_review.csv")
+    d = d[~d.camera.isin(set(rev[rev.keep == 0].camera))].reset_index(drop=True)
+    paths = [ew.CROPS / k for k in d.image_key]
+    X1, Xb = embed(paths, "v1"), embed(paths, "v2")
+    for k, path in MODELS.items():
+        m = joblib.load(path)
+        d[f"p_{k}"] = m["clf"].predict_proba(m["features"].transform(X1 if k == "v1" else Xb))[:, 1]
+        d[f"pred_{k}"] = (d[f"p_{k}"] >= 0.5).astype(int)
+    vfile = ew.EXT / "check" / "verdicts.csv"
+    if vfile.exists():
+        v = pd.read_csv(ew.EXT / "check" / "key.csv").merge(pd.read_csv(vfile), on="tile")
+        d = d.merge(v[["image_key", "verdict"]], on="image_key", how="left")
+    s = pd.read_csv(RES / "splits.csv")
+    d["river"] = np.where(d.site.isin(set(s[s.split == "test"].site)), "locked-test river",
+                          np.where(d.site.isin(set(s[s.split == "dev"].site)), "dev river", "river new to the project"))
+    sets = {"all photos, USGS label": (d, "y")}
+    if "verdict" in d:
+        c = d[d.verdict.isin(["I", "O"])].assign(y_photo=lambda x: (x.verdict == "I").astype(int))
+        sets["clear photos, photo truth"] = (c, "y_photo")
+    for r in ("dev river", "locked-test river", "river new to the project"):
+        sets[f"{r}, USGS label"] = (d[d.river == r], "y")
+    rows = []
+    for name, (g, truth) in sets.items():
+        if len(g) == 0 or g[truth].nunique() < 2:
+            rows.append({"photos": name, "n": len(g), "note": "one class only"})
+            continue
+        for k in MODELS:
+            gg = g.assign(y=g[truth], pred=g[f"pred_{k}"])
+            r = ev.summary(gg.y, gg.pred, g[f"p_{k}"])
+            lo, hi = ev.site_bootstrap_ci(gg, "bal_acc", n_boot=2000, seed=1)
+            rows.append({"photos": name, "model": k, "n": len(g), "n_ice": int(gg.y.sum()), "bal_acc": r["bal_acc"],
+                         "ci": f"[{lo:.3f}, {hi:.3f}]", "roc_auc": r["roc_auc"]})
+    res = pd.DataFrame(rows)
+    prim = []
+    for name in [n for n in ("all photos, USGS label", "clear photos, photo truth") if n in sets]:
+        g, truth = sets[name]
+        gg = g.assign(y=g[truth], A=g.pred_v2, B=g.pred_v1)
+        obs, lo, hi = ev.paired_site_bootstrap_diff(gg, "A", "B", n_boot=2000, seed=1)
+        prim.append({"comparison": "v2 - v1", "photos": name, "kind": "PRIMARY" if name.startswith("all") else "secondary",
+                     "n": len(g), "n_ice": int(gg.y.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
+                     "v2_better": bool(lo > 0), "too_small": bool(gg.y.sum() < 30)})
+    prim = pd.DataFrame(prim)
+    res.to_csv(RES / f"{ew.PREFIX}_results.csv", index=False)
+    prim.to_csv(RES / f"{ew.PREFIX}_primary.csv", index=False)
+    d.drop(columns=[c for c in ("mean_grey", "std_grey", "lap_var", "kb", "read_ok") if c in d]).to_csv(
+        RES / f"{ew.PREFIX}_predictions.csv", index=False)
+    ew.SENTINEL.write_text(f"scored {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
+    pd.set_option("display.width", 200)
+    print(res.round(3).to_string(index=False))
+    print(prim.round(3).to_string(index=False))
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    winter = args[args.index("--winter") + 1] if "--winter" in args else "2026-27"
+    step = args[0] if args else ""
+    steps = {"cameras": cameras, "data": data, "camcheck": camcheck, "sheets": sheets, "score": score}
+    if step not in steps:
+        sys.exit(__doc__)
+    steps[step](winter)

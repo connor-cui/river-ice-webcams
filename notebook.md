@@ -492,3 +492,13 @@ looked at several times; and the label-noise finding is more useful reported as 
 **Done instead:** `checks/label_check.html` (80 photos, blind: the 40 photos where the AI disputed the label + 40 where
 it agreed) so Connor can check the labels himself, `src/compare_label_check.py` to score his check, and
 `docs/results_summary.md` (all key numbers with sources, no conclusions).
+
+## 2026-11-18 — Confirmation test for winter 2026-27 set up in advance (recorded by Claude)
+
+Plan `docs/winter_2026_27_protocol.md` and script `src/confirm_winter.py` written now, before the 2026-27 winter's
+data exists, so v2 vs v1 can be tested once on a winter nobody has seen. Run after 2027-05-31 (the script refuses
+earlier). Primary: v2 − v1 on all 2026-27 photos, USGS label, CI above 0 = "v2 better"; fewer than 30 ice photos = too
+small. A dry run of the scorer on the 2022-23 data (temporary folder) reproduced the stored v1/v2 numbers
+(0.916 / 0.914) and caught one bug (mislabelled secondary row), fixed. `external_winter.py` and `fetch_cameras.py` were
+generalised for this; the 2022-23 run and the project's camera list are unchanged (checked: the camera filter
+reproduces all 481 cameras).

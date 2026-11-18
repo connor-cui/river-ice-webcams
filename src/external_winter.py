@@ -31,11 +31,23 @@ import qc_images as qi  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INTERIM = ROOT / "data" / "interim"
-EXT = ROOT / "data" / "external_2022_23"
-IMG, CROPS, OUT = EXT / "images", EXT / "crops", EXT / "out"
 RES = ROOT / "results"
-SENTINEL = RES / "external_2022_23_SCORED.txt"
-WINTER, WINDOW = "2022-23", "2022-11-01T00:00:00Z/2023-04-30T23:59:59Z"
+
+
+def configure(winter="2022-23"):
+    """Point every path at one winter (default 2022-23, the run already scored). Added 2026-11-18 so the same
+    pipeline can be reused for the 2026-27 confirmation (docs/winter_2026_27_protocol.md)."""
+    global EXT, IMG, CROPS, OUT, SENTINEL, WINTER, WINDOW, PREFIX, CAMS
+    y = int(winter[:4])
+    WINTER, WINDOW = winter, f"{y}-11-01T00:00:00Z/{y + 1}-04-30T23:59:59Z"
+    PREFIX = f"external_{winter.replace('-', '_')}"
+    EXT = ROOT / "data" / PREFIX
+    IMG, CROPS, OUT = EXT / "images", EXT / "crops", EXT / "out"
+    SENTINEL = RES / f"{PREFIX}_SCORED.txt"
+    CAMS = ROOT / "data" / "interim" / "cameras_cold.csv"   # the confirmation run points this at a fresh list
+
+
+configure()
 SEED = 20261116
 
 
@@ -52,7 +64,7 @@ def fetch_records():
             rows.extend(recs)
             print(f"{cond:12s} {region:12s} {len(recs):6d} records", flush=True)
     raw = pd.DataFrame(rows).drop_duplicates()
-    cams = pd.read_csv(INTERIM / "cameras_cold.csv", dtype=str)
+    cams = pd.read_csv(CAMS, dtype=str)
     sites = sorted(cams["monitoring_location_id"].unique())
     srec = []
     for i in range(0, len(sites), fsr.CHUNK):
@@ -69,7 +81,7 @@ def fetch_records():
 
 def visits_at_cameras(raw, site_records):
     """Exactly build_visits.main's rules, for this winter."""
-    cams = pd.read_csv(INTERIM / "cameras_cold.csv", dtype={"nwisId": str})
+    cams = pd.read_csv(CAMS, dtype={"nwisId": str})
     cams["createdDate"] = pd.to_datetime(cams["createdDate"], utc=True)
     cams["newestImageDT"] = pd.to_datetime(cams["newestImageDT"], utc=True, errors="coerce")
     visits = bv.build_visits(raw)
@@ -108,7 +120,7 @@ def afdd(q):
     """compute_fdd.main's rules (nearest valid station per gage-winter; day before, local date)."""
     w = pd.read_csv(INTERIM / "weather_daily.csv")
     cand = pd.read_csv(INTERIM / "gage_stations.csv")
-    tz = pd.read_csv(INTERIM / "cameras_cold.csv").set_index("camId")["tz"].to_dict()
+    tz = pd.read_csv(CAMS).set_index("camId")["tz"].to_dict()
     series, _ = cf.build_station_afdd(w)
     chosen = {}
     for site in q.site.unique():
@@ -148,7 +160,7 @@ def data():
     # slices: dev gages vs new rivers (> 10 km from every dev gage, the locked-test rule)
     s = pd.read_csv(RES / "splits.csv")
     dev_sites = set(s[s.split == "dev"].site)
-    cams = pd.read_csv(INTERIM / "cameras_cold.csv").rename(columns={"monitoring_location_id": "site"})
+    cams = pd.read_csv(CAMS).rename(columns={"monitoring_location_id": "site"})
     xy = cams.drop_duplicates("site").set_index("site")[["lat", "lng"]]
     dlat, dlng = xy.loc[sorted(dev_sites), "lat"].to_numpy(), xy.loc[sorted(dev_sites), "lng"].to_numpy()
     near = {g: float(ms.haversine_km(xy.loc[g, "lat"], xy.loc[g, "lng"], dlat, dlng).min()) for g in d.site.unique()}
@@ -198,7 +210,7 @@ def score():
     torch.set_num_threads(4)
     from baselines import month_onehot
     d = pd.read_csv(EXT / "table.csv")
-    rev = pd.read_csv(RES / "external_2022_23_camera_review.csv")
+    rev = pd.read_csv(RES / f"{PREFIX}_camera_review.csv")
     drop = set(rev[rev.keep == 0].camera)
     d = d[~d.camera.isin(drop)].reset_index(drop=True)
     print(f"camera eye check: dropped {len(drop)} cameras -> {len(d)} images ({int(d.y.sum())} ice)")
@@ -246,11 +258,11 @@ def score():
     prim = pd.DataFrame([{"comparison": "DINOv2 probe - month only", "slice": "B new rivers", "n": len(b),
                           "n_ice": int(b.y.sum()), "diff_bal_acc": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
                           "holds": bool(lo > 0), "too_small": bool(b.y.sum() < 20)}])
-    res.to_csv(RES / "external_2022_23_results.csv", index=False)
-    prim.to_csv(RES / "external_2022_23_primary.csv", index=False)
-    pd.concat(pm_rows).to_csv(RES / "external_2022_23_per_month.csv", index=False)
+    res.to_csv(RES / f"{PREFIX}_results.csv", index=False)
+    prim.to_csv(RES / f"{PREFIX}_primary.csv", index=False)
+    pd.concat(pm_rows).to_csv(RES / f"{PREFIX}_per_month.csv", index=False)
     d[["image_key", "site", "group", "camera", "month", "slice", "in_project", "mm_eval", "y"]
-      + [f"p_{k}" for k in p]].to_csv(RES / "external_2022_23_predictions.csv", index=False)
+      + [f"p_{k}" for k in p]].to_csv(RES / f"{PREFIX}_predictions.csv", index=False)
     SENTINEL.write_text(f"scored {dt.datetime.now().isoformat(timespec='seconds')}\n", encoding="utf-8")
     pd.set_option("display.width", 220)
     print(res.round(3).to_string(index=False))
