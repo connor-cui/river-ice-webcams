@@ -46,3 +46,14 @@ Code fixes found in review; the primary analysis and the decision rules above ar
   every dev gage), and rivers near a dev gage (< 10 km) that are not dev gages. Descriptive only.
 - Per-month results go to `results/external_2026_27_per_month.csv`. Descriptive only.
 - Freezing degree days (AFDD) are not part of this analysis; the table may leave them blank.
+
+## Amendment 2 (2026-11-18, before any 2026-27 data was collected; by Claude)
+An exploratory look at other metrics on the already-scored sets (`src/all_metrics.py`,
+`results/v1_v2_all_metrics.csv`) suggested v2's gain is mainly **fewer false "ice" calls on open water** (pooled
+held-out open-water recall +0.022 [+0.007, +0.043]) with no clear change in ice recall. That idea came from data
+already looked at, so it is tested here, on data nobody has seen:
+- **Key secondary:** v2 − v1 open-water recall on all 2026-27 photos (USGS label), same paired gage-group bootstrap
+  (B = 2,000, seed 1). Supported only if the CI is above 0; too small if fewer than 30 open photos.
+- Shown beside it (descriptive): v2 − v1 ice recall, so any trade-off is visible.
+- The primary (balanced accuracy) and the decision rules are unchanged. If the primary is not met, a supported key
+  secondary is reported as "v2 makes fewer false ice calls", not as "v2 is better".

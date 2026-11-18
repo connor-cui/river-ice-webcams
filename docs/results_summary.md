@@ -45,6 +45,10 @@ both p < 0.001. Source: `results/phase3_test_results.csv`, `phase3_test_paired.c
 | Held-out clear photos, photo truth (third look) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
 | Fresh photos, photo truth (first look; 9 clear ice → too small) | 0.938 | 0.963 | +0.025 [+0.000, +0.058] |
 
+Other metrics (exploratory, chosen after scoring; all 573 held-out photos pooled, USGS label, v2 − v1): accuracy
++0.016 [+0.002, +0.033], ROC AUC +0.005 [+0.001, +0.011], open-water recall +0.022 [+0.007, +0.043], ice recall
+−0.008 [−0.045, +0.027], ice precision +0.058 [+0.016, +0.116], errors 39 → 30. Source: `results/v1_v2_all_metrics.csv`.
+
 Sources: `results/improve_*`, `v3_*`, `fresh_*`; plans `docs/improvement_protocol.md`, `docs/fresh_visits_protocol.md`.
 v3 = v2's recipe trained on all 1,815 labelled photos (no fair test left; used by the try-it tool).
 

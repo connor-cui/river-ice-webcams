@@ -522,3 +522,16 @@ The label-noise rate was understated as "about 5–8%"; per set it is 4.8% / 13.
 fresh photos were not committed on their own before scoring: they were written at 10:09 and the scores at 10:22 the
 same morning, and both went into one commit (8af766e). The verdicts were made blind to labels and predictions, but
 the record cannot prove the order beyond file times.
+
+## 2026-11-18 — Other metrics, v1 vs v2 (EXPLORATORY; recorded by Claude)
+
+Connor asked whether accuracy improved and about other metrics. `src/all_metrics.py` computes 11 metrics on every set
+(`results/v1_v2_all_metrics.csv`). v2's held-out probabilities were recomputed from the saved model and reproduce the
+stored scores exactly. These metrics were picked after scoring and the sets had been looked at before, so this is
+description, not a test. All 573 held-out photos pooled (locked test + 2022-23 + fresh), USGS label, v2 − v1:
+accuracy +0.016 [+0.002, +0.033]; balanced accuracy +0.007 [−0.012, +0.026]; ROC AUC +0.005 [+0.001, +0.011];
+open-water recall +0.022 [+0.007, +0.043]; ice recall −0.008 [−0.045, +0.027]; ice precision +0.058 [+0.016, +0.116];
+errors 39 → 30. Against the photo (clear photos, 476): errors 22 → 13, balanced accuracy +0.017 [+0.005, +0.037].
+Pattern: v2 mostly makes **fewer false "ice" calls** on open water (the snowy-bank weakness), with ice recall about the
+same. Plain accuracy moves more than balanced accuracy because ~79% of photos are open water. The pattern is turned into
+a pre-stated key secondary for winter 2026-27 (protocol Amendment 2), the only clean test left.

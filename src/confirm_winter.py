@@ -163,6 +163,13 @@ def score(winter):
         prim.append({"comparison": "v2 - v1", "photos": name, "kind": "PRIMARY" if name.startswith("all") else "secondary",
                      "n": len(g), "n_ice": int(gg.y.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
                      "v2_better": bool(lo > 0), "too_small": bool(gg.y.sum() < 30)})
+        # Amendment 2: fewer false "ice" calls (open-water recall) is a key secondary; ice recall shown beside it
+        for metric, kind in (("recall_open", "key secondary (Amendment 2)"), ("recall_ice", "descriptive")):
+            obs, lo, hi = ev.paired_site_bootstrap_diff(gg, "A", "B", metric=metric, n_boot=2000, seed=1)
+            prim.append({"comparison": f"v2 - v1 {metric}", "photos": name, "kind": kind, "n": len(g),
+                         "n_ice": int(gg.y.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
+                         "v2_better": bool(lo > 0), "too_small": bool((gg.y == 0).sum() < 30) if metric == "recall_open"
+                         else bool(gg.y.sum() < 30)})
     prim = pd.DataFrame(prim)
     res.to_csv(RES / f"{ew.PREFIX}_results.csv", index=False)
     prim.to_csv(RES / f"{ew.PREFIX}_primary.csv", index=False)
