@@ -3,6 +3,8 @@
 Connor's ISEF 2027 project (Earth & Environmental Sciences). AI-assisted code is marked in each file and
 logged in `ai_log.md`; the lab notebook is `notebook.md`; the plan is `docs/plan.md`.
 
+**Read first: `docs/isef_compliance_check.md`** (2026-11-18). The forms are missing and an AI ran the experimentation; see that file before using any result for ISEF.
+
 ## Setup (Windows, PowerShell)
 ```
 py install 3.12-64
