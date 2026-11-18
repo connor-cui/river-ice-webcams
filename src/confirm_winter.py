@@ -38,22 +38,31 @@ def setup(winter):
     return end
 
 
+def too_early(end):
+    return pd.Timestamp.now(tz="UTC") < end + pd.Timedelta(days=31)
+
+
 def cameras(winter):
     import fetch_cameras as fc
     import http_cache as h
     end = setup(winter)
+    if too_early(end):   # a list fetched mid-winter would carry stale newest-photo dates and drop later visits
+        sys.exit(f"Too early: fetch the camera list after {end + pd.Timedelta(days=31):%Y-%m-%d}.")
     raw = json.loads(h.get(fc.URL, use_cache=False))         # current newest-photo dates, not the cached ones
     keep = fc.select(pd.json_normalize(raw), last_winter_end=end + pd.Timedelta(hours=23, minutes=59))
     ew.EXT.mkdir(parents=True, exist_ok=True)
+    keep["list_fetched_utc"] = pd.Timestamp.now(tz="UTC").isoformat()
     keep.to_csv(ew.CAMS, index=False)
     print(f"{len(keep)} cameras -> {ew.CAMS}")
 
 
 def data(winter):
     end = setup(winter)
-    if pd.Timestamp.now(tz="UTC") < end + pd.Timedelta(days=31):
+    if too_early(end):
         sys.exit(f"Too early: {winter} field records are not complete until about {end + pd.Timedelta(days=31):%Y-%m-%d}.")
     assert ew.CAMS.exists(), "run the 'cameras' step first"
+    fetched = pd.to_datetime(pd.read_csv(ew.CAMS).list_fetched_utc.iloc[0], utc=True)
+    assert fetched > end, f"camera list fetched {fetched:%Y-%m-%d}, before the winter ended: rerun the 'cameras' step"
     ew.data()
 
 
@@ -117,13 +126,16 @@ def score(winter):
         v = pd.read_csv(ew.EXT / "check" / "key.csv").merge(pd.read_csv(vfile), on="tile")
         d = d.merge(v[["image_key", "verdict"]], on="image_key", how="left")
     s = pd.read_csv(RES / "splits.csv")
+    # river type: the table's own slice (dev / >10 km from every dev gage / near a dev gage), with locked-test
+    # gages (also >10 km from dev) reported on their own
     d["river"] = np.where(d.site.isin(set(s[s.split == "test"].site)), "locked-test river",
-                          np.where(d.site.isin(set(s[s.split == "dev"].site)), "dev river", "river new to the project"))
+                          d.slice.map({"C_seen_river": "dev river", "B_new_river": "river new to the project",
+                                       "near_dev_not_dev": "near a dev river (< 10 km)"}))
     sets = {"all photos, USGS label": (d, "y")}
     if "verdict" in d:
         c = d[d.verdict.isin(["I", "O"])].assign(y_photo=lambda x: (x.verdict == "I").astype(int))
         sets["clear photos, photo truth"] = (c, "y_photo")
-    for r in ("dev river", "locked-test river", "river new to the project"):
+    for r in ("dev river", "locked-test river", "river new to the project", "near a dev river (< 10 km)"):
         sets[f"{r}, USGS label"] = (d[d.river == r], "y")
     rows = []
     for name, (g, truth) in sets.items():
@@ -137,6 +149,12 @@ def score(winter):
             rows.append({"photos": name, "model": k, "n": len(g), "n_ice": int(gg.y.sum()), "bal_acc": r["bal_acc"],
                          "ci": f"[{lo:.3f}, {hi:.3f}]", "roc_auc": r["roc_auc"]})
     res = pd.DataFrame(rows)
+    pm_rows = []                                              # per month (descriptive, as the plan says)
+    for k in MODELS:
+        t = ev.per_month(d.assign(pred=d[f"pred_{k}"], p_ice=d[f"p_{k}"])).reset_index()
+        t.insert(0, "model", k)
+        pm_rows.append(t)
+    pd.concat(pm_rows).to_csv(RES / f"{ew.PREFIX}_per_month.csv", index=False)
     prim = []
     for name in [n for n in ("all photos, USGS label", "clear photos, photo truth") if n in sets]:
         g, truth = sets[name]

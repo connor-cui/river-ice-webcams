@@ -1,9 +1,9 @@
 # AI-assisted (Claude), 2026-11-17, see ai_log.md
-"""Try the final model yourself: ice or open water?
+"""Try the model yourself: ice or open water?
 
-The model is the project's primary model, frozen DINOv2-small features + logistic regression, trained on the
-1,350 dev images exactly as for the locked test (C chosen by grouped CV, class-balanced, threshold 0.5).
-It is saved once to models/dinov2_probe.joblib (small) and reused.
+Default model v3: frozen DINOv2-base [CLS + mean patch] + logistic regression trained on all 1,815 labelled photos
+(models/v3_dinov2b_clsmean_all.joblib). --model v1 is the frozen DINOv2-small model scored in the results
+(models/dinov2_probe.joblib, trained on the 1,350 dev images); --model v2 is v3's recipe trained on dev only.
 
 Examples (run from the project folder; the first run downloads DINOv2 if it is not cached yet):
   .venv\\Scripts\\python.exe src\\try_model.py --list-cameras WI
@@ -85,7 +85,7 @@ def load_model(version="v1"):
     if version == "v3":
         if not MODEL_V3.exists():
             import build_v3
-            build_v3.main()
+            build_v3.save_model_only()          # fits and saves the model; does not rewrite results/
         return joblib.load(MODEL_V3)
     path, build = (MODEL, build_model) if version == "v1" else (MODEL_V2, build_model_v2)
     if not path.exists():
@@ -123,15 +123,13 @@ def crop_usgs(im, key):
 def camera_frames(cam, date, days, per_day, latest):
     import http_cache as h
     import pair_images as pi
-    if latest:
-        cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
-        row = cams[cams.camId == cam]
-        newest = pd.to_datetime(row.newestImageDT.iloc[0], utc=True) if len(row) else pd.Timestamp.now(tz="UTC")
-        start, end = newest - pd.Timedelta(days=1), newest + pd.Timedelta(days=1)
+    now = pd.Timestamp.now(tz="UTC")
+    if latest:                                   # the last 2 days, listed fresh (not from the download cache)
+        start, end = now - pd.Timedelta(days=2), now
     else:
         start = pd.Timestamp(date, tz="UTC")
         end = start + pd.Timedelta(days=days)
-    keys = pi.list_window(cam, start, end, 60)
+    keys = pi.list_window(cam, start, end, 60, use_cache=end < now - pd.Timedelta(days=1))
     if not keys:
         sys.exit(f"No photos found for {cam} between {start:%Y-%m-%d} and {end:%Y-%m-%d}. "
                  "Check the name with --list-cameras.")
@@ -168,10 +166,13 @@ def local_frames(paths, crop_top):
 
 
 def seen_status(cam, version="v3"):
+    """Judged per GAGE (a new camera at a gage the model trained on is not a new river)."""
     s = pd.read_csv(ROOT / "results" / "splits.csv")
-    hit = s[s.camera == cam]
+    cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
+    site = cams.set_index("camId").monitoring_location_id.get(cam)
+    hit = s[(s.camera == cam) | (s.site == site)]
     ext = ROOT / "data" / "external_2022_23" / "table.csv"
-    in_2223 = ext.exists() and cam in set(pd.read_csv(ext).camera)
+    in_2223 = ext.exists() and (cam in set(pd.read_csv(ext).camera) or site in set(pd.read_csv(ext).site))
     if version == "v3":
         return ("a river the model trained on (v3 uses every labelled photo)" if (not hit.empty or in_2223)
                 else "never used in the project (new camera: a real test of the model)")
@@ -205,8 +206,7 @@ figure{{margin:0;background:#fff;border:1px solid #e4e3df;border-radius:8px;over
 img{{width:100%;display:block}} figcaption{{padding:8px 10px}} small{{color:#52514e}}
 .bar{{height:6px;background:#eee;border-radius:3px;margin:6px 0}} .bar span{{display:block;height:6px;border-radius:3px}}
 p{{color:#52514e;max-width:70ch}}</style></head><body><h2>{html.escape(title)}</h2><p>{html.escape(note)}</p>
-<div class="grid">{''.join(cards)}</div><p>Model: frozen DINOv2-small + logistic regression trained on 1,350 dev images
-(USGS NIMS webcams, Nov-Apr, 2023-26). Threshold 0.5. Images: USGS NIMS webcams, public domain.</p></body></html>"""
+<div class="grid">{''.join(cards)}</div><p>Threshold 0.5. Images: USGS NIMS webcams, public domain.</p></body></html>"""
     (TRY / "index.html").write_text(page, encoding="utf-8")
     return TRY / "index.html"
 
@@ -236,7 +236,7 @@ def main():
         print(c[["camId", "stateAbrv", "newestImageDT", "in_project"]].sort_values("camId").to_string(index=False))
         return 0
     if a.rebuild_model:
-        build_model()
+        {"v1": build_model, "v2": build_model_v2, "v3": lambda: __import__("build_v3").save_model_only()}[a.model]()
     if a.camera:
         if not (a.date or a.latest):
             sys.exit("Give --date YYYY-MM-DD or --latest with --camera.")

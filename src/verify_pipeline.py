@@ -166,12 +166,12 @@ def phase3():
                              capture_output=True, text=True).stdout.split()
         return int(out[-1]) if out else None
     tp, tq = first_commit("docs/phase3_protocol.md"), first_commit("results/phase3_test_predictions_lr.csv")
-    check("phase3: protocol committed before any test prediction", tp is not None and (tq is None or tp <= tq))
+    check("phase3: protocol committed before any test prediction", tp is not None and (tq is None or tp < tq))
     if (R / "phase3_test_SCORED.txt").exists():
         tr = pd.read_csv(R / "phase3_test_predictions_all.csv")
         check("phase3: scored predictions cover the 209 test images", set(tr.image_key) == set(test.image_key))
         ts = first_commit("results/phase3_test_results.csv")
-        check("phase3: protocol committed before scoring", ts is None or tp <= ts)
+        check("phase3: protocol committed before scoring", ts is None or tp < ts)
         stamp = (R / "phase3_test_SCORED.txt").read_text(encoding="utf-8")
         def any_eol_md5(p):
             """The stamp holds raw-byte MD5s (some files came from Colab with LF, others were written with
@@ -197,7 +197,7 @@ def external():
         return int(out[-1]) if out else None
     tp = first_commit("docs/external_winter_protocol.md")
     tr = first_commit("results/external_2022_23_results.csv")
-    check("external: plan committed before any external result", tp is not None and (tr is None or tp <= tr))
+    check("external: plan committed before any external result", tp is not None and (tr is None or tp < tr))
     pr = R / "external_2022_23_predictions.csv"
     if not pr.exists():
         return
@@ -220,8 +220,8 @@ def improve():
     tp = first_commit("docs/improvement_protocol.md")
     ts = first_commit("results/improve_dev_stage1.csv")
     tc = first_commit("results/improve_confirm_results.csv")
-    check("improve: plan committed before any candidate result", tp is not None and (ts is None or tp <= ts))
-    check("improve: dev selection committed before the second look", ts is None or tc is None or ts <= tc)
+    check("improve: plan committed before any candidate result", tp is not None and (ts is None or tp < ts))
+    check("improve: dev selection committed before the second look", ts is None or tc is None or ts < tc)
     if (R / "improve_dev_stage1.csv").exists():
         s1 = pd.read_csv(R / "improve_dev_stage1.csv")
         check("improve: every candidate scored on all 1,350 dev images", bool((s1.n == 1350).all()))
@@ -235,7 +235,7 @@ def improve():
     # fresh validation set (added 2026-11-18)
     tf = first_commit("docs/fresh_visits_protocol.md")
     tr = first_commit("results/fresh_results.csv")
-    check("fresh: plan committed before the fresh results", tf is not None and (tr is None or tf <= tr))
+    check("fresh: plan committed before the fresh results", tf is not None and (tr is None or tf < tr))
     fp = R / "fresh_predictions.csv"
     if fp.exists():
         f = pd.read_csv(fp)

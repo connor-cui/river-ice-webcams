@@ -160,7 +160,9 @@ def data():
     # slices: dev gages vs new rivers (> 10 km from every dev gage, the locked-test rule)
     s = pd.read_csv(RES / "splits.csv")
     dev_sites = set(s[s.split == "dev"].site)
-    cams = pd.read_csv(CAMS).rename(columns={"monitoring_location_id": "site"})
+    # coordinates: the project's camera list (has every dev gage) plus this run's list (may add new gages)
+    cams = pd.concat([pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv"), pd.read_csv(CAMS)])
+    cams = cams.rename(columns={"monitoring_location_id": "site"})
     xy = cams.drop_duplicates("site").set_index("site")[["lat", "lng"]]
     dlat, dlng = xy.loc[sorted(dev_sites), "lat"].to_numpy(), xy.loc[sorted(dev_sites), "lng"].to_numpy()
     near = {g: float(ms.haversine_km(xy.loc[g, "lat"], xy.loc[g, "lng"], dlat, dlng).min()) for g in d.site.unique()}

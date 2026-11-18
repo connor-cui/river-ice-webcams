@@ -33,6 +33,9 @@ def labels():
 
 
 def main():
+    if (OUT / "label_check_key.csv").exists() and "--force" not in sys.argv:
+        sys.exit("checks/label_check_key.csv exists: rebuilding could re-number the photos and mismatch answers "
+                 "already given. Use --force only if no answers were collected yet.")
     v = pd.read_csv(ROOT / "results" / "photo_verdicts.csv").drop_duplicates("image_key")
     d = v.merge(labels(), on="image_key")
     dis = d[((d.label == "ice") & (d.verdict == "O")) | ((d.label == "open") & (d.verdict == "I"))]

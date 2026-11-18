@@ -47,6 +47,24 @@ def all_labelled():
     return d
 
 
+def save_model_only():
+    d = all_labelled()
+    X = il.load_emb(EMB, d.image_key).astype(np.float32)
+    _fit_save(d, X)
+
+
+def _fit_save(d, X):
+    y, g = d.y.to_numpy(), d.group.to_numpy()
+    C = lr_cv.choose_C(X, y, g)
+    f = lr_cv.Features().fit(X)
+    clf = lr_cv._fit(f.transform(X), y, C)
+    MODEL.parent.mkdir(exist_ok=True)
+    joblib.dump({"features": f, "clf": clf, "C": C, "n_train": len(d), "n_ice": int(y.sum()),
+                 "backbone": "facebookresearch/dinov2 dinov2_vitb14 ([CLS, mean patch])", "input": "224x448",
+                 "trained_on": "dev + locked test + winter 2022-23 (all labelled photos)"}, MODEL)
+    print(f"saved {MODEL} (C={C}, {len(d)} photos)")
+
+
 def main():
     d = all_labelled()
     X = il.load_emb(EMB, d.image_key).astype(np.float32)

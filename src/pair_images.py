@@ -43,7 +43,7 @@ def key_time(key):
     return pd.to_datetime(stamp, format="%Y-%m-%dT%H-%M-%SZ", utc=True, errors="coerce")
 
 
-def list_window(cam, start, end, interval_min):
+def list_window(cam, start, end, interval_min, use_cache=True):
     """All (key, time, size) for this camera with start <= time <= end (follows truncation)."""
     start_after = f"720/{cam}/{cam}___{start:%Y-%m-%dT%H-%M-%S}Z.jpg"
     interval = interval_min if interval_min and interval_min > 0 else 5
@@ -51,7 +51,7 @@ def list_window(cam, start, end, interval_min):
     max_keys = min(1000, int(span / interval) + 10)
     out = []
     for _page in range(20):
-        xml = h.get(BUCKET, {"list-type": "2", "prefix": f"720/{cam}/", "start-after": start_after,
+        xml = h.get(BUCKET, use_cache=use_cache, params={"list-type": "2", "prefix": f"720/{cam}/", "start-after": start_after,
                              "max-keys": str(max_keys)}, pause=0.5)
         root = ET.fromstring(xml)
         contents = root.findall("s3:Contents", NS)

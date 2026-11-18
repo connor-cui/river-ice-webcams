@@ -399,7 +399,7 @@ SigLIP first failed from a bug in Claude's code (new `transformers` output objec
 | C7 ensemble C5 + C6 | 0.937 | +0.031 | +0.014 | yes |
 
 C3 on the month-matched dev subset: 0.910 (current 0.869). Stage 2 on C3: flip test-time augmentation −0.003,
-multi-frame median (original + up to 4 extra crew-free frames; 732 of 1,350 dev photos had extras) −0.000; neither
+multi-frame median (original + up to 4 extra crew-free frames; 719 of 1,350 dev photos had a QC-passing extra; 732 had any) −0.000; neither
 passes. **Adopted: C3.**
 
 **One second look (`results/improve_confirm_results.csv`; both sets already scored once by the frozen model):**
@@ -472,7 +472,7 @@ Primary v2 − v1 (photo truth): +0.025 [+0.000, +0.058], 9 clear ice photos (< 
 plan. All three models rank the clear fresh photos perfectly (ROC-AUC 1.00); their mistakes are open water called ice.
 
 **Flaws found** (none changes a reported number; all now documented):
-1. **Label noise**: about 5–8% of "Ice - Cover" labels show open water in the photo; open labels are ~99% right.
+1. **Label noise**: of all "Ice - Cover" labels, the photo shows open water in 3 of 62 (4.8%) on the locked test, 5 of 37 (13.5%) in winter 2022-23 and 2 of 21 (9.5%) in the fresh set (pooled 10 of 120, 8.3%) (corrected 2026-11-18; first written as "about 5–8%"); open labels are ~99% right.
 2. **Unusable photos pass QC** (~11% of held-out photos): fog, river hidden, night infrared, lens covered; the QC
    thresholds (dark/blur/blank/small) do not catch them.
 3. **Crew in "crew-free" frames**: 5 of 465 held-out photos, 6 of 108 fresh photos show people or a crew vehicle.
@@ -502,3 +502,23 @@ small. A dry run of the scorer on the 2022-23 data (temporary folder) reproduced
 (0.916 / 0.914) and caught one bug (mislabelled secondary row), fixed. `external_winter.py` and `fetch_cameras.py` were
 generalised for this; the 2022-23 run and the project's camera list are unchanged (checked: the camera filter
 reproduces all 481 cameras).
+
+## 2026-11-18 — Review round 4: fixes before the 2026-27 run (recorded by Claude)
+
+An independent read-only review of the newest code found no error in any reported number. Fixed:
+- `external_winter.py`: dev-gage coordinates now come from the project's camera list as well as the run's list, so a
+  2027 list missing a dev camera can't crash the 10 km slicing.
+- `confirm_winter.py`: the `cameras` step also refuses before 2027-05-31 and stamps when the list was fetched; `data`
+  refuses a list fetched before the winter ended; river type now uses the table's own slice (adds "near a dev river,
+  < 10 km", which was lumped in with new rivers); per-month results are written as the plan says.
+- `try_model.py`: `--latest` lists the last 2 days fresh instead of from the cache; the page footer and docstring no
+  longer describe only v1; `--rebuild-model` rebuilds the chosen model; a missing v3 is rebuilt without rewriting
+  `results/v3_cv.csv`; "seen this river?" is judged per gage, not per camera.
+- `make_label_check.py` refuses to overwrite the answer key; `verify_pipeline.py` now requires each plan to be
+  committed strictly before its results (all 62 checks still pass).
+Record corrections: the multi-frame note said 732 dev photos had extras; 719 had a QC-passing extra (the ones used).
+The label-noise rate was understated as "about 5–8%"; per set it is 4.8% / 13.5% / 9.5% (pooled 8.3%, see flaw 1).
+**Timing caveat (fresh set):** the plan was committed before the fresh results, but the blind photo verdicts for the
+fresh photos were not committed on their own before scoring: they were written at 10:09 and the scores at 10:22 the
+same morning, and both went into one commit (8af766e). The verdicts were made blind to labels and predictions, but
+the record cannot prove the order beyond file times.

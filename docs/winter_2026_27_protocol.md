@@ -37,3 +37,12 @@ data earlier.
 ## What happens with each outcome (fixed now)
 - v2 better (CI above 0): v2 becomes the recommended model; v1's locked-test score stays the reported Phase 3 result.
 - Not better: v1 stays; v2's earlier dev gain is reported as not confirmed.
+
+## Amendment 1 (2026-11-18, before any 2026-27 data was collected; by Claude)
+Code fixes found in review; the primary analysis and the decision rules above are unchanged.
+- The camera list (`cameras` step) is also refused before 2027-05-31 and records when it was fetched; `data` refuses a
+  list fetched before 2027-04-30.
+- River type uses four groups, not three: dev rivers, locked-test rivers, rivers new to the project (> 10 km from
+  every dev gage), and rivers near a dev gage (< 10 km) that are not dev gages. Descriptive only.
+- Per-month results go to `results/external_2026_27_per_month.csv`. Descriptive only.
+- Freezing degree days (AFDD) are not part of this analysis; the table may leave them blank.

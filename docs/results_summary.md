@@ -32,7 +32,7 @@ both p < 0.001. Source: `results/phase3_test_results.csv`, `phase3_test_paired.c
 | Does a random split inflate the score? | DINOv2 0.903 grouped vs 0.917 random (+0.014); a model that never looks at the photo scores 0.50 grouped vs 0.73 random | `results/phase3_leakage.csv` |
 | Does it hold in another year? | train 2023-25 → test 2025-26: 0.915; winter 2022-23 (never seen): 0.916 [0.834, 0.981] | `phase3_temporal.csv`, `external_2022_23_results.csv` |
 | Does it read the water or the banks? | water-only 0.87–0.90 vs background-only 0.73–0.79 (dev); in same-site swaps the prediction follows the water 69% of the time → "mainly the water" | `phase3_shortcut_summary.csv` |
-| How good are the labels? | in a blind visual check, about 5–8% of "Ice - Cover" labels show open water; open labels ~99% right; ~11% of photos are unusable | `photo_verdicts.csv`, notebook 2026-11-18 |
+| How good are the labels? | in a blind visual check, of all "Ice - Cover" labels, the photo shows open water in 3 of 62 (4.8%) on the locked test, 5 of 37 (13.5%) in winter 2022-23 and 2 of 21 (9.5%) in the fresh set (pooled 10 of 120, 8.3%); open labels ~99% right; ~11% of photos are unusable | `photo_verdicts.csv`, notebook 2026-11-18 |
 | Score against the photo instead of the label | clear held-out photos: v1 0.975 (vs 0.951 against the USGS label) | notebook 2026-11-18 |
 
 ## Improvement round (selected on development data only)
