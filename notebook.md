@@ -338,5 +338,8 @@ changed a label, split, FDD value or reported number. Fixed:
 - Records: gate table (G1 final counts 348 ice / 1,212 open; G1b 82% paired, 89% then 93%; G2 wording), limitations
   draft (shore ice 182; QC removes ice and open at the same rate on the final data, 4.4% vs 4.3%), README Phase 3
   steps (where the Colab zip's files go, the T4, flags, inputs), data/README, protocol section 8.
+- A second full rerun on the fixed code (fresh clone) again reproduced every tracked file byte for byte; it showed
+  that after scoring a fresh clone needs `score_test.py package` to rebuild the Colab package (added). All 50
+  pipeline checks pass in the fresh clone and in the project folder.
 - Noted, not changed: `high_conf` (|gap| ≤ 30 min) now only marks "after" frames, because the before-window starts at
   45 min; DINOv2 comes from the unpinned torch.hub repository; GPU training is repeatable but not bit-exact.

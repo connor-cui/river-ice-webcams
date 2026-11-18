@@ -51,7 +51,7 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 21 | `score_test.py score` | 17, 18 | **runs once** (writes `results/phase3_test_SCORED.txt`; afterwards both `score` and `predict` refuse; `score --deviation "<reason>"` writes to a separate dated folder with its own STAMP.txt) → `results/phase3_test_results.csv`, `_paired.csv`, `_lpft_seeds.csv`, `_per_month.csv`, `_per_site.csv`, `_predictions_all.csv` |
 | 22 | `make_figures.py` | 6, 15, 16, 20, 21 | `figures/fig_leakage.png`, `fig_dev_vs_test.png`, `fig_shortcut.png`, `fig_examples.png`, `fig_per_site.png`; `results/phase3_test_confusion.csv` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (49 checks: 35 for Phases 1–2, 14 for Phase 3) and should be run after any change.
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (50 checks: 35 for Phases 1–2, 15 for Phase 3) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it
