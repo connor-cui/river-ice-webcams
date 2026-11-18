@@ -27,7 +27,7 @@ reflects what USGS serves today.
 ## Choices built into the code
 | Choice | AI-run study used | Where it is set |
 |---|---|---|
-| Which cameras | linked to a real gage, not hidden, latitude ≥ 42° or Alaska, created by 2026-04-30, photo since 2023-11-01 | `src/fetch_cameras.py`, `select()` |
+| Which cameras | linked to a real gage, not hidden, latitude ≥ 42° or Alaska, created by 2026-04-30, photo since 2023-11-01, view shows the river (`NOT_RIVER` list) | `src/fetch_cameras.py`, `select()` |
 | Which winters and regions | Nov-Apr, 2023-24 to 2025-26 | `src/fetch_field_measurements.py`, `WINTERS`, `REGIONS` |
 | Label mapping | "Ice - Cover" = ice, "Clear" = open; shore and anchor ice kept separately, not used in the binary task | `src/build_visits.py`, `LABELS` |
 | Longest visit kept | 120 min from first to last reading | `src/build_visits.py`, `MAX_SPAN_MIN` |
