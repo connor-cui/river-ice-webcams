@@ -253,10 +253,16 @@ def score(deviation=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["predict", "score"])
+    ap.add_argument("step", choices=["predict", "package", "score"])
     ap.add_argument("--deviation", default=None)
     a = ap.parse_args()
-    predict() if a.step == "predict" else score(a.deviation)
+    if a.step == "package":                # rebuild only the label-free Colab package (allowed after scoring)
+        check_frozen()
+        build_colab_package(*tables(with_test_labels=False))
+    elif a.step == "predict":
+        predict()
+    else:
+        score(a.deviation)
     return 0
 
 

@@ -129,7 +129,8 @@ def package():
     check("package: crop config matches rules", cfg["default"] == CROP_PX and cfg["overrides"] == CROP_OVERRIDES
           and cfg["bottom"] == BOTTOM_OVERRIDES)
     for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
-        check(f"package: {f} identical to src", z.read(f) == (ROOT / "src" / f).read_bytes())
+        check(f"package: {f} identical to src",
+              z.read(f).replace(b"\r\n", b"\n") == (ROOT / "src" / f).read_bytes().replace(b"\r\n", b"\n"))
     ob = pd.read_csv(z.open("oof_baselines.csv"))
     check("package: baselines match dev images", set(ob.image_key) == set(sd.image_key))
 
@@ -147,14 +148,18 @@ def phase3():
     check("phase3: LR test predictions = the 209 locked test images", set(pr.image_key) == set(test.image_key)
           and len(pr) == 209 and pr.image_key.is_unique)
     check("phase3: LR prediction file holds no labels", not ({"label", "y"} & set(pr.columns)))
-    with zipfile.ZipFile(P / "colab_phase3_small.zip") as z:
-        tk = pd.read_csv(z.open("test_keys_nolabels.csv"))
-        sd = pd.read_csv(z.open("splits_dev.csv"))
-        check("phase3: Colab package test rows carry no labels", not ({"label", "y"} & set(tk.columns)))
-        check("phase3: Colab package dev rows are exactly dev", set(sd.split) == {"dev"}
-              and set(sd.image_key) == set(s[s.split == "dev"].image_key))
-        for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
-            check(f"phase3: {f} in Colab package identical to src", z.read(f) == (ROOT / "src" / f).read_bytes())
+    pkg = P / "colab_phase3_small.zip"
+    check("phase3: Colab package exists", pkg.exists(), "missing: run `score_test.py package` (data/ is not in git)")
+    if pkg.exists():
+        with zipfile.ZipFile(pkg) as z:
+            tk = pd.read_csv(z.open("test_keys_nolabels.csv"))
+            sd = pd.read_csv(z.open("splits_dev.csv"))
+            check("phase3: Colab package test rows carry no labels", not ({"label", "y"} & set(tk.columns)))
+            check("phase3: Colab package dev rows are exactly dev", set(sd.split) == {"dev"}
+                  and set(sd.image_key) == set(s[s.split == "dev"].image_key))
+            for f in ("eval_utils.py", "lr_cv.py", "phase2_models.py"):
+                check(f"phase3: {f} in Colab package identical to src",
+                      z.read(f).replace(b"\r\n", b"\n") == (ROOT / "src" / f).read_bytes().replace(b"\r\n", b"\n"))
 
     def first_commit(path):
         out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%ct", "--", path], cwd=ROOT,
