@@ -74,7 +74,7 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 24 | `external_winter.py cameras` + eye check | one photo per camera new to the project, no labels → write `results/external_2022_23_camera_review.csv` (`camera, keep`) |
 | 25 | `external_winter.py score` | **once**: `results/external_2022_23_results.csv`, `_primary.csv`, `_per_month.csv`, `_predictions.csv` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (50 checks: 35 for Phases 1–2, 15 for Phase 3) and should be run after any change.
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (54 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it
