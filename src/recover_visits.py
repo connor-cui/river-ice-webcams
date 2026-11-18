@@ -6,7 +6,7 @@ turned out to be a poor proxy for "the camera was taking photos": 459 ice/clear 
 fell before it. Here the photo bucket itself decides: a recovered visit is kept only if pair_images finds crew-free
 frames for it, with every other project rule unchanged (conflicts, spans > 120 min, midnight placeholders, image
 period end, crew windows of ALL visits at the gage, QC, crops, one frame per gage per day). Days already used in the
-project (same gage, same local... UTC day as an existing labelled photo) are excluded, so every recovered photo is new.
+project (same gage and same UTC day as an existing labelled photo) are excluded, so every recovered photo is new.
 
 Writes data/recovered/table.csv (+ crops); nothing in the existing data or results is changed. No model is run here.
 """
