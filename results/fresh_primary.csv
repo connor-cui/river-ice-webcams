@@ -1,0 +1,2 @@
+comparison,n,n_ice,diff,ci,holds,too_small
+"v2 - v1, clear recovered photos, photo verdict as truth",90,9,0.024691358024691468,"[+0.000, +0.058]",False,True

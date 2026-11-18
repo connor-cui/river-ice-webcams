@@ -89,7 +89,16 @@ If step 8 would then change `results/splits.csv`, it stops and writes `results/s
 | 29 | `improve_confirm.py` | **once**: second look on the reused held-out sets → `results/improve_confirm_results.csv` |
 | 30 | `build_v3.py` | v3 on all 1,815 labelled photos → `models/v3_dinov2b_clsmean_all.joblib`, `results/v3_cv.csv` |
 
-Checks: `verify_pipeline.py --stage all` tests every stage's outputs (59 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test, 5 for the improvement round) and should be run after any change.
+**Error review and fresh validation** (plan frozen first: `docs/fresh_visits_protocol.md`)
+
+| Step | Script | Makes |
+|---|---|---|
+| 31 | `error_analysis.py tables`, then `sheets` | error rates by factor; blind sheets of errors + random correct photos |
+| 32 | (eye check) | photo verdicts I/O/P/U + crew flag → `results/photo_verdicts.csv` |
+| 33 | `recover_visits.py` | visits the camera-date rule dropped, re-paired from the photo bucket → `data/recovered/table.csv` |
+| 34 | `score_fresh.py sheets`, eye check, then `score_fresh.py score` (**once**) | `results/fresh_results.csv`, `_primary.csv`, `_label_vs_photo.csv`, `_predictions.csv` |
+
+Checks: `verify_pipeline.py --stage all` tests every stage's outputs (62 checks: 35 for Phases 1–2, 15 for Phase 3, 4 for the 2022-23 test, 5 for the improvement round, 3 for the fresh set) and should be run after any change.
 `camera_overview.py` makes one-photo-per-camera sheets to confirm by eye that every camera shows the river.
 Superseded first-round files kept for the record: `results/colab_phase2/`, `results/oof_fdd.csv`,
 `results/fdd_baseline_dev.csv` (from `fdd_baseline.py`, which now refuses to run without `--rerun` so it

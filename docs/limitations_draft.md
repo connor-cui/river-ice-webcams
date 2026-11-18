@@ -82,3 +82,10 @@ own words. Every number points to a file in `results/` or an entry in `notebook.
     winter can show whether it is really better.
 20. **v3 (all labelled photos) has no fair test.** Its 0.932 is a cross-validation estimate over photos that also
     guided the choice of recipe. Use it as the practical model, but report v1's locked-test score as the result.
+
+## Label and image quality (error review, 2026-11-18)
+21. **About 5–8% of "Ice - Cover" labels show open water in the photo** (AI visual check, blind). Measured accuracy
+    against USGS labels understates the model: on clear held-out photos it is 0.975 (v1) / 0.989 (v2) against the photo.
+22. **About 11% of photos are unusable** (fog, river hidden, night infrared, lens covered) yet pass the QC filter.
+23. **Some "crew-free" photos show a crew** (about 1% of held-out photos, 6% of the fresh recovered photos).
+24. **Older photos at a few cameras keep a bottom timestamp bar** (crop rules were set from recent photos).

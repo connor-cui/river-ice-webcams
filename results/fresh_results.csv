@@ -1,0 +1,17 @@
+photos,model,n,n_ice,bal_acc,ci,roc_auc,note
+"clear photos, photo truth",v1,90,9.0,0.9382716049382716,"[0.892, 0.973]",1.0,
+"clear photos, photo truth",v2,90,9.0,0.962962962962963,"[0.931, 0.988]",1.0,
+"clear photos, photo truth",v3,90,9.0,0.962962962962963,"[0.931, 0.988]",1.0,
+"clear photos, USGS label",v1,90,11.0,0.9493670886075949,"[0.907, 0.982]",0.9815880322209436,
+"clear photos, USGS label",v2,90,11.0,0.9746835443037974,"[0.947, 0.994]",0.9930955120828538,
+"clear photos, USGS label",v3,90,11.0,0.9746835443037974,"[0.947, 0.994]",0.9930955120828538,
+"all photos, USGS label",v1,108,21.0,0.9425287356321839,"[0.898, 0.978]",0.9824849480021894,
+"all photos, USGS label",v2,108,21.0,0.9532019704433496,"[0.912, 0.994]",0.9912424740010947,
+"all photos, USGS label",v3,108,21.0,0.9532019704433496,"[0.912, 0.994]",0.9906951286261632,
+"clear photos, photo truth, locked-test river",v1,14,1.0,0.9615384615384616,"[0.875, 1.000]",1.0,
+"clear photos, photo truth, locked-test river",v2,14,1.0,1.0,"[1.000, 1.000]",1.0,
+"clear photos, photo truth, locked-test river",v3,14,1.0,1.0,"[1.000, 1.000]",1.0,
+"clear photos, photo truth, dev river",v1,66,8.0,0.9396551724137931,"[0.889, 0.976]",1.0,
+"clear photos, photo truth, dev river",v2,66,8.0,0.9482758620689655,"[0.902, 0.983]",1.0,
+"clear photos, photo truth, dev river",v3,66,8.0,0.9482758620689655,"[0.902, 0.983]",1.0,
+"clear photos, photo truth, river new to the project",,10,,,,,one class only

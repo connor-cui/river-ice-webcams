@@ -433,3 +433,53 @@ C = 0.001. Saved as `models/v3_dinov2b_clsmean_all.joblib`; the try-it tool's de
 
 The recipe was chosen after the held-out sets had been seen, so this is optimistic; it is evidence for *using* v3, not
 a result to report in place of v1's locked-test score. Fit on its own training photos: 0.959 (mild overfit).
+
+## 2026-11-18 — Error review, photo-verified labels, and a fresh validation set (recorded by Claude; facts only)
+
+Asked by Connor: "look at errors first and identify any bugs or flaws in methodology; get validation data on the
+existing ones and find new ones with labels if possible."
+
+**1. Numbers check of all 131 v1 errors over 1,815 photos** (`src/error_analysis.py`, `results/error_analysis_*.csv`):
+no dependence on photo-to-reading gap (0–30 / 30–50 / 50–80 min) or before vs after the crew → no pairing bug; errors
+spread over 96 cameras (top 10 hold 21%) → no single broken camera. Missed ice peaks in Nov (23%) and Mar (21%); false
+ice peaks in Jan–Feb (14%); missed ice is commonest in the darkest images, false ice in the brightest.
+
+**2. Blind visual check** (Claude; no label or prediction shown; `results/photo_verdicts.csv`): all 131 errors + 131
+random correct photos, then every remaining locked-test and 2022-23 photo (465 held-out photos in all), then all 108
+fresh photos. Verdicts: I ice cover, O open, P partial/shore ice, U cannot tell.
+- Correct predictions: the label matches the photo for 99% of clear photos.
+- "Missed ice" errors: the photo clearly shows **open water** in 23 of 31 clear cases (74%) → mostly **label errors**.
+- "False ice" errors: the photo shows open water in 34 of 44 clear cases → mostly genuine model errors (open water
+  with snowy banks); 10 are label errors.
+- Held-out sets (465): U 11% (river not visible, fog, night infrared, lens), P 6%, crew visible in 5 photos.
+- Ice labels contradicted by a clear photo: locked test 3 of 62, 2022-23 5 of 37, fresh set 2 of 21.
+
+**3. Held-out sets scored against the photo** (clear photos only, 386, 60 ice; a third look at these photos):
+v1 0.975, v2 0.989 (USGS-label truth: 0.951 vs 0.946); v2 − v1 = +0.014 [+0.002, +0.036]; errors 12 vs 7.
+
+**4. New labelled data** (`src/recover_visits.py`): the "camera registered before the visit" rule had dropped 891
+ice/clear visits; only 112 of them had photos in the bucket (so the rule was mostly right but lost 12%). After QC and
+dropping gage-days already used: **108 fresh photos (21 ice)** that no model had seen. Plan
+`docs/fresh_visits_protocol.md` committed before they were labelled or scored; scored once (`results/fresh_*.csv`).
+
+| Fresh photos | v1 | v2 | v3 |
+|---|---|---|---|
+| 90 clear photos, photo truth (9 ice) | 0.938 | 0.963 | 0.963 |
+| 90 clear photos, USGS label (11 ice) | 0.949 | 0.975 | 0.975 |
+| all 108, USGS label (21 ice) | 0.943 | 0.953 | 0.953 |
+
+Primary v2 − v1 (photo truth): +0.025 [+0.000, +0.058], 9 clear ice photos (< 20) → **too small to conclude**, by the
+plan. All three models rank the clear fresh photos perfectly (ROC-AUC 1.00); their mistakes are open water called ice.
+
+**Flaws found** (none changes a reported number; all now documented):
+1. **Label noise**: about 5–8% of "Ice - Cover" labels show open water in the photo; open labels are ~99% right.
+2. **Unusable photos pass QC** (~11% of held-out photos): fog, river hidden, night infrared, lens covered; the QC
+   thresholds (dark/blur/blank/small) do not catch them.
+3. **Crew in "crew-free" frames**: 5 of 465 held-out photos, 6 of 108 fresh photos show people or a crew vehicle.
+4. **Camera-registration rule** dropped 112 visits that had photos (fixed for the fresh set).
+5. **Older photos (before ~2024) at ~8 cameras have a bottom timestamp bar** that the crop rules (set from recent
+   photos) do not remove; the 2024-26 project crops checked are clean; it mainly affects the fresh set.
+6. **Model weakness**: open water with snowy banks called ice (consistent with the shortcut tests).
+
+**Not done / for Connor**: the photo verdicts are the AI's; Connor should check a sample (e.g. the 34 label errors) by
+eye before using them as ground truth.

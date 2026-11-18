@@ -232,6 +232,18 @@ def improve():
         import joblib
         m = joblib.load(v3)
         check("improve: v3 trained on all 1,815 labelled photos", m.get("n_train") == 1815)
+    # fresh validation set (added 2026-11-18)
+    tf = first_commit("docs/fresh_visits_protocol.md")
+    tr = first_commit("results/fresh_results.csv")
+    check("fresh: plan committed before the fresh results", tf is not None and (tr is None or tf <= tr))
+    fp = R / "fresh_predictions.csv"
+    if fp.exists():
+        f = pd.read_csv(fp)
+        s = pd.read_csv(R / "splits.csv")
+        e = pd.read_csv(R / "external_2022_23_predictions.csv")
+        check("fresh: no fresh photo is used anywhere else in the project",
+              not (set(f.image_key) & (set(s.image_key) | set(e.image_key))))
+        check("fresh: scored once (stamp present)", (R / "fresh_SCORED.txt").exists())
 
 
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,
