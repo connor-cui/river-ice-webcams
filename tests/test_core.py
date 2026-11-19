@@ -315,5 +315,35 @@ class TestQCAndCache(unittest.TestCase):
         self.assertEqual(hc._retry_after_seconds("not a date"), 60)
 
 
+class TestReviewFlag(unittest.TestCase):
+    """src/review_flag.py (added 2026-11-19, AI-assisted (Claude), see ai_log.md)."""
+
+    def test_budget_and_order(self):
+        import review_flag as rf
+        p = np.array([0.5, 0.9, 0.45, 0.1, 0.6, 0.99, 0.02, 0.7, 0.3, 0.8])
+        f = rf.flag(rf.doubt(p), budget=0.2)              # ceil(2) photos: the two closest to 0.5
+        self.assertEqual(f.sum(), 2)
+        self.assertTrue(f[0] and f[2])
+
+    def test_neighbours_rank_first(self):
+        import review_flag as rf
+        p = np.array([0.5, 0.99, 0.45])
+        f = rf.flag(rf.doubt(p, [False, True, False]), budget=0.3)   # one photo: the disagreeing one
+        self.assertTrue(f[1] and f.sum() == 1)
+
+    def test_neighbour_disagree(self):
+        import review_flag as rf
+        fr = pd.DataFrame({"image_key": ["a", "a", "b", "c"], "day_offset": [-1, 1, -1, 7]})
+        out = rf.neighbour_disagree(["a", "b", "c"], [0.9, 0.2, 0.9], fr, [0.8, 0.3, 0.6, 0.1], (-1, 1))
+        self.assertEqual(list(out), [True, True, False])   # c's only frame is d+7, not counted
+
+    def test_augrc_perfect_vs_reversed(self):
+        import review_flag as rf
+        wrong = np.array([1, 0, 0, 0])
+        good = rf.augrc(np.array([0.0, 0.4, 0.4, 0.4]), wrong)   # the error is least confident
+        bad = rf.augrc(np.array([0.4, 0.0, 0.0, 0.0]), wrong)
+        self.assertLess(good, bad)
+
+
 if __name__ == "__main__":
     unittest.main()
