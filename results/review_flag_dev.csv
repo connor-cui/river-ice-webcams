@@ -1,0 +1,6 @@
+rule,role,photos,flagged,errors,errors_flagged,share_of_errors_flagged,ci,error_rate_flagged,error_rate_unflagged,failure_auroc,augrc,flagged_error_verdicts,flagged_correct_verdicts
+M,development (dev already seen),1350.0,108.0,70.0,31,0.44285714285714284,"[0.318, 0.569]",0.28703703703703703,0.03140096618357488,0.818560267857143,0.010283676268861454,"{'none': 18, 'U': 6, 'O': 4, 'P': 3}","{'none': 44, 'O': 20, 'P': 7, 'U': 3, 'I': 3}"
+MN,development (dev already seen),1350.0,108.0,70.0,31,0.44285714285714284,"[0.293, 0.571]",0.28703703703703703,0.03140096618357488,0.8346540178571429,0.009492455418381346,"{'none': 15, 'O': 5, 'P': 5, 'U': 4, 'I': 2}","{'none': 48, 'O': 16, 'I': 5, 'U': 4, 'P': 4}"
+MN-pre,development (dev already seen),1350.0,108.0,70.0,34,0.4857142857142857,"[0.364, 0.595]",0.3148148148148148,0.028985507246376812,0.8240624999999999,0.010013168724279837,"{'none': 18, 'U': 6, 'O': 6, 'P': 4}","{'none': 48, 'O': 16, 'P': 4, 'U': 3, 'I': 3}"
+MN - M,development (dev already seen),,,,"only MN 9, only M 9, exact McNemar p = 1.000",0.0,"[-0.172, +0.159]",,,,,,
+info,dev margin threshold for 8% (|p - 0.5| <= 0.1941); photos with a d-1 or d+1 frame: 1296 of 1350,,,,,,,,,,,,

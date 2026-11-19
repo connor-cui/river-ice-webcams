@@ -598,3 +598,49 @@ Plan `docs/temporal_protocol.md` and code were committed (8d63a6e) before any fr
 - Minor: 7 window frames (3 of them d±1) are themselves labelled photos of another dev visit at the same gage. Same
   gage group, so same fold: still predicted by a model that never trained on them. No locked-test, 2022-23 or fresh
   photo was fetched (new checks in `verify_pipeline.py`).
+
+## 2026-11-19 — Next-experiment research; weather fusion; review flag (recorded by Claude)
+
+Research first (3 researchers + report, `reports/Next experiment after temporal null.md`): only about **+0.005** of dev
+balanced accuracy is reachable by a model that "sees better", because most of v2's 70 dev errors are on photos whose
+USGS label the photo contradicts (19), partial ice (15), unusable photos (12) or unreviewed (19); only 5 reviewed
+errors are genuine. Per-camera references, robust retraining, extra negatives and new heads all target pools smaller
+than the detectable difference. Two follow-ups were chosen, planned in `docs/weather_and_review_flag_protocol.md`,
+reviewed by the experiment-critic agent (run with changes, all adopted) and committed (0e62dd2) before any outcome.
+
+**Part A — weather late fusion (dev only, exploratory; scored once).** A dry run showed that re-fitting a stacker on
+the image score alone (F0) already changes 32 calls (6 fixed, 26 broken), so the primary is F − F0 (image + sqrt AFDD +
+mean air temperature on d−1, vs image only; no month).
+- **F − F0:** −0.0034 [−0.0133, +0.0064]; 17 fixed / 27 broken; groups 12 for / 21 against (p = 0.16). Repeat fold
+  runs: −0.0127 [−0.0242, −0.0023] and −0.0104 [−0.0216, +0.0005]. Smallest detectable difference +0.014.
+  **DECISION (frozen rule): no gain.** F is not adopted.
+- **F − S (deployment):** −0.0051 [−0.0174, +0.0062]. Calendar control: FM − F0 −0.0034 [−0.0149, +0.0075];
+  F − FM 0.0000. Month-matched subset −0.0111 [−0.0321, +0.0072]; January–February −0.0182 [−0.0491, +0.0057].
+- **Log loss (secondary; cannot carry a claim alone):** F − F0 −0.0133 [−0.0239, −0.0026], and better in all three
+  fold runs. Most of this (−0.011 of −0.013) comes from about 10 ice-labelled photos that F0 calls confidently open
+  and F makes less wrong, so it cannot carry a claim. At 0.5, F changes 44 calls, a net loss (17 fixed, 27 broken; 25
+  of the broken are open-labelled, 20 of them unreviewed). If anything worse: repeat run 1's F − F0 CI is below 0, and
+  run 2's F − S is −0.0145 [−0.0266, −0.0021].
+- Guard: 8 of F's 17 fixed photos have a verdict, none label-contradicted; 9 have none (provisional). The image
+  dominates the stacker (about 3.0 per SD vs tmean −0.8 and sqrt AFDD +0.4 on the main folds).
+- Two analyses of the same dev photos (phase-2 PCA fusion −0.008; this one −0.003) found no gain in calls at 0.5; they
+  are not independent. A post-hoc AUROC check by the stats critic (F − F0 +0.005 [+0.001, +0.009]) suggests
+  temperature adds a little ranking information, untested.
+
+**Part B — review flag (dev: development only; test: 2026-27 Amendment 4).** At an 8% budget on dev (108 photos):
+- **M (margin):** 31 of 70 errors flagged, 44% [32%, 57%] vs 8% by chance; error rate 28.7% among flagged, 3.1% among
+  the rest; failure-AUROC 0.82.
+- **MN (+ neighbouring days):** as many (31), but 9 of them are different errors (9 only MN, 9 only M; MN − M 0.000
+  [−0.17, +0.16]); dev cannot tell the two rules apart. MN-pre (d−1): 34.
+- Dev threshold for 8%: |p − 0.5| ≤ 0.19411730766296387, 108 of 1,350 (`results/review_flag_threshold.txt`).
+- These dev numbers were partly seen before (temporal descriptives, the report's margin count); they are development,
+  not a test. **Amendment 4** (`docs/winter_2026_27_protocol.md`) fixes the 2026-27 test: primary = M's capture vs
+  chance; MN − M key secondary; both decided only on a set with at least 40 errors, pooling winters.
+- **Disclosed timing:** the Part B plan fixed only the rules and the 8% budget. The Amendment 4 thresholds (2× chance,
+  40 errors, +0.10), the pooling rule, the frozen threshold and `amendment4()` were written after these dev numbers and
+  a first 2022-23 dry run were seen, then tightened after a stats-critic review. No 2026-27 data exists, so they cannot
+  be tuned to it. The dev threshold moved from secondary to descriptive.
+- **Dry run of the full 2026-27 `score` path (`confirm_winter.review_flag_rows`) on winter 2022-23** (already used;
+  output in the scratch folder, not `results/`; with photo verdicts and river types): 437 neighbour frames for 234 of
+  256 photos (427 pass QC); v2 has 13 errors there; M flags 5 (38%, bootstrap [20%, 75%], exact [14%, 68%]; chance
+  8%) → stage 1 (fewer than 40 errors). One winter will probably not be enough; the amendment pools winters.

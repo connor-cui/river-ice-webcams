@@ -80,3 +80,49 @@ original "not better → not confirmed" outcome would say nothing. The changes:
    the same frozen models and code, are added until the pooled set reaches about 250 ice photos (enough to detect
    about +0.02). Only that final pooled analysis is confirmatory; the per-winter results are descriptive.
 6. The models, the open-recall key secondary (Amendment 2) and the "scored once" rule are unchanged.
+
+## Amendment 4 (2026-11-19, before any 2026-27 data was collected; by Claude)
+**Why:** on dev (development only; already looked at), v2's least-confident 8% of photos held 31 of its 70 errors
+(44% [32%, 57%]; `results/review_flag_dev.csv`), and adding neighbouring-day frames caught the same number (MN − M =
+0.000 [−0.17, +0.16]). A "review" flag is the project's most practical output, so it is tested once on 2026-27.
+Wording as proposed by the experiment-critic agent (`docs/weather_and_review_flag_protocol.md`, Part B). Amendments 1–3
+are unchanged.
+**Timing, disclosed:** written after the dev review-flag numbers and a first dry run on 2022-23 were seen. The Part B
+plan fixed only the rules and the 8% budget; the thresholds below (2× chance, 40 errors, +0.10), the pooling rule, the
+frozen margin threshold and `amendment4()` were added afterwards (no 2026-27 data exists, so they cannot be tuned to it).
+The dev margin threshold moves from "secondary" (Part B plan) to descriptive. A stats-critic review then tightened the
+pooling rule and item 6 before commit.
+1. **Scores.** v2 (`models/dinov2b_clsmean_probe.joblib`), unchanged; P(ice) p for each photo. QC-passing noon frames
+   (closest to 12:00 local, ±30 min, known crew windows of this winter's visits removed, QC as in
+   `docs/temporal_protocol.md`) on d−1 and d+1, predicted by v2 (`confirm_winter.py neighbours`,
+   `src/neighbour_frames.py`). Rules M, MN and MN-pre exactly as in `src/review_flag.py` as committed with this
+   amendment.
+2. **Budget.** Each rule flags ceil(8%) of the photos scored, ranked by its score only, never by labels.
+3. **Error.** v2's call at 0.5 differs from the USGS label.
+4. **Primary.** Share of errors flagged by M (capture), 95% CI from a gage-group bootstrap (10 km groups, B = 2,000,
+   seed 1). "The flag works" if the lower bound is above the share of photos flagged (chance) and the point estimate
+   is at least twice chance. "No useful flag" if the upper bound is below twice chance. Otherwise "inconclusive".
+   A winter with fewer than 40 errors is stage 1 (descriptive). Later winters (same frozen model and code) are added
+   until the pooled set has at least 40 errors. Each winter keeps its own flags (ceil 8% of that winter's photos,
+   ranked within the winter). The pooled bootstrap resamples 10-km gage groups across winters, so a gage seen in two
+   winters is one group (`python src/review_flag.py --pool <each winter's *_review_flag_photos.csv>`). Items 4 and 5
+   are decided only on a set with at least 40 errors. The exact Clopper–Pearson interval is reported beside the
+   bootstrap one.
+5. **Key secondary (do neighbours add beyond margin?).** MN − M capture at the same budget: paired gage-group
+   bootstrap, and exact McNemar on errors flagged by only one rule. "Neighbours add" only if the CI is above 0. "No
+   gain of 0.10 or more" if the upper end is below +0.10. Otherwise "inconclusive". The smallest detectable difference
+   is reported. With fewer than 40 pooled errors MN − M is descriptive. Reaching "no gain of 0.10 or more" needs
+   roughly 190 errors, so "inconclusive" is the expected result (dev: no difference, CI ±0.17). Pooled as in item 4.
+6. **Label noise.** Claims are worded "flags disagreements with the USGS record". If Connor's blind check exists before
+   scoring: capture of verdict errors on clear (I/O) photos by the M and MN flags **as deployed** (ranked on all
+   photos) is a second key secondary (the only basis for "flags its own mistakes"; exact CI, no outcome label), together with the I/O/P/U make-up of flagged and unflagged photos, errors and correct
+   photos alike.
+7. **Descriptive.** MN-pre (d−1 only, usable in real time). M at the dev-frozen margin threshold (|p − 0.5| ≤ 0.19411730766296387, 108 of 1,350 dev photos;
+   from dev out-of-fold scores, `results/review_flag_threshold.txt`): realised coverage and capture. Failure-AUROC and
+   AUGRC. Error rate among unflagged photos. Share of photos with a neighbour frame. Results by river type.
+8. **Real time.** Ranking within a winter needs the whole winter's scores, so the 8% rules are retrospective (MN also
+   needs d+1). Only M and MN-pre at the frozen threshold can run on the same day.
+9. Frame-fetch and scoring code are committed and were dry-run on winter 2022-23 (an already-used set; output kept out
+   of `results/`; the full `score` path was run on 2022-23 with photo verdicts and river types) before any 2026-27 data
+   is collected. Scored once with the main analysis
+   (`results/external_2026_27_review_flag.csv`); the code refuses to collect data before 2027-05-31.

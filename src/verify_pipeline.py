@@ -264,6 +264,24 @@ def improve():
                   for a, b in fr[fr.frame_key.isin(dev)][["image_key", "frame_key"]].itertuples(index=False))
               if "group" in s else True)
         check("temporal: no day-d frame", bool((~fr.day_offset.isin([0])).all()))
+    # weather fusion and review flag (added 2026-11-19, AI-assisted (Claude), see ai_log.md)
+    wp, wr = first_commit("docs/weather_and_review_flag_protocol.md"), first_commit("results/weather_fusion_results.csv")
+    check("weather: plan committed before the weather results", wp is not None and (wr is None or wp < wr))
+    rr = first_commit("results/review_flag_dev.csv")
+    check("review flag: plan committed before the dev flag results", wp is not None and (rr is None or wp < rr))
+    wpr = R / "weather_fusion_predictions.csv"
+    if wpr.exists():
+        w = pd.read_csv(wpr)
+        check("weather: every arm keeps v2 where weather is missing",
+              bool(np.allclose(w[w.afdd_net.isna() | w.tmean_c.isna()][["p_F0", "p_F", "p_FM"]].to_numpy().T,
+                               w[w.afdd_net.isna() | w.tmean_c.isna()].p_S.to_numpy())))
+    a4 = (ROOT / "docs" / "winter_2026_27_protocol.md").read_text(encoding="utf-8")
+    check("2026-27: Amendment 4 (review flag) written", "## Amendment 4" in a4)
+    out = subprocess.run(["git", "log", "-S", "## Amendment 4", "--format=%ct", "--", "docs/winter_2026_27_protocol.md"],
+                         cwd=ROOT, capture_output=True, text=True).stdout.split()
+    a4c = int(out[-1]) if out else None
+    sc = first_commit("results/external_2026_27_review_flag.csv") or first_commit("results/external_2026_27_results.csv")
+    check("2026-27: Amendment 4 committed before any 2026-27 result", a4c is not None and (sc is None or a4c < sc))
 
 
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,

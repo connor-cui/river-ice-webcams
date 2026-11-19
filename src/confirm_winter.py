@@ -8,7 +8,9 @@ Run from the project folder, in this order, after 2027-05-31:
                                          then write results/external_2026_27_camera_review.csv (camera, keep 1/0)
   python src/confirm_winter.py sheets    (optional) blind sheets of every photo for a photo check
                                          -> data/external_2026_27/check/ ; write verdicts.csv (tile, verdict)
-  python src/confirm_winter.py score     ONCE: v1, v2, v3 -> results/external_2026_27_*.csv
+  python src/confirm_winter.py neighbours  d-1/d+1 noon frames for the review flag (Amendment 4; no labels)
+                                         -> data/external_2026_27/neighbours/
+  python src/confirm_winter.py score     ONCE: v1, v2, v3 (+ review flag) -> results/external_2026_27_*.csv
 --winter YYYY-YY picks another winter (default 2026-27).
 """
 import datetime as dt
@@ -64,6 +66,38 @@ def data(winter):
     fetched = pd.to_datetime(pd.read_csv(ew.CAMS).list_fetched_utc.iloc[0], utc=True)
     assert fetched > end, f"camera list fetched {fetched:%Y-%m-%d}, before the winter ended: rerun the 'cameras' step"
     ew.data()
+
+
+def neighbours(winter):
+    """Amendment 4: neighbouring-day noon frames for every photo in table.csv (frozen rules, src/neighbour_frames.py)."""
+    import neighbour_frames as nf
+    end = setup(winter)
+    if too_early(end):
+        sys.exit("Too early: run after the 'data' step.")
+    table = pd.read_csv(ew.EXT / "table.csv")
+    cams = pd.concat([pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv"), pd.read_csv(ew.CAMS)]).drop_duplicates("camId")
+    nf.fetch(table, cams, ew.EXT / "field_measurements_raw.csv", ew.EXT / "neighbours", use_cache=False)
+
+
+def review_flag_rows(d, nb_dir, photos_out=None):
+    """Amendment 4: flags ranked within this winter (src/review_flag.py), on all photos (USGS label), plus item 6 on
+    clear photos if verdicts exist. Saves the per-photo flags so later winters can be pooled
+    (python src/review_flag.py --pool <files>)."""
+    import review_flag as rf
+    nb_any = nb_pre = None
+    fr_file = nb_dir / "frames.csv"
+    if fr_file.exists():
+        fr = pd.read_csv(fr_file)
+        fr = fr[fr.qc_pass & fr.image_key.isin(set(d.image_key))].reset_index(drop=True)
+        m = joblib.load(MODELS["v2"])
+        p_w = m["clf"].predict_proba(m["features"].transform(embed([nb_dir / "crops" / k for k in fr.frame_key], "v2")))[:, 1]             if len(fr) else np.array([])
+        nb_any = rf.neighbour_disagree(d.image_key, d.p_v2, fr, p_w, (-1, 1))
+        nb_pre = rf.neighbour_disagree(d.image_key, d.p_v2, fr, p_w, (-1,))
+    cols = [c for c in ("image_key", "group", "y", "river", "verdict", "month") if c in d]
+    w = rf.winter_flags(d[cols].reset_index(drop=True), d.p_v2.to_numpy(), nb_any, nb_pre)
+    if photos_out is not None:
+        w.to_csv(photos_out, index=False)
+    return pd.DataFrame(rf.amendment4([w]))
 
 
 def camcheck(winter):
@@ -218,6 +252,8 @@ def score(winter):
                      "kind": "descriptive (Amendment 3)", "n": len(d), "n_ice": int(d.y.sum()),
                      "diff": ev.summary(d.y, oracle)["bal_acc"]})
     prim = pd.DataFrame(prim)
+    flag_rows = review_flag_rows(d, ew.EXT / "neighbours", RES / f"{ew.PREFIX}_review_flag_photos.csv")  # Amendment 4
+    flag_rows.to_csv(RES / f"{ew.PREFIX}_review_flag.csv", index=False)
     res.to_csv(RES / f"{ew.PREFIX}_results.csv", index=False)
     prim.to_csv(RES / f"{ew.PREFIX}_primary.csv", index=False)
     d.drop(columns=[c for c in ("mean_grey", "std_grey", "lap_var", "kb", "read_ok") if c in d]).to_csv(
@@ -226,13 +262,15 @@ def score(winter):
     pd.set_option("display.width", 200)
     print(res.round(3).to_string(index=False))
     print(prim.round(3).to_string(index=False))
+    print(flag_rows.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     winter = args[args.index("--winter") + 1] if "--winter" in args else "2026-27"
     step = args[0] if args else ""
-    steps = {"cameras": cameras, "data": data, "camcheck": camcheck, "sheets": sheets, "score": score}
+    steps = {"cameras": cameras, "data": data, "neighbours": neighbours, "camcheck": camcheck, "sheets": sheets,
+             "score": score}
     if step not in steps:
         sys.exit(__doc__)
     steps[step](winter)

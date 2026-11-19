@@ -1,0 +1,9 @@
+CI above 0: False
+gain >= +0.005: False
+group sign test p < 0.05 and more groups for than against: False
+positive in all 3 fold runs: False
+smallest detectable F - F0 at 80% power (main folds): +0.0141
+F - S (deployment secondary): -0.0051 [-0.0174, +0.0062]; 'F better than v2' only if this CI is above 0: False
+F's fixed photos (vs F0): 8 with a verdict, of which 0 label-contradicted; 9 without a verdict (guard provisional until they are reviewed blind)
+interpretation guard triggered (report as 'predicts the USGS ice flag'): False
+DECISION: no gain

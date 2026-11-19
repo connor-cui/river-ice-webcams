@@ -344,6 +344,28 @@ class TestReviewFlag(unittest.TestCase):
         bad = rf.augrc(np.array([0.4, 0.0, 0.0, 0.0]), wrong)
         self.assertLess(good, bad)
 
+    def test_amendment4_pooling_and_verdicts(self):
+        import review_flag as rf
+        rng = np.random.default_rng(0)
+        ws = []
+        for w in range(2):
+            n = 200
+            d = pd.DataFrame({"image_key": [f"w{w}k{i}" for i in range(n)], "group": rng.integers(0, 40, n),
+                              "y": rng.integers(0, 2, n), "river": rng.choice(["a", "b"], n),
+                              "verdict": rng.choice(["I", "O", "P"], n)})
+            p = np.clip(d.y * 0.7 + rng.normal(0.15, 0.25, n), 0, 1)
+            ws.append(rf.winter_flags(d, p, rng.random(n) < .07, rng.random(n) < .05))
+            self.assertEqual(int(ws[-1].flag_M.sum()), 16)        # ceil(8% of 200), within each winter
+        one = pd.DataFrame(rf.amendment4(ws[:1], n_boot=100))
+        both = pd.DataFrame(rf.amendment4(ws, n_boot=100))
+        prim1 = one[one.comparison.str.startswith("M capture (PRIMARY")].iloc[0]
+        self.assertLess(prim1.errors, 40)
+        self.assertTrue(prim1.outcome.startswith("stage 1"))
+        self.assertTrue(one[one.comparison.str.startswith("MN - M")].iloc[0].outcome.startswith("stage 1"))
+        self.assertEqual(int(both.iloc[0].n), 400)
+        self.assertTrue(both.comparison.str.contains("item 6").any())
+        self.assertFalse(both[both.comparison.str.contains("item 6")].comparison.str.contains("PRIMARY").any())
+
 
 if __name__ == "__main__":
     unittest.main()

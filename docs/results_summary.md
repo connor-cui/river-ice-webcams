@@ -81,6 +81,22 @@ runs give −0.0044, −0.0032, −0.0040. A neighbouring-day frame lands on the
 model's errors the rate is 25%, but only 6 of 69 error photos have every neighbour disagree, which the median needs. Sources: `results/temporal_dev_*.csv`, `temporal_dev_decision.txt`; plan
 `docs/temporal_protocol.md`.
 
+## Weather fusion and a review flag (2026-11-19; development data only; plan frozen first)
+| Comparison (dev, site-grouped folds) | Balanced accuracy difference (95% CI) |
+|---|---|
+| Image + air temperature (mean on d−1 and sqrt AFDD) vs image only, same stacker (F − F0, **primary**) | −0.0034 [−0.0133, +0.0064] |
+| Same, repeat fold runs | −0.0127 [−0.0242, −0.0023]; −0.0104 [−0.0216, +0.0005] |
+| Image + temperature vs v2 (F − S, deployment) | −0.0051 [−0.0174, +0.0062] |
+
+Decision by the frozen rule: **no gain**; not adopted. Temperature improves class-balanced log loss a little (F − F0
+−0.0133 [−0.0239, −0.0026]) but not the calls.
+
+Review flag (development only; dev was partly looked at before): flagging the 8% of photos with v2's smallest margin
+holds 31 of 70 dev errors (44% [32%, 57%]; chance 8%); adding neighbouring days catches as many (31), but 9 of them are different
+errors (MN − M 0.000 [−0.17, +0.16]); dev cannot tell the two rules apart. Tested on 2026-27
+(Amendment 4). Sources: `results/weather_fusion_*`, `review_flag_dev*.csv`; plan
+`docs/weather_and_review_flag_protocol.md`.
+
 ## What is still Connor's
 - His own conclusions and the Decisions log in `notebook.md`.
 - **The blind label check** (`checks/label_check.html`, 80 photos): turns the AI's label-noise estimate into his own.
