@@ -57,3 +57,26 @@ already looked at, so it is tested here, on data nobody has seen:
 - Shown beside it (descriptive): v2 − v1 ice recall, so any trade-off is visible.
 - The primary (balanced accuracy) and the decision rules are unchanged. If the primary is not met, a supported key
   secondary is reported as "v2 makes fewer false ice calls", not as "v2 is better".
+
+## Amendment 3 (2026-11-18, before any 2026-27 data was collected; by Claude)
+**Why:** a power check on the existing held-out sets (`src/ceiling_power.py`, `results/ceiling_power.csv`), plus
+three independent reviews and a literature review (`reports/Why ice classifier gains stall.md`), showed that the
+original rule cannot work. At the size of a winter like 2022-23 (256 photos, 37 ice), the smallest v2 − v1 difference
+detectable with 80% power is about 0.04-0.05. The realistic true gain is about 0.01-0.03, and the USGS-label ceiling
+leaves only about 0.01-0.03 of room above v1. So "CI above 0" would fail almost whatever the truth, and the
+original "not better → not confirmed" outcome would say nothing. The changes:
+1. **Three outcomes instead of two.** "v2 better" if the 95% CI is above 0; "no gain of 0.02 or more" if the upper
+   end is below +0.02; otherwise **"inconclusive"**, which is reported as such, not as "not better".
+2. **Primary truth.** If Connor's blind photo check of the 2026-27 photos exists before scoring (`check/verdicts.csv`),
+   the primary is v2 − v1 balanced accuracy on the clear photos (I/O) against his verdicts. Otherwise it stays the
+   USGS label on all photos. The other one is reported as secondary.
+3. **Reported with every comparison:** the smallest detectable difference (80% power, from the set's own
+   discordant-photo rates, design effect 1.1); the discordant-photo counts with an exact McNemar test and a gage-group
+   sign test (used instead of the bootstrap when there are 10 or fewer discordant photos); and the label ceiling
+   if photo verdicts exist.
+4. **Key secondary added:** a class-balanced paired log-loss difference (v2 − v1, gage-group bootstrap; negative =
+   v2 better). It uses every photo's probability, so it is more sensitive than a 0.5-threshold metric.
+5. **Pooling.** If 2026-27 has fewer than 250 ice photos, its result is reported as stage 1. Later winters, run with
+   the same frozen models and code, are added until the pooled set reaches about 250 ice photos (enough to detect
+   about +0.02). Only that final pooled analysis is confirmatory; the per-winter results are descriptive.
+6. The models, the open-recall key secondary (Amendment 2) and the "scored once" rule are unchanged.

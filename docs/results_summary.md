@@ -30,20 +30,20 @@ both p < 0.001. Source: `results/phase3_test_results.csv`, `phase3_test_paired.c
 | Question | Finding | Source |
 |---|---|---|
 | Does a random split inflate the score? | DINOv2 0.903 grouped vs 0.917 random (+0.014); a model that never looks at the photo scores 0.50 grouped vs 0.73 random | `results/phase3_leakage.csv` |
-| Does it hold in another year? | train 2023-25 → test 2025-26: 0.915; winter 2022-23 (never seen): 0.916 [0.834, 0.981] | `phase3_temporal.csv`, `external_2022_23_results.csv` |
+| Does it hold in another year? | train 2023-25 → test 2025-26: 0.915; winter 2022-23 (a winter no model saw, but 230 of 256 photos are from dev gages): 0.916 [0.834, 0.981] | `phase3_temporal.csv`, `external_2022_23_results.csv` |
 | Does it read the water or the banks? | water-only 0.87–0.90 vs background-only 0.73–0.79 (dev); in same-site swaps the prediction follows the water 69% of the time → "mainly the water" | `phase3_shortcut_summary.csv` |
 | How good are the labels? | in a blind visual check, of all "Ice - Cover" labels, the photo shows open water in 3 of 62 (4.8%) on the locked test, 5 of 37 (13.5%) in winter 2022-23 and 2 of 21 (9.5%) in the fresh set (pooled 10 of 120, 8.3%); open labels ~99% right; ~11% of photos are unusable | `photo_verdicts.csv`, notebook 2026-11-18 |
-| Score against the photo instead of the label | clear held-out photos: v1 0.975 (vs 0.951 against the USGS label) | notebook 2026-11-18 |
+| Score against the photo instead of the label | clear held-out photos: v1 0.975 (vs 0.951 against the USGS label). About half of that rise comes from leaving out the hard (partial/unusable) photos, not from the label correction; the verdicts are Claude's, not yet checked by a person | notebook 2026-11-18 |
 
 ## Improvement round (selected on development data only)
 | Evidence | v1 (DINOv2-S CLS) | v2 (DINOv2-B CLS + mean patch) | Difference |
 |---|---|---|---|
 | Dev cross-validation | 0.903 | 0.931 | +0.028 [+0.009, +0.047] |
-| Grouped CV over all 1,815 labelled photos | 0.911 | 0.932 | +0.022 [+0.011, +0.034] |
+| Grouped CV over all 1,815 labelled photos (not independent: 1,350 are the selection data) | 0.911 | 0.932 | +0.022 [+0.011, +0.034] |
 | Locked test, USGS label (second look) | 0.941 | 0.945 | +0.005 [−0.022, +0.036] |
 | Winter 2022-23, USGS label (second look) | 0.916 | 0.914 | −0.002 [−0.037, +0.018] |
-| Held-out clear photos, photo truth (third look) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
-| Fresh photos, photo truth (first look; 9 clear ice → too small) | 0.938 | 0.963 | +0.025 [+0.000, +0.058] |
+| Held-out clear photos, photo truth (third look; post hoc; rests on 5 discordant photos, exact McNemar p = 0.06) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
+| Fresh photos, photo truth (first look; 9 clear ice → too small; the +0.000 lower bound is a bootstrap edge, exact McNemar 4–0 p = 0.125) | 0.938 | 0.963 | +0.025 [+0.000, +0.058] |
 
 Other metrics (exploratory, chosen after scoring; all 573 held-out photos pooled, USGS label, v2 − v1): accuracy
 +0.016 [+0.002, +0.033], ROC AUC +0.005 [+0.001, +0.011], open-water recall +0.022 [+0.007, +0.043], ice recall
@@ -51,6 +51,22 @@ Other metrics (exploratory, chosen after scoring; all 573 held-out photos pooled
 
 Sources: `results/improve_*`, `v3_*`, `fresh_*`; plans `docs/improvement_protocol.md`, `docs/fresh_visits_protocol.md`.
 v3 = v2's recipe trained on all 1,815 labelled photos (no fair test left; used by the try-it tool).
+
+## Why the held-out gains are hard to see (2026-11-18; descriptive)
+| Set | Ceiling vs USGS label | v1 | Room left | Smallest detectable v2 − v1 (80% power) |
+|---|---|---|---|---|
+| Locked test | 0.966 | 0.941 | 0.025 | 0.042 |
+| Winter 2022-23 | 0.928 | 0.916 | 0.012 | 0.042 |
+| Fresh | 0.952 | 0.943 | 0.010 | 0.081 |
+| All held-out pooled | 0.953 | 0.932 | 0.020 | 0.030 |
+
+The ceiling is the score of a model that is right about every clear photo and matches the label on every partial or
+unusable one (it uses Claude's photo verdicts). On every set, the smallest detectable difference is bigger than the room
+left, so no image model could show a significant gain against the USGS label here. Of v1's 39 pooled held-out errors,
+24 are on disputed-label, partial-ice or unusable photos. The other 15 are false "ice" on clear open water; v2 has 8.
+Neither model misses a clear ice photo. The dev learning curve is still rising: about +0.01 to +0.02 per doubling of
+training sites. Sources: `results/ceiling_power.csv`, `error_breakdown.csv`, `learning_curve_dev.csv`; report
+`reports/Why ice classifier gains stall.md`.
 
 ## What is still Connor's
 - His own conclusions and the Decisions log in `notebook.md`.

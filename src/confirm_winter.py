@@ -108,6 +108,45 @@ def embed(paths, version):
     return np.concatenate(out)
 
 
+def amendment3(gg, name, primary, n_boot=2000, seed=1):
+    """Amendment 3 (2026-11-18, before any data): outcome in three parts, smallest detectable difference, exact tests
+    on the discordant photos, and a paired log-loss difference. gg has y, A (v2 0/1), B (v1 0/1), p_v2, p_v1, group."""
+    from scipy.stats import binomtest
+    from sklearn.metrics import log_loss
+    obs, lo, hi = ev.paired_site_bootstrap_diff(gg, "A", "B", n_boot=n_boot, seed=seed)
+    outcome = "v2 better" if lo > 0 else ("no gain of 0.02 or more" if hi < 0.02 else "inconclusive")
+    disc = gg.A != gg.B
+    ice, opn = gg.y == 1, gg.y == 0
+    mde = 2.8 * np.sqrt(0.25 * (disc[ice].mean() / ice.sum() + disc[opn].mean() / opn.sum()) * 1.1)
+    right_a, right_b = (gg.A == gg.y) & disc, (gg.B == gg.y) & disc
+    n_a, n_b = int(right_a.sum()), int(right_b.sum())
+    p_mcn = binomtest(n_a, n_a + n_b).pvalue if n_a + n_b else np.nan
+    net = (right_a.astype(int) - right_b.astype(int)).groupby(gg.group).sum()
+    up, down = int((net > 0).sum()), int((net < 0).sum())
+    p_sign = binomtest(up, up + down).pvalue if up + down else np.nan
+    g2 = gg.reset_index(drop=True)
+    w = np.where(g2.y == 1, 0.5 / ice.sum(), 0.5 / opn.sum())          # class-balanced, like balanced accuracy
+
+    def ll(h, col):
+        return log_loss(h.y, np.clip(h[col], 1e-6, 1 - 1e-6), sample_weight=w[h.index], labels=[0, 1])
+
+    groups = {k: v.index.to_numpy() for k, v in g2.groupby("group")}
+    keys, rng, diffs = np.array(list(groups)), np.random.default_rng(seed), []
+    for _ in range(n_boot):
+        h = g2.loc[np.concatenate([groups[k] for k in rng.choice(keys, len(keys))])]
+        if h.y.nunique() == 2:
+            diffs.append(ll(h, "p_v2") - ll(h, "p_v1"))
+    lld = ll(g2, "p_v2") - ll(g2, "p_v1")
+    return [{"comparison": "v2 - v1 (Amendment 3 outcome)", "photos": name, "kind": "PRIMARY outcome" if primary else "secondary",
+             "n": len(gg), "n_ice": int(ice.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]", "outcome": outcome,
+             "mde80": mde, "discordant": int(disc.sum()), "v2_right_v1_wrong": n_a, "v1_right_v2_wrong": n_b,
+             "exact_mcnemar_p": p_mcn, "group_sign_test": f"{up} groups favour v2, {down} favour v1, p={p_sign:.3f}"},
+            {"comparison": "v2 - v1 balanced log loss (negative = v2 better)", "photos": name, "kind": "key secondary (Amendment 3)",
+             "n": len(gg), "n_ice": int(ice.sum()), "diff": lld,
+             "ci": f"[{np.percentile(diffs, 2.5):+.4f}, {np.percentile(diffs, 97.5):+.4f}]",
+             "v2_better": bool(np.percentile(diffs, 97.5) < 0)}]
+
+
 def score(winter):
     setup(winter)
     if ew.SENTINEL.exists():
@@ -160,7 +199,7 @@ def score(winter):
         g, truth = sets[name]
         gg = g.assign(y=g[truth], A=g.pred_v2, B=g.pred_v1)
         obs, lo, hi = ev.paired_site_bootstrap_diff(gg, "A", "B", n_boot=2000, seed=1)
-        prim.append({"comparison": "v2 - v1", "photos": name, "kind": "PRIMARY" if name.startswith("all") else "secondary",
+        prim.append({"comparison": "v2 - v1", "photos": name, "kind": "original rule (superseded by Amendment 3 outcome)",
                      "n": len(g), "n_ice": int(gg.y.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
                      "v2_better": bool(lo > 0), "too_small": bool(gg.y.sum() < 30)})
         # Amendment 2: fewer false "ice" calls (open-water recall) is a key secondary; ice recall shown beside it
@@ -170,6 +209,14 @@ def score(winter):
                          "n_ice": int(gg.y.sum()), "diff": obs, "ci": f"[{lo:+.3f}, {hi:+.3f}]",
                          "v2_better": bool(lo > 0), "too_small": bool((gg.y == 0).sum() < 30) if metric == "recall_open"
                          else bool(gg.y.sum() < 30)})
+        # Amendment 3: photo truth is primary when Connor's photo check exists; otherwise the USGS label is
+        primary_set = "clear photos, photo truth" if "clear photos, photo truth" in sets else "all photos, USGS label"
+        prim += amendment3(gg, name, primary=(name == primary_set))
+    if "verdict" in d:   # Amendment 3: best score any image model could get against the USGS label
+        oracle = np.where(d.verdict.isin(["I", "O"]), (d.verdict == "I").astype(int), d.y)
+        prim.append({"comparison": "label ceiling (oracle right on every clear photo)", "photos": "all photos, USGS label",
+                     "kind": "descriptive (Amendment 3)", "n": len(d), "n_ice": int(d.y.sum()),
+                     "diff": ev.summary(d.y, oracle)["bal_acc"]})
     prim = pd.DataFrame(prim)
     res.to_csv(RES / f"{ew.PREFIX}_results.csv", index=False)
     prim.to_csv(RES / f"{ew.PREFIX}_primary.csv", index=False)

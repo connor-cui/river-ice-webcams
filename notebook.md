@@ -545,3 +545,21 @@ now reads the tracked `results/external_2022_23_predictions.csv` instead of the 
 clone: `--list-cameras`, `--camera ... --latest` with v1, v2 and v3, and `--image` all work. No secrets are tracked
 (only `.env.example`; `.env` was never committed). Rebuilding the results still needs the data re-downloaded
 (`data/README.md`); the scored results, figures and models are in git.
+
+## 2026-11-18 — Why the gains stall: research, critic agents, fixes (recorded by Claude)
+
+Connor: "focus on the project's success and results ... install critiquing agents ... deep research on the flaws in
+methodology first". Four literature researchers plus a report (`reports/Why ice classifier gains stall.md`). Three
+critic agents (methodology, statistics, leakage) reviewed the project; their definitions are in `.claude/agents/`,
+together with an experiment critic to use before every new experiment. Shared finding: **the measuring tool stalled,
+not the model.**
+- **Label ceiling:** against the USGS label, a model perfect on clear photos would score at most 0.966 / 0.928 / 0.952
+  (locked / 2022-23 / fresh). v1 is already at 0.941 / 0.916 / 0.943.
+- **Power:** the smallest detectable v2 − v1 difference is 0.042 / 0.042 / 0.081 (0.030 pooled), bigger than the room
+  left. The old 2026-27 rule would have failed almost whatever the truth, so it was amended before any data (Amendment 3).
+- **Errors:** 24 of v1's 39 held-out errors are on disputed-label, partial or unusable photos; the 15 real ones are all
+  false ice on clear open water (v2: 8). No clear ice photo is missed.
+- **Learning curve (dev):** still rising, about +0.01 to +0.02 per doubling of sites.
+- **Leakage audit:** clean; the locked-test predictions reproduce exactly. Claims reworded in `results_summary.md`
+  (2022-23 is mostly dev rivers; the photo-truth gain rests on 5 photos; the all-photo CV row is not independent).
+- The photo verdicts are Claude's; Connor's 80-photo check is still the test of them.

@@ -1,0 +1,15 @@
+set,category,v1,v2
+all held-out pooled,"clear photo, label agrees",15.0,8.0
+all held-out pooled,label disputed by photo,8.0,10.0
+all held-out pooled,partial or shore ice,9.0,8.0
+all held-out pooled,photo unusable,7.0,4.0
+fresh,"clear photo, label agrees",8.0,4.0
+fresh,photo unusable,2.0,1.0
+locked test,"clear photo, label agrees",1.0,1.0
+locked test,label disputed by photo,3.0,5.0
+locked test,partial or shore ice,5.0,4.0
+locked test,photo unusable,3.0,2.0
+winter 2022-23,"clear photo, label agrees",6.0,3.0
+winter 2022-23,label disputed by photo,5.0,5.0
+winter 2022-23,partial or shore ice,4.0,4.0
+winter 2022-23,photo unusable,2.0,1.0
