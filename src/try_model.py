@@ -18,6 +18,8 @@ results), v2 (v3's recipe trained on dev only).
 Notes:
 - USGS photos are cropped with the project's overlay rules (top text bar, camera-specific bottom bars).
   Your own photos are not cropped unless you pass --crop-top N.
+- REVIEW marks photos with P(ice) within 0.194 of 0.5 (the review flag's frozen dev threshold, set for v2; added
+  2026-11-19, AI-assisted (Claude)): a person should look at these.
 - P(ice) >= 0.5 is called ice. The model was tested on rivers it never saw (balanced accuracy 0.94 on the locked
   test), but only on northern-US USGS cameras in daylight, Nov-Apr, with full ice cover vs clear water. Shore ice,
   night photos, fog, snow on the lens, or other kinds of cameras are outside what it was tested on.
@@ -35,6 +37,7 @@ import pandas as pd
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+REVIEW_MARGIN = 0.19411730766296387   # review flag threshold, results/review_flag_threshold.txt
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "models" / "dinov2_probe.joblib"              # v1: frozen model, scored on the locked test
 MODEL_V2 = ROOT / "models" / "dinov2b_clsmean_probe.joblib"   # v2: adopted by the improvement experiments
@@ -195,6 +198,8 @@ def write_page(rows, title, note):
         fn = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
         call = "ICE" if p >= 0.5 else "open water"
         col = "#2a78d6" if p >= 0.5 else "#1baf7a"
+        if abs(p - 0.5) <= REVIEW_MARGIN:                # doubtful: suggest a person looks (review flag, Amendment 4)
+            call += " · REVIEW"
         cards.append(f'<figure><img src="{fn}" alt="{html.escape(name)}"><figcaption><b style="color:{col}">{call}</b>'
                      f' &nbsp;P(ice) = {p:.2f}<div class="bar"><span style="width:{p * 100:.0f}%;background:{col}">'
                      f'</span></div><small>{html.escape(name)}</small></figcaption></figure>')
@@ -206,7 +211,9 @@ figure{{margin:0;background:#fff;border:1px solid #e4e3df;border-radius:8px;over
 img{{width:100%;display:block}} figcaption{{padding:8px 10px}} small{{color:#52514e}}
 .bar{{height:6px;background:#eee;border-radius:3px;margin:6px 0}} .bar span{{display:block;height:6px;border-radius:3px}}
 p{{color:#52514e;max-width:70ch}}</style></head><body><h2>{html.escape(title)}</h2><p>{html.escape(note)}</p>
-<div class="grid">{''.join(cards)}</div><p>Threshold 0.5. Images: USGS NIMS webcams, public domain.</p></body></html>"""
+<div class="grid">{''.join(cards)}</div><p>Threshold 0.5. REVIEW = P(ice) within {REVIEW_MARGIN:.3f} of 0.5: on development
+data the 8% most doubtful photos held 44% of the model's errors (set for v2; a guide only for v1 and v3). Images: USGS
+NIMS webcams, public domain.</p></body></html>"""
     (TRY / "index.html").write_text(page, encoding="utf-8")
     return TRY / "index.html"
 
@@ -254,7 +261,7 @@ def main():
     X = embed([im for _, im in frames], a.model)
     p = m["clf"].predict_proba(m["features"].transform(X))[:, 1]
     for (name, _), pi_ in zip(frames, p):
-        print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {name}")
+        print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {'REVIEW' if abs(pi_ - 0.5) <= REVIEW_MARGIN else '      '}  {name}")
     note += {"v1": " Model v1: frozen DINOv2-small probe (the one scored in the results).",
              "v2": " Model v2: DINOv2-base [CLS + mean patch] probe on dev data (better on dev; no measurable "
                    "difference on held-out data).",

@@ -96,7 +96,7 @@ pooling rule and item 6 before commit.
    (closest to 12:00 local, ±30 min, known crew windows of this winter's visits removed, QC as in
    `docs/temporal_protocol.md`) on d−1 and d+1, predicted by v2 (`confirm_winter.py neighbours`,
    `src/neighbour_frames.py`). Rules M, MN and MN-pre exactly as in `src/review_flag.py` as committed with this
-   amendment.
+   amendment (commit f04d411).
 2. **Budget.** Each rule flags ceil(8%) of the photos scored, ranked by its score only, never by labels.
 3. **Error.** v2's call at 0.5 differs from the USGS label.
 4. **Primary.** Share of errors flagged by M (capture), 95% CI from a gage-group bootstrap (10 km groups, B = 2,000,
