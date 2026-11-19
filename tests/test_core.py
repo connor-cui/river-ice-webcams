@@ -256,6 +256,17 @@ class TestPhotoWindows(unittest.TestCase):
         self.assertEqual(len(paired), 1)                     # one photo per visit, not one per camera
 
 
+class TestTemporalTargets(unittest.TestCase):
+    def test_noon_targets_survive_daylight_saving(self):
+        """Visit on 2023-11-06 (US/Eastern; DST ended 2023-11-05): local noon is 17:00 UTC on every target day."""
+        import temporal_frames as tf
+        r = pd.Series({"visit_time_utc": pd.Timestamp("2023-11-06T19:50Z"), "tz": "US/Eastern"})
+        got = {off: t for off, hr, t in tf.targets(r)}
+        self.assertEqual(got[-1], pd.Timestamp("2023-11-05T17:00Z"))
+        self.assertEqual(got[1], pd.Timestamp("2023-11-07T17:00Z"))
+        self.assertEqual(got[-7], pd.Timestamp("2023-10-30T16:00Z"))   # still daylight time (UTC-4)
+
+
 class TestFDD(unittest.TestCase):
     def test_afdd_cumulative_and_net(self):
         t = pd.Series([-5.0, -5.0, 3.0, -2.0, 10.0, 1.0])
