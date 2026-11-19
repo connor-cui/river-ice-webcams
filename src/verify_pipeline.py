@@ -244,6 +244,26 @@ def improve():
         check("fresh: no fresh photo is used anywhere else in the project",
               not (set(f.image_key) & (set(s.image_key) | set(e.image_key))))
         check("fresh: scored once (stamp present)", (R / "fresh_SCORED.txt").exists())
+    # temporal context, dev only (added 2026-11-19, AI-assisted (Claude), see ai_log.md)
+    tp, tr2 = first_commit("docs/temporal_protocol.md"), first_commit("results/temporal_dev_results.csv")
+    check("temporal: plan committed before the temporal results", tp is not None and (tr2 is None or tp < tr2))
+    tf = ROOT / "data" / "temporal" / "frames.csv"
+    if tf.exists():
+        fr = pd.read_csv(tf)
+        s = pd.read_csv(R / "splits.csv")
+        dev = set(s[s.split == "dev"].image_key)
+        check("temporal: window frames only for dev photos", set(fr.image_key) <= dev)
+        e = pd.read_csv(R / "external_2022_23_predictions.csv")
+        other = set(s[s.split != "dev"].image_key) | set(e.image_key)
+        if (R / "fresh_predictions.csv").exists():
+            other |= set(pd.read_csv(R / "fresh_predictions.csv").image_key)
+        check("temporal: no window frame is a test, 2022-23 or fresh photo", not (set(fr.frame_key) & other))
+        # 7 window frames are labelled photos of another dev visit at the same gage (same group, same fold): allowed
+        check("temporal: window frames that are dev photos come from the same gage group",
+              all(s.set_index("image_key").group.get(a) == s.set_index("image_key").group.get(b)
+                  for a, b in fr[fr.frame_key.isin(dev)][["image_key", "frame_key"]].itertuples(index=False))
+              if "group" in s else True)
+        check("temporal: no day-d frame", bool((~fr.day_offset.isin([0])).all()))
 
 
 STAGES = {"pairing": pairing, "qc": qc, "splits": splits, "fdd": fdd, "baselines": baselines, "package": package,

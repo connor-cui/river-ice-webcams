@@ -1,0 +1,5 @@
+CI above 0: False
+gain >= +0.005: False
+group sign test p < 0.05: False
+positive in all 3 fold runs: False
+DECISION: no gain

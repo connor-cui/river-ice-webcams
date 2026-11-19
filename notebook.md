@@ -563,3 +563,38 @@ not the model.**
 - **Leakage audit:** clean; the locked-test predictions reproduce exactly. Claims reworded in `results_summary.md`
   (2022-23 is mostly dev rivers; the photo-truth gain rests on 5 photos; the all-photo CV row is not independent).
 - The photo verdicts are Claude's; Connor's 80-photo check is still the test of them.
+
+## 2026-11-19 — Temporal context: days around each photo (DEV ONLY; plan frozen first; recorded by Claude)
+
+Plan `docs/temporal_protocol.md` and code were committed (8d63a6e) before any frame was fetched; candidates scored once.
+- **Frames:** 4,976 noon frames listed for 1,319 of the 1,350 dev photos; 4,881 passed QC. 1,296 photos have a d−1 or
+  d+1 frame (1,155 have both). Median distance from 12:00 local: 0.1 min.
+- **Primary (T1 − S balanced accuracy, main folds):** −0.0044 [−0.0107, +0.0012]; 6 photos fixed, 10 broken (exact
+  McNemar p = 0.45); 5 gage groups for, 8 against (sign test p = 0.58). Repeat folds: −0.0032, −0.0040.
+  **DECISION (frozen rule): no gain.** T1 is not adopted.
+- **T-pre (d−1 only, descriptive):** −0.0036 [−0.0116, +0.0029]. **Placebo P7 (d±7):** −0.0205 [−0.0371, −0.0032]:
+  a week away, the model's call differs from the labelled photo for 12–15% of frames (21% of photos have at least one
+  such frame), so those frames hurt (19 fixed / 49 broken).
+- **Log loss (secondary; cannot carry a claim alone):** T1 −0.0083 [−0.0162, −0.0010] on the main folds, but the
+  interval includes 0 in one repeat ([−0.0371, +0.0005]), and about 10 confidently wrong photos carry the whole change
+  (stats-critic recompute). P7 cannot separate averaging from a change of river state, so this run does not show
+  whether averaging explains it. T1 changes 16 calls (6 fixed, 10 broken), a net loss in balanced accuracy.
+- **Why so few calls change (descriptive, recomputed after scoring, `results/temporal_dev_descriptives.csv`):**
+  overall, a neighbouring-day frame lands on the other side of 0.5 for 4.0–4.4% of frames (6.9% of photos have at least
+  one such frame). On the 70 photos the model gets wrong this rises to 25% (32 of 128 frames), and 28 of 69 error photos
+  with a neighbour have at least one disagreeing neighbour. But only 6 have every neighbour disagree, which the median
+  needs before it changes the call, and on correct photos the occasional flips (3.1% of frames) break some. So
+  neighbouring days do carry information about the errors; the median rule just cannot use it. This does not test the
+  earlier label-ceiling diagnosis.
+- **Deviation from the plan:** the plan's two remaining descriptives were computed after scoring, in a separate script
+  (`src/temporal_descriptives.py`, which refits the same folds). It compares each window frame with the labelled photo,
+  per frame and by class. Read literally, the plan's "photos whose window frames disagree" gives 72 of 1,155 photos with
+  both frames (6.2%) where d−1 and d+1 are on opposite sides of 0.5. The 16.7% for ice photos at d+7 is the highest of
+  12 cells. None of this affects the decision.
+- With the earlier same-hour multi-frame test (−0.002 [−0.007, +0.001]), two separate "average more frames" tests are
+  now null. Expected beforehand: likely inconclusive (max ≈ +0.0095 vs detectable +0.013–0.016). The realised CI was
+  narrower than planned (detectable difference about +0.0085), so its upper end (+0.0012) also excludes the largest
+  gain expected beforehand.
+- Minor: 7 window frames (3 of them d±1) are themselves labelled photos of another dev visit at the same gage. Same
+  gage group, so same fold: still predicted by a model that never trained on them. No locked-test, 2022-23 or fresh
+  photo was fetched (new checks in `verify_pipeline.py`).

@@ -68,6 +68,19 @@ Neither model misses a clear ice photo. The dev learning curve is still rising: 
 training sites. Sources: `results/ceiling_power.csv`, `error_breakdown.csv`, `learning_curve_dev.csv`; report
 `reports/Why ice classifier gains stall.md`.
 
+## Temporal context (2026-11-19; development data only; plan frozen first)
+| Candidate | Balanced accuracy minus single photo (95% CI) | Fixed / broken |
+|---|---|---|
+| T1: median with d−1 and d+1 noon frames (**primary**) | −0.0044 [−0.0107, +0.0012] | 6 / 10 |
+| T-pre: mean with d−1 (descriptive) | −0.0036 [−0.0116, +0.0029] | 7 / 12 |
+| P7: placebo, d−7 and d+7 (descriptive) | −0.0205 [−0.0371, −0.0032] | 19 / 49 |
+
+Decision by the frozen rule: **no gain**; T1 not adopted. Group sign test 5 for / 8 against (p = 0.58); the three fold
+runs give −0.0044, −0.0032, −0.0040. A neighbouring-day frame lands on the other side of 0.5 from the labelled photo for
+4.0–4.4% of frames (6.9% of photos have at least one; week-away frames: 12–15% of frames, 21% of photos). On the
+model's errors the rate is 25%, but only 6 of 69 error photos have every neighbour disagree, which the median needs. Sources: `results/temporal_dev_*.csv`, `temporal_dev_decision.txt`; plan
+`docs/temporal_protocol.md`.
+
 ## What is still Connor's
 - His own conclusions and the Decisions log in `notebook.md`.
 - **The blind label check** (`checks/label_check.html`, 80 photos): turns the AI's label-noise estimate into his own.
