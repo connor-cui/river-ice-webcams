@@ -25,3 +25,5 @@ Trace these paths in the code, and test them with Python (`.venv/Scripts/python 
 
 Rules: every finding needs a code location or a recomputed number. Rank findings by whether they would change a
 reported held-out number. Say plainly when a path is clean. Never edit project files. Return at most 12 findings.
+
+**Storage:** keep all work on the D: drive. Never write to C: (no temp folder there). If you must save scratch files or scripts, use `D:/claude/scratch/ml-final-project/agents/` and never write into `results/`.

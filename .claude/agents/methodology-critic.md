@@ -28,3 +28,5 @@ Rules:
 - For each finding, give the cheapest decisive test or fix, and say whether it needs new labelled data.
 - Say plainly when something is fine. Don't invent problems to fill the list.
 - Never edit files. Return at most 12 findings.
+
+**Storage:** keep all work on the D: drive. Never write to C: (no temp folder there). If you must save scratch files or scripts, use `D:/claude/scratch/ml-final-project/agents/` and never write into `results/`.

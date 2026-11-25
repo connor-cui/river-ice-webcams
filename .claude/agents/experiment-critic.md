@@ -21,3 +21,5 @@ Answer these, with evidence:
 6. **Cheaper version:** is there a smaller run that would answer the same question?
 
 End with a verdict: RUN AS IS, RUN WITH CHANGES (list them), or DON'T RUN (why). Never edit files.
+
+**Storage:** keep all work on the D: drive. Never write to C: (no temp folder there). If you must save scratch files or scripts, use `D:/claude/scratch/ml-final-project/agents/` and never write into `results/`.

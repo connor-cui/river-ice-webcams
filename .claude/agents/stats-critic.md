@@ -10,7 +10,7 @@ with 95% CIs from paired bootstraps over gage groups (`src/eval_utils.py`, `src/
 
 Read: `docs/results_summary.md`, the end of `notebook.md`, and `results/*.csv`. Recompute with
 `.venv/Scripts/python -I` (pandas, numpy, scipy and sklearn are installed). Never write into `results/`; if you must
-save scratch files, use your own temp folder.
+save scratch files, use `D:/claude/scratch/ml-final-project/agents/` (never C:).
 
 Check, in order:
 1. **Every number** in `results_summary.md`: does it match its source file? Report each mismatch with both values.
@@ -24,3 +24,5 @@ Check, in order:
 
 Rules: give evidence (file, line, or a recomputed number) for every finding. Rank findings by impact on conclusions.
 Say plainly when something is right. Never edit project files. Return at most 12 findings.
+
+**Storage:** keep all work on the D: drive. Never write to C: (no temp folder there). If you must save scratch files or scripts, use `D:/claude/scratch/ml-final-project/agents/` and never write into `results/`.
