@@ -4,7 +4,11 @@ status: active
 
 A one-page site for the River Ice project (`D:\Connor's_Drive\ml-final project`), built in the style of
 connor-cui.vercel.app: same dark page, floating pill bar, phone menu, tiles and scroll reveals, plus a light mode.
-The story section's slow fade-and-rise follows teddytennant.com. Not deployed.
+The story section's slow fade-and-rise follows teddytennant.com.
+
+Live at https://river-ice-site.vercel.app (Vercel project `river-ice-site` in the Hobby team `connors-vercel`;
+separate from `connor-cui`). Redeploy from this folder: `npx.cmd vercel deploy --prod --scope connors-vercel`.
+On Vercel, `api/live.js` lists the newest camera frames (cached 10 minutes).
 
 ## Run it (PowerShell)
 
