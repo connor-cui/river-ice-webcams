@@ -96,7 +96,7 @@ main>.shell{position:relative;z-index:1}
 .opening{position:relative;z-index:1;height:100svh;min-height:520px;display:grid;place-items:center}
 .hero-copy{display:grid;justify-items:center;gap:20px;padding:0 20px;margin-top:-8svh;text-align:center}
 .hero-name{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-weight:400;font-size:clamp(4.5rem,12vw,11rem);line-height:.95;letter-spacing:-.035em;text-shadow:0 0 48px var(--paper)}
-.hero-line{max-width:30ch;font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.45;color:var(--body);text-shadow:0 0 24px var(--paper)}
+.hero-line{max-width:34ch;text-wrap:balance;font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.45;color:var(--body);text-shadow:0 0 24px var(--paper)}
 .js:not(.still) .hero-name,.js:not(.still) .hero-line{animation:hero-in 1.6s var(--slow-ease) both}
 .js:not(.still) .hero-line{animation-delay:.35s}
 @keyframes hero-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -115,19 +115,20 @@ main>.shell{position:relative;z-index:1}
 .chapter p:not(.ch-kicker){margin-top:20px;font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.55;color:var(--body);max-width:32rem;text-shadow:0 0 20px var(--paper),0 0 4px var(--paper)}
 .ch-kicker{display:inline-flex;margin-bottom:16px;font-size:.875rem;color:var(--muted)}
 .viewfinder{display:none}
-.js.motion .journey{height:520svh}
+.js.motion .journey{height:480svh}
+@media(min-width:900px){.js.motion .chapter{max-width:min(34rem,44%)}}
 .js.motion .journey-stage{position:sticky;top:0;height:100svh;display:block;padding:0}
 .js.motion .chapter{position:absolute;left:0;top:50%;opacity:var(--o,0);transform:translateY(calc(-50% + var(--y,24px)));will-change:opacity,transform}
 .js.motion .chapter[data-at="0"]{--o:0}
 /* the camera frame that finds the frozen river in chapter three */
-.js.motion .viewfinder{display:block;position:absolute;inset:max(14svh,96px) max(4vw,24px) 12svh 46%;opacity:var(--vf,0);transform:scale(calc(1.04 - var(--vf,0) * .04));pointer-events:none}
+.js.motion .viewfinder{display:block;position:absolute;inset:max(14svh,96px) 0 12svh 52%;opacity:var(--vf,0);transform:scale(calc(1.04 - var(--vf,0) * .04));pointer-events:none}
 .vf{position:absolute;width:28px;height:28px;border:0 solid var(--primary);opacity:.8}
 .c1{top:0;left:0;border-top-width:1.5px;border-left-width:1.5px}.c2{top:0;right:0;border-top-width:1.5px;border-right-width:1.5px}
 .c3{bottom:0;left:0;border-bottom-width:1.5px;border-left-width:1.5px}.c4{bottom:0;right:0;border-bottom-width:1.5px;border-right-width:1.5px}
-.vf-stamp{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;font:.75rem/1.4 var(--mono);color:var(--primary);text-shadow:0 0 8px var(--paper)}
+.vf-stamp{position:absolute;left:12px;top:12px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;font:.75rem/1.4 var(--mono);color:var(--primary);text-shadow:0 0 8px var(--paper)}
 
 /* At a glance */
-.intro-block{padding:72px 0 8px}
+.intro-block{padding:72px 0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .stat-tile{padding:24px 24px 28px;background:var(--raised);border:1px solid var(--rule);border-radius:24px}
 .stat-tile p:not(.stat){font-size:.9375rem;line-height:1.5;color:var(--body)}
@@ -136,7 +137,7 @@ main>.shell{position:relative;z-index:1}
 
 /* Sections */
 .block{border-top:1px solid var(--rule);padding:72px 0}
-.intro-block+.block{border-top:0}
+#how+#limits{border-top:0}
 .block-head{margin-bottom:28px;max-width:46rem}
 .block-head h2{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2;letter-spacing:-.02em}
 .lede{margin-top:12px;font-size:1.0625rem;line-height:1.6;color:var(--body)}
@@ -146,6 +147,7 @@ main>.shell{position:relative;z-index:1}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .tile{display:flex;flex-direction:column;gap:6px;padding:28px;background:var(--raised);border:1px solid var(--rule);border-radius:24px;transition:translate 250ms var(--ease),scale 250ms var(--ease),background-color 250ms var(--ease),box-shadow 250ms var(--ease),border-color 250ms var(--ease)}
 .tiles.quad{grid-template-columns:repeat(4,1fr)}
+@media(min-width:1024px){.tiles.quad .tile h3{min-height:calc(2 * 1.35em)}}
 @media(max-width:1023.98px){.tiles.quad{grid-template-columns:repeat(2,1fr)}}
 .tile h3{font-size:1.0625rem;line-height:1.35;letter-spacing:-.01em}
 .tile p{font-size:.9375rem;line-height:1.55;color:var(--body);max-width:62ch}
@@ -189,7 +191,7 @@ main>.shell{position:relative;z-index:1}
 .feed-side{display:flex;flex-direction:column;gap:8px;padding:24px;background:var(--raised);border:1px solid var(--rule);border-radius:24px}
 .feed-side h3{font-size:1.125rem;line-height:1.3;letter-spacing:-.01em}
 .side-copy{font-size:.875rem;line-height:1.55;color:var(--body)}
-.history{position:relative;display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:12px;padding-bottom:1px;border-bottom:1px solid var(--rule-strong)}
+.history{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:3px;height:120px;margin-top:12px;padding-bottom:1px;border-bottom:1px solid var(--rule-strong)}
 .history::before{content:'';position:absolute;left:0;right:0;bottom:50%;border-top:1px dashed var(--rule-strong)}
 .history i{flex:1;min-width:3px;max-width:16px;height:calc(var(--p) * 100%);min-height:2px;border-radius:3px 3px 0 0;background:var(--raised-3);transform-origin:bottom;transition:transform 500ms var(--ease) calc(var(--i) * 25ms)}
 .history i.ice{background:var(--accent)}
@@ -209,11 +211,12 @@ main>.shell{position:relative;z-index:1}
 .pill-btn{height:44px;padding:0 18px;background:var(--btn);color:var(--btn-ink);font-weight:500}
 .pill-btn:active{scale:.97}
 .pill-btn[aria-pressed=true] svg{opacity:.5}
-.seg-r{margin-left:auto}
+.heat-controls-r{display:flex;flex-wrap:wrap;gap:8px 12px;margin-left:auto}
 @media(hover:hover) and (pointer:fine){.seg button:not([aria-checked=true]):hover{background:var(--raised-2);color:var(--primary)}.pill-btn:hover{background:var(--btn-hover)}}
-.heat-canvas{position:relative;aspect-ratio:2/1;border-radius:28px;overflow:hidden;background:var(--panel);border:1px solid var(--rule);touch-action:pan-y}
+.heat-canvas{position:relative;aspect-ratio:2/1;contain:paint;clip-path:inset(0 round 28px);border-radius:28px;overflow:hidden;background:var(--panel);border:1px solid var(--rule);touch-action:pan-y}
 .heat-canvas canvas{position:absolute;inset:0;width:100%;height:100%}
-.heat-readout{position:absolute;left:24px;bottom:20px;pointer-events:none}
+.heat-canvas::after{content:'';position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--panel));pointer-events:none}
+.heat-readout{position:absolute;left:24px;bottom:20px;z-index:1;pointer-events:none}
 .readout-big{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-size:clamp(2rem,4vw,3.5rem);line-height:1;letter-spacing:-.02em;color:var(--primary);font-variant-numeric:tabular-nums}
 .heat-tip{position:absolute;left:0;top:0;z-index:2;min-width:180px;max-width:260px;padding:12px 14px;border-radius:14px;background:var(--raised);border:1px solid var(--rule);box-shadow:var(--shadow-big);pointer-events:none;opacity:0;translate:0 4px;transition:opacity 160ms var(--ease),translate 160ms var(--ease);font-size:.8125rem;line-height:1.45;color:var(--body)}
 .heat-tip.on{opacity:1;translate:0 0}
@@ -229,7 +232,7 @@ main>.shell{position:relative;z-index:1}
 .bar-label{display:grid;line-height:1.3}
 .bar-name{font-size:.9375rem;color:var(--primary)}
 .bar-note{font-size:.75rem;color:var(--muted)}
-.bar-track{position:relative;height:28px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 20%)}
+.bar-track{position:relative;height:28px;background:linear-gradient(90deg,var(--rule) 1px,transparent 0) 0 0/20% 100% repeat-x,linear-gradient(var(--rule),var(--rule)) 100% 0/1px 100% no-repeat}
 .bar-fill{position:absolute;left:0;top:4px;bottom:4px;width:var(--w);border-radius:6px;background:var(--raised-3);transform-origin:left}
 .main .bar-fill{background:var(--accent)}
 .ci{position:absolute;top:50%;left:var(--l);width:calc(var(--r) - var(--l));height:0;border-top:1.5px solid var(--primary);opacity:.55}
@@ -237,7 +240,10 @@ main>.shell{position:relative;z-index:1}
 .ci::before{left:0}.ci::after{right:0}
 .bar-val{font:.875rem/1 var(--mono);color:var(--secondary);text-align:right;font-variant-numeric:tabular-nums}
 .main .bar-val,.main .bar-name{color:var(--primary);font-weight:500}
-.axis{display:flex;justify-content:space-between;margin:10px 68px 0 calc(min(220px,max(150px,25%)) + 16px);font:.75rem/1 var(--mono);color:var(--muted)}
+.axis{display:grid;grid-template-columns:minmax(150px,220px) 1fr 52px;gap:16px;margin-top:10px;font:.75rem/1 var(--mono);color:var(--muted)}
+.axis-scale{grid-column:2;position:relative;height:12px}
+.axis-scale span{position:absolute;left:calc(var(--i) * 20%);translate:-50% 0}
+.axis-scale span:first-child{translate:0}.axis-scale span:last-child{translate:-100% 0}
 .chart figcaption{margin-top:20px}
 
 /* How it works: pinned on wide screens, the steps slide sideways as you scroll (Connor's honors row) */
@@ -259,7 +265,7 @@ main>.shell{position:relative;z-index:1}
   }
 }
 @media(min-width:1024px) and (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()) and (animation-range:0% 100%){
-  html:not(.still) .slide-track{height:calc(var(--n) * 24vh + 60vh);view-timeline-name:--slide;view-timeline-axis:block}
+  html:not(.still) .slide-track{height:calc(var(--n) * 14vh + 44vh);view-timeline-name:--slide;view-timeline-axis:block}
   html:not(.still) .slide-rail{position:sticky;top:max(calc(var(--bar-bottom) + 24px),calc(50svh - 200px))}
   html:not(.still) .slide-window{margin-inline:-32px;overflow:clip;container-type:inline-size;-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
   html:not(.still) .tiles.slide-row{display:flex;width:max-content;max-width:none;padding:8px 32px;animation-name:slide;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:--slide;animation-range:contain 0% contain 100%}
@@ -285,12 +291,13 @@ main>.shell{position:relative;z-index:1}
 }}
 @media(prefers-reduced-motion:reduce){.cue svg,.live .live-tag .dot{animation:none}.tile:hover,.bar nav a:hover,.bar-cta:hover,.theme-btn:hover{translate:none;scale:none}.menu-panel{scale:1}.history i{transition:none}.frames img{transition-duration:0s}}
 
+@media(min-width:1024px){.feed-main .screen{aspect-ratio:auto;height:100%;min-height:380px}}
 @media(min-width:1800px){:root{font-size:112.5%}.shell,.journey-stage{width:min(1240px,calc(100% - 64px))}}
 @media(max-width:1023.98px){
   .feed-main{grid-template-columns:1fr}
   .history{height:88px}
   .stats{grid-template-columns:repeat(2,1fr)}
-  .seg-r{margin-left:0}
+  .heat-controls-r{margin-left:0}
 }
 @media(max-width:599.98px){.tiles,.tiles.quad{grid-template-columns:1fr}}
 
@@ -316,7 +323,7 @@ main>.shell{position:relative;z-index:1}
   .screen{aspect-ratio:4/3;border-radius:20px}
   .screen-time{display:none}
   .feed-side{padding:20px;border-radius:20px}
-  .heat-canvas{aspect-ratio:4/3.4;border-radius:20px}
+  .heat-canvas{aspect-ratio:4/3.4;border-radius:20px;clip-path:inset(0 round 20px)}
   .heat-controls{gap:8px}
   .heat-controls .seg:first-child{width:100%;overflow-x:auto;scrollbar-width:none}
   .heat-controls .seg:first-child button{flex:1;padding:0 8px}
@@ -326,9 +333,9 @@ main>.shell{position:relative;z-index:1}
   .bar-row{grid-template-columns:1fr 48px;gap:6px 12px}
   .bar-label{grid-column:1/-1}
   .bar-track{grid-column:1}
-  .axis{margin:8px 60px 0 0}
+  .axis{grid-template-columns:1fr 48px;gap:12px}
+  .axis-scale{grid-column:1}
   .js.motion .chapter{right:0}
-  .js.motion .viewfinder{inset:auto 0 8svh 0;height:34svh}
 }
 @media(max-width:419.98px){.stats{grid-template-columns:1fr}}
 @media(pointer:coarse){.foot a{min-height:44px;display:inline-flex;align-items:center}}
@@ -344,3 +351,41 @@ html:not(.js) .menu{display:none}
 /* When the light can't animate away, it scrolls off with the hero instead of staying behind the page */
 html.still .field{position:absolute;height:100svh}
 @media(prefers-reduced-motion:reduce){.field{position:absolute;height:100svh}}
+
+/* Phones and portrait tablets: chapter three moves up so the camera frame sits below it, not on it */
+@media(max-width:767.98px),(max-width:1023.98px) and (orientation:portrait){
+  .js.motion .chapter[data-at="2"]{top:calc(var(--bar-bottom) + 24px);transform:translateY(var(--y,24px))}
+  .js.motion .viewfinder{inset:auto 0 6svh 0;height:min(38svh,calc(100svh - 440px))}
+}
+/* Short landscape screens (phones on their side) */
+@media(max-height:500px){
+  .opening{min-height:0}
+  .hero-copy{margin-top:0}
+  .screen,.heat-canvas{max-height:calc(100svh - 32px)}
+  .js.motion .chapter{max-width:calc(52% - 24px)}
+  .js.motion .chapter h2{font-size:clamp(1.75rem,4vw,2.5rem)}
+  .js.motion .chapter p:not(.ch-kicker){margin-top:12px;font-size:1rem}
+  .js.motion .viewfinder{inset:64px 0 24px 56%;height:auto}
+}
+@media(max-width:767.98px){.hero-copy{margin-top:0}}
+/* Map controls: full-width rows on phones, two tidy rows on tablets */
+@media(max-width:599.98px){
+  .heat-controls{display:grid;grid-template-columns:1fr;gap:8px}
+  .heat-controls-r{display:grid;gap:8px;margin:0}
+  .heat-controls .seg{display:flex}
+  .heat-controls .seg button{flex:1;justify-content:center}
+  .heat-controls .pill-btn{justify-content:center}
+}
+@media(min-width:600px) and (max-width:1023.98px){
+  .heat-controls{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center}
+  .heat-controls>.seg:first-child{grid-column:1}
+  .heat-controls-r{grid-column:1/-1;justify-content:space-between;margin:0}
+}
+/* Camera tabs: tighter on tablets so all six fit; a fade on phones says there's more */
+@media(max-width:1023.98px){.feed-cams [role=tab]{padding:10px}}
+@media(max-width:767.98px){.feed-cams{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}}
+/* Touch screens: 44px targets */
+@media(pointer:coarse){.seg button{height:44px}.feed-cams [role=tab]{min-height:44px}.play{width:44px;height:44px}.scrub{height:44px}}
+
+/* the story's last screen already has room below its text, so the stats follow closer */
+.js.motion .intro-block{padding-top:8px}

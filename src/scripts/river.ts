@@ -26,7 +26,7 @@ function river(n: number) {
 
 const VS = `
 attribute vec3 aP; attribute vec4 aR;
-uniform float uTime, uFlow, uFreeze, uAway, uAspect, uDpr, uSize, uYaw, uLift, uInk;
+uniform float uTime, uFlow, uFreeze, uAway, uAspect, uDpr, uSize, uYaw, uLift, uInk, uShift;
 varying float vA; varying vec3 vC; varying float vInk;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
@@ -70,7 +70,7 @@ void main() {
   vec3 v = p - cam;
   v = vec3(cy * v.x + sy * v.z, v.y, -sy * v.x + cy * v.z);
   float X = v.x, Y = v.y * cos(ph) - v.z * sin(ph), D = -v.y * sin(ph) - v.z * cos(ph);
-  gl_Position = vec4(X * 1.75 / uAspect, Y * 1.75 - .18, 0., max(D, .01)) ;
+  gl_Position = vec4(X * 1.75 / uAspect + uShift * max(D, .01), Y * 1.75 - .18, 0., max(D, .01));
   gl_PointSize = uSize * uDpr * (.5 + aR.y) * (2.6 / max(D, .3));
   float far = smoothstep(17., 6.5, D) * step(.2, D);
   float glint = step(.965, aR.z) * (1. - ice) * (.5 + .5 * wave);
@@ -115,7 +115,7 @@ async function start(cv: HTMLCanvasElement) {
   const attr = (name: string, data: Float32Array, size: number) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); };
   attr('aP', pos, 3); attr('aR', rnd, 4);
   const U = (name: string) => gl.getUniformLocation(prog, name);
-  const u = {time: U('uTime'), flow: U('uFlow'), freeze: U('uFreeze'), away: U('uAway'), aspect: U('uAspect'), dpr: U('uDpr'), size: U('uSize'), yaw: U('uYaw'), lift: U('uLift'), ink: U('uInk')};
+  const u = {time: U('uTime'), flow: U('uFlow'), freeze: U('uFreeze'), away: U('uAway'), aspect: U('uAspect'), dpr: U('uDpr'), size: U('uSize'), yaw: U('uYaw'), lift: U('uLift'), ink: U('uInk'), shift: U('uShift')};
   gl.enable(gl.BLEND);
 
   let ink = 0;
@@ -132,7 +132,7 @@ async function start(cv: HTMLCanvasElement) {
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     gl!.viewport(0, 0, cv.width, cv.height);
   }
-  const cur = {freeze: story.freeze, away: story.away, mx: 0, lift: 0};
+  const cur = {freeze: story.freeze, away: story.away, mx: 0, lift: 0, shift: story.shift};
   let mx = 0, flow = 0;
   addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; }, {passive: true});
 
@@ -148,6 +148,7 @@ async function start(cv: HTMLCanvasElement) {
     gl!.uniform1f(u.yaw, cur.mx * .12);
     gl!.uniform1f(u.lift, cur.lift);
     gl!.uniform1f(u.ink, ink);
+    gl!.uniform1f(u.shift, cur.shift);
     gl!.drawArrays(gl!.POINTS, 0, n);
   }
 
@@ -168,6 +169,7 @@ async function start(cv: HTMLCanvasElement) {
     cur.away += (story.away - cur.away) * k;
     cur.mx += (mx - cur.mx) * k * .5;
     cur.lift += (story.hero * .25 - cur.lift) * k;
+    cur.shift += (story.shift - cur.shift) * k;
     flow += dt * .42 * Math.pow(1 - cur.freeze, 1.5);
     draw(now);
     if (cur.away > .995 && done()) { running = false; gl!.clear(gl!.COLOR_BUFFER_BIT); return; }

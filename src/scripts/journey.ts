@@ -3,7 +3,7 @@
 // It also publishes how far along the story is, which the river reads to freeze and then let go.
 // AI-assisted (Claude), 2026-11-29
 
-export const story = {progress: 0, freeze: 0, finder: 0, away: 0, hero: 0};
+export const story = {progress: 0, freeze: 0, finder: 0, away: 0, hero: 0, shift: 0};
 
 const root = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('still');
@@ -13,7 +13,7 @@ const section = document.querySelector<HTMLElement>('.journey');
 const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
 const finder = document.querySelector<HTMLElement>('.viewfinder');
 const heroCopy = document.querySelector<HTMLElement>('.hero-copy');
-const centers = [0.07, 0.34, 0.6, 0.85];
+const centers = [0.07, 0.34, 0.6, 0.88];
 
 if (!still && section) {
   root.classList.add('motion');
@@ -28,11 +28,14 @@ if (!still && section) {
     // the ice grows from the banks across the first half of the story; fully frozen by the camera chapter
     story.freeze = smooth(-0.12, 0.5, p);
     story.finder = smooth(0.46, 0.54, p) * (1 - smooth(0.68, 0.76, p));
-    story.away = smooth(0.76, 1.0, p);
+    story.away = smooth(0.8, 1.12, p);
+    // wide screens: once the story starts, the river slides right, out from under the text and into the camera frame
+    const wide = innerWidth >= 900 || (innerHeight <= 500 && innerWidth > innerHeight);
+    story.shift = wide ? smooth(-0.2, 0.08, p) * (innerWidth >= 900 ? 0.4 : 0.55) : 0;
     chapters.forEach((c, i) => {
       const k = centers[i];
       const inn = smooth(k - 0.17, k - 0.05, p);
-      const out = i === chapters.length - 1 ? smooth(0.97, 1.06, p) : smooth(k + 0.07, k + 0.17, p);
+      const out = i === chapters.length - 1 ? 0 : smooth(k + 0.07, k + 0.17, p);
       c.style.setProperty('--o', (inn * (1 - out)).toFixed(3));
       c.style.setProperty('--y', `${((1 - inn) * 28 - out * 28).toFixed(1)}px`);
     });

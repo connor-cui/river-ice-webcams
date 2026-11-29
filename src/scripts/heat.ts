@@ -51,8 +51,9 @@ if (box) {
     return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
   };
   const views: Record<string, number[]> = {
-    all: bounds([[-124.6, 49.2], [-67, 49.2], [-124.6, 40.6], [-67, 40.6], [-95, 49.4], [-95, 40.2]].map((p) => proj(p as [number, number])!) as [number, number][], 16),
-    mw: bounds([[-97.5, 48.6], [-82.6, 48.6], [-97.5, 42.2], [-82.6, 42.2]].map((p) => proj(p as [number, number])!) as [number, number][], 12),
+    // real extremes of the northern states: Cape Flattery, the Northwest Angle, Quoddy Head, and a southern edge
+    all: bounds([[-124.7, 48.38], [-95.15, 49.38], [-66.95, 44.81], [-124.2, 40.4], [-75, 40.4], [-100, 40.3]].map((p) => proj(p as [number, number])!) as [number, number][], 18),
+    mw: bounds([[-97.5, 48.6], [-82.6, 48.6], [-97.5, 42.2], [-82.6, 42.2]].map((p) => proj(p as [number, number])!) as [number, number][], 28),
   };
 
   const state = {month: '1', metric: 'p' as 'p' | 'ice', zoom: 'all'};
@@ -72,9 +73,8 @@ if (box) {
   }
 
   function size() {
-    const r = wrap.getBoundingClientRect();
     dpr = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
+    W = wrap.clientWidth; H = wrap.clientHeight;   // the content box: the border isn't drawn on
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     heat.width = Math.round(W / 2); heat.height = Math.round(H / 2);   // half resolution: the blobs are soft anyway
   }
@@ -83,7 +83,8 @@ if (box) {
   function fit(v: number[]) {
     const bw = v[2] - v[0], bh = v[3] - v[1];
     const k = Math.min(W / bw, H / bh);
-    return {k, x: (W - bw * k) / 2 - v[0] * k, y: (H - bh * k) / 2 - v[1] * k};
+    // spare height goes below the map (it fades out there), not above it
+    return {k, x: (W - bw * k) / 2 - v[0] * k, y: Math.min(28, (H - bh * k) / 2) - v[1] * k};
   }
 
   function draw() {
