@@ -285,7 +285,7 @@ main>.shell{position:relative;z-index:1}
   html:not(.still) .rise{animation-name:fade-rise;animation-timing-function:ease-out;animation-fill-mode:both;animation-timeline:view();animation-range:entry 10% cover 30%}
   html:not(.still) .tile,html:not(.still) .stat-tile{animation-name:fade-rise;animation-timing-function:ease-out;animation-fill-mode:both;animation-timeline:view();animation-range:entry 0% cover 15%}
   html:not(.still) .feed,html:not(.still) .heat,html:not(.still) .rise-card{animation-name:open-card;animation-timing-function:ease-out;animation-fill-mode:both;animation-timeline:view();animation-range:entry 0% cover 25%}
-  html:not(.still) .bar-fill{animation-name:grow-x;animation-timing-function:cubic-bezier(.23,1,.32,1);animation-fill-mode:both;animation-timeline:view();animation-range:entry 30% cover 45%}
+  html:not(.still) .bar-fill{animation-name:grow-x;animation-timing-function:cubic-bezier(.23,1,.32,1);animation-fill-mode:both;animation-timeline:view();animation-range:entry 0% entry 100%}
   @keyframes grow-in{from{transform:scale(.94) translateY(32px)}to{transform:none}}
   @keyframes fade-rise{from{transform:translateY(16px)}to{transform:none}}
   @keyframes open-card{from{clip-path:inset(24px -40px -40px round 28px)}to{clip-path:inset(-40px -40px -40px round 28px)}}
