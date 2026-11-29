@@ -27,8 +27,10 @@ def pretty(name):
         words = words[:-1]                       # trailing state code
     out = []
     for i, w in enumerate(words):
-        lw = w.lower()
-        if i and lw in SMALL:
+        lw = {"nr": "near", "abv": "above", "bl": "below", "blw": "below"}.get(w.lower(), w.lower())
+        if lw != w.lower():
+            out.append(lw)
+        elif i and lw in SMALL:
             out.append(lw)
         elif w.isupper() or w.islower():
             out.append(w.capitalize())
@@ -51,8 +53,6 @@ def main():
     network = []
     where = {}
     for c in cams.itertuples():
-        if c.lat < 25:   # Hawaii and territories: not on this map
-            continue
         where[c.camId] = (c.camName, c.stateAbrv, round(c.lat, 4), round(c.lng, 4))
         network.append([round(c.lng, 4), round(c.lat, 4)])
 

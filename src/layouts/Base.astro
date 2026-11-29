@@ -33,7 +33,7 @@ const moon = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-h
   </nav>
 </div>
 <main id="main" tabindex="-1"><slot name="hero"/><div class="shell"><slot/></div></main>
-<footer class="foot shell"><p>Made by Connor Cui. Photos: U.S. Geological Survey river cameras (public domain). Labels: USGS field measurements.</p><a href={home}>Back to Connor’s site</a></footer>
+<footer class="foot shell"><p>Made by Connor Cui. Photos: U.S. Geological Survey cameras (public domain). Labels: USGS field measurements.</p><a href={home}>Back to Connor’s site</a></footer>
 <script>
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,17 +62,17 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
   if (!saved) applyTheme(e.matches ? 'light' : 'dark', false);
 });
 
-// Section links glide through the page instead of jumping (same timing as Connor's site).
-const ease = (t: number) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// Section links glide through the page instead of jumping. The story link lands on its first chapter.
+import {scrollToY} from '../scripts/smooth';
 function glide(target: HTMLElement) {
   const bar = Math.max(...['.bar', '.menu-btn'].map((q) => document.querySelector(q)?.getBoundingClientRect().bottom ?? 0));
-  const aim = target.dataset.glide === 'top' ? target : (target.querySelector('h2') ?? target);
-  const to = Math.max(0, aim.getBoundingClientRect().top + scrollY - (target.dataset.glide === 'top' ? 0 : bar + 24));
-  if (reduce.matches) { scrollTo(0, to); return; }
-  const from = scrollY, dist = to - from, dur = Math.min(1100, Math.max(420, Math.abs(dist) * 0.25));
-  const t0 = performance.now();
-  const step = (now: number) => { const k = Math.min(1, (now - t0) / dur); scrollTo(0, from + dist * ease(k)); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  if (target.dataset.glide === 'top') {
+    const first = Number(target.dataset.firstY);
+    scrollToY(Number.isFinite(first) && first > 0 ? first : target.getBoundingClientRect().top + scrollY);
+    return;
+  }
+  const aim = target.querySelector('h2') ?? target;
+  scrollToY(aim.getBoundingClientRect().top + scrollY - bar - 24);
 }
 const markScrolled = () => {
   root.classList.toggle('scrolled', scrollY > 40);

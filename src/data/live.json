@@ -1,5 +1,5 @@
 {
- "listed": "2026-11-29T06:29:34.595Z",
+ "listed": "2026-11-29T17:15:55.367Z",
  "cams": {
   "MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN": [
    {
@@ -91,6 +91,26 @@
     "key": "720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-28T22-00-08Z.jpg",
     "t": "2026-11-28T22:00:08.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-28T22-00-08Z.jpg"
+   },
+   {
+    "key": "720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T14-00-06Z.jpg",
+    "t": "2026-11-29T14:00:06.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T14-00-06Z.jpg"
+   },
+   {
+    "key": "720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T15-00-12Z.jpg",
+    "t": "2026-11-29T15:00:12.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T15-00-12Z.jpg"
+   },
+   {
+    "key": "720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T16-00-16Z.jpg",
+    "t": "2026-11-29T16:00:16.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T16-00-16Z.jpg"
+   },
+   {
+    "key": "720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T17-00-03Z.jpg",
+    "t": "2026-11-29T17:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN/MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN___2026-11-29T17-00-03Z.jpg"
    }
   ],
   "WI_Chippewa_River_near_Bruce": [
@@ -178,6 +198,26 @@
     "key": "720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-28T22-00-04Z.jpg",
     "t": "2026-11-28T22:00:04.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-28T22-00-04Z.jpg"
+   },
+   {
+    "key": "720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T14-00-02Z.jpg",
+    "t": "2026-11-29T14:00:02.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T14-00-02Z.jpg"
+   },
+   {
+    "key": "720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T15-00-03Z.jpg",
+    "t": "2026-11-29T15:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T15-00-03Z.jpg"
+   },
+   {
+    "key": "720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T16-00-02Z.jpg",
+    "t": "2026-11-29T16:00:02.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T16-00-02Z.jpg"
+   },
+   {
+    "key": "720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T17-00-02Z.jpg",
+    "t": "2026-11-29T17:00:02.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Chippewa_River_near_Bruce/WI_Chippewa_River_near_Bruce___2026-11-29T17-00-02Z.jpg"
    }
   ],
   "MI_River_Rouge_at_Detroit": [
@@ -265,6 +305,31 @@
     "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-28T21-00-01Z.jpg",
     "t": "2026-11-28T21:00:01.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-28T21-00-01Z.jpg"
+   },
+   {
+    "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T13-00-02Z.jpg",
+    "t": "2026-11-29T13:00:02.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T13-00-02Z.jpg"
+   },
+   {
+    "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T14-00-03Z.jpg",
+    "t": "2026-11-29T14:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T14-00-03Z.jpg"
+   },
+   {
+    "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T15-00-03Z.jpg",
+    "t": "2026-11-29T15:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T15-00-03Z.jpg"
+   },
+   {
+    "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T16-00-02Z.jpg",
+    "t": "2026-11-29T16:00:02.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T16-00-02Z.jpg"
+   },
+   {
+    "key": "720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T17-00-03Z.jpg",
+    "t": "2026-11-29T17:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MI_River_Rouge_at_Detroit/MI_River_Rouge_at_Detroit___2026-11-29T17-00-03Z.jpg"
    }
   ],
   "SD_James_River_at_Columbia": [
@@ -357,6 +422,26 @@
     "key": "720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-28T22-03-22Z.jpg",
     "t": "2026-11-28T22:03:22.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-28T22-03-22Z.jpg"
+   },
+   {
+    "key": "720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T14-00-03Z.jpg",
+    "t": "2026-11-29T14:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T14-00-03Z.jpg"
+   },
+   {
+    "key": "720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T15-00-01Z.jpg",
+    "t": "2026-11-29T15:00:01.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T15-00-01Z.jpg"
+   },
+   {
+    "key": "720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T16-00-03Z.jpg",
+    "t": "2026-11-29T16:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T16-00-03Z.jpg"
+   },
+   {
+    "key": "720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T17-00-03Z.jpg",
+    "t": "2026-11-29T17:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/SD_James_River_at_Columbia/SD_James_River_at_Columbia___2026-11-29T17-00-03Z.jpg"
    }
   ],
   "MN_Knife_River_Near_Two_Harbors": [
@@ -444,6 +529,26 @@
     "key": "720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-28T22-00-08Z.jpg",
     "t": "2026-11-28T22:00:08.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-28T22-00-08Z.jpg"
+   },
+   {
+    "key": "720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T14-00-03Z.jpg",
+    "t": "2026-11-29T14:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T14-00-03Z.jpg"
+   },
+   {
+    "key": "720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T15-00-12Z.jpg",
+    "t": "2026-11-29T15:00:12.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T15-00-12Z.jpg"
+   },
+   {
+    "key": "720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T16-00-03Z.jpg",
+    "t": "2026-11-29T16:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T16-00-03Z.jpg"
+   },
+   {
+    "key": "720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T17-00-03Z.jpg",
+    "t": "2026-11-29T17:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Knife_River_Near_Two_Harbors/MN_Knife_River_Near_Two_Harbors___2026-11-29T17-00-03Z.jpg"
    }
   ],
   "MN_Buffalo_River_near_Dilworth": [
@@ -536,6 +641,26 @@
     "key": "720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-28T22-00-02Z.jpg",
     "t": "2026-11-28T22:00:02.000Z",
     "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-28T22-00-02Z.jpg"
+   },
+   {
+    "key": "720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T14-00-07Z.jpg",
+    "t": "2026-11-29T14:00:07.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T14-00-07Z.jpg"
+   },
+   {
+    "key": "720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T15-00-12Z.jpg",
+    "t": "2026-11-29T15:00:12.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T15-00-12Z.jpg"
+   },
+   {
+    "key": "720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T16-00-03Z.jpg",
+    "t": "2026-11-29T16:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T16-00-03Z.jpg"
+   },
+   {
+    "key": "720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T17-00-03Z.jpg",
+    "t": "2026-11-29T17:00:03.000Z",
+    "url": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Buffalo_River_near_Dilworth/MN_Buffalo_River_near_Dilworth___2026-11-29T17-00-03Z.jpg"
    }
   ]
  }
