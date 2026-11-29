@@ -1,0 +1,155 @@
+---
+import Base from '../layouts/Base.astro';
+import heat from '../data/heat.json';
+import feed from '../data/feed_cameras.json';
+import live from '../data/live.json';
+
+// Numbers come from the project's results (ml-final project/docs/results_summary.md and results/*.csv).
+const models = [
+  {name: 'Freezing degree days', note: 'weather only', ba: .626, lo: .542, hi: .707},
+  {name: 'Month of the year', note: 'calendar only', ba: .768, lo: .686, hi: .844},
+  {name: 'ResNet-18 probe', note: 'image', ba: .857, lo: .768, hi: .924},
+  {name: 'ResNet-18 fine-tuned', note: 'image, seed 0', ba: .867},
+  {name: 'DINOv2 + logistic regression', note: 'image, this project', ba: .941, lo: .901, hi: .975, main: true},
+];
+const X = (v: number) => ((v - .5) / .5) * 100; // the chart starts at 0.5, a coin flip
+const steps = [
+  ['A crew visits the river', 'USGS field crews write down what the river looks like when they measure it: “Ice - Cover”, “Clear” and so on. Those notes become the labels.'],
+  ['Find the photo', 'For each visit, the camera frame taken closest to it. 1,815 visits had a usable daylight photo near the visit time.'],
+  ['Clean it up', 'Crop off the camera’s text overlay, then drop night, fog and blank frames with simple brightness and sharpness checks.'],
+  ['Turn it into numbers', 'DINOv2, a vision model Meta trained on millions of images, turns each photo into a list of features. It isn’t retrained.'],
+  ['Make the call', 'A logistic regression reads those features and gives a score from 0 to 1. Above 0.5 means ice.'],
+  ['Test on new rivers', '39 gages at least 10 km from any training gage were locked away before any model was built, then scored once.'],
+];
+const checks = [
+  ['+0.014', 'Does a random split inflate it?', 'Splitting by photo instead of by river adds only 0.014 (0.917 vs 0.903). A model that never looks at the photo drops from 0.73 to 0.50 under the same change.'],
+  ['0.916', 'Does it hold in another year?', 'Winter 2022–23, which no model saw. Most of those photos are from rivers used in development, so this tests the year, not the place.'],
+  ['0.87–0.90', 'Is it looking at the water?', 'Shown only the water, it still scores 0.87–0.90; shown only the banks, 0.73–0.79. When water is swapped between photos, the call follows the water 69% of the time.'],
+  ['10 of 120', 'Are the labels right?', 'In a blind check, 10 of 120 photos labelled “Ice - Cover” showed open water. Open-water labels were about 99% right.'],
+];
+const limits = [
+  ['Northern USGS cameras only', 'Every photo is from a USGS camera in the northern US or Alaska, taken in daylight between November and April.'],
+  ['Two classes', 'It was trained on full ice cover against clear water. Shore ice and slush in between are outside what it learned.'],
+  ['The labels are field notes', 'A crew’s note and a photo up to an hour apart don’t always agree. About 8% of ice labels showed open water.'],
+  ['One more winter to go', 'The real test is the 2026–27 winter, scored once after May 31, 2027, with nothing tuned on it.'],
+];
+const months = [['11', 'Nov'], ['12', 'Dec'], ['1', 'Jan'], ['2', 'Feb'], ['3', 'Mar'], ['4', 'Apr']];
+const first = feed[0];
+const firstFrames = (live.cams as Record<string, {url: string; t: string}[]>)[first.id] ?? [];
+const fmt = (n: number) => n.toLocaleString('en-US');
+---
+<Base title="River Ice · Connor Cui" description="A model that reads USGS river webcams and tells ice from open water, tested on rivers it never saw.">
+<Fragment slot="hero">
+<canvas class="field" aria-hidden="true"></canvas>
+<section class="opening" aria-labelledby="title">
+  <div class="hero-copy">
+    <h1 id="title" class="hero-name">River Ice</h1>
+    <p class="hero-line">A model that reads USGS river webcams and tells ice from open water</p>
+  </div>
+  <a class="cue" href="#problem" aria-hidden="true" tabindex="-1">Scroll down <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+</section>
+
+<!-- The problem, told over the hero's light: the river flows, freezes, a camera finds it, and the light lets go.
+     Each chapter fades and rises in as you scroll (after teddytennant.com). Without JS or with reduced motion,
+     the four chapters are plain stacked text. -->
+<section class="journey" id="problem" tabindex="-1" aria-label="The problem" data-glide="top">
+  <div class="journey-stage">
+    <div class="viewfinder" aria-hidden="true"><span class="vf c1"></span><span class="vf c2"></span><span class="vf c3"></span><span class="vf c4"></span>
+      <p class="vf-stamp"><span class="dot"></span>{first.name} · {firstFrames.at(-1)?.t.slice(0, 16).replace('T', ' ') ?? ''} UTC</p></div>
+    <div class="chapter" data-at="0"><p class="ch-kicker">The problem</p><h2>Rivers freeze from the edges in</h2><p>River ice can jam a channel and flood the towns along it, and it makes boating and crossing dangerous. Knowing where the ice is matters every winter.</p></div>
+    <div class="chapter" data-at="1"><h2>Someone has to go and look</h2><p>USGS crews check ice by hand, one river at a time. From October 2023 to April 2026 they noted ice on 6,991 flow measurements at 2,668 sites.</p></div>
+    <div class="chapter" data-at="2"><h2>Cameras are already watching</h2><p>{fmt(heat.network.length)} USGS webcams sit on cold-region rivers, many taking a photo every hour. Nobody has time to read them all.</p></div>
+    <div class="chapter" data-at="3"><h2>So I taught a model to read them</h2><p>Each crew visit labels the photo taken closest to it. A model learns ice from open water on those photos, then gets tested on rivers it never saw.</p></div>
+  </div>
+</section>
+</Fragment>
+
+<section class="intro-block" id="intro" aria-label="At a glance">
+  <ul class="stats">
+    <li class="stat-tile"><p class="stat" data-count="1815">1,815</p><p>labelled photos, each matched to a crew visit</p></li>
+    <li class="stat-tile"><p class="stat" data-count={heat.cameras}>{heat.cameras}</p><p>river cameras in {heat.states} states</p></li>
+    <li class="stat-tile"><p class="stat">0.941</p><p>balanced accuracy on rivers it never saw</p></li>
+    <li class="stat-tile"><p class="stat">+0.17</p><p>better than guessing from the month alone</p></li>
+  </ul>
+</section>
+
+<section class="block" id="live" tabindex="-1" aria-labelledby="live-title">
+  <div class="block-head"><h2 id="live-title" class="rise">Live from the rivers</h2>
+  <p class="lede rise">The newest daylight frames from six of the cameras, straight from USGS, played back like a time-lapse. Pick a river.</p></div>
+  <div class="feed" data-feed data-snapshot={JSON.stringify(live)} data-cams={JSON.stringify(feed)}>
+    <div class="feed-cams" role="tablist" aria-label="River cameras">{feed.map((c, i) => <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-cam={c.id}><span class="tab-name">{c.short}</span><span class="tab-sub">{c.state}</span></button>)}</div>
+    <div class="feed-main">
+      <figure class="screen">
+        <div class="frames">{firstFrames.length ? <img src={firstFrames.at(-1)!.url} alt={`Newest photo from the ${first.name} camera`} class="on" decoding="async"/> : null}</div>
+        <figcaption class="screen-top"><span class="live-tag"><span class="dot"></span><span data-live-label>Live</span></span><span class="screen-time" data-time></span></figcaption>
+        <div class="screen-bottom">
+          <button type="button" class="play" data-play aria-label="Pause"><svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="i-play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg></button>
+          <input class="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Frame" data-scrub/>
+          <span class="screen-count" data-count-label></span>
+        </div>
+      </figure>
+      <aside class="feed-side" aria-label="What the model said about this river">
+        <p class="meta">This river, past winters</p>
+        <h3 data-side-name>{first.name}</h3>
+        <p class="side-copy">The model runs offline in Python, so it hasn’t scored these live frames. Each bar is a labelled photo from this camera and the model’s ice score for it.</p>
+        <div class="history" data-history role="img" aria-label="Model ice scores for this camera's labelled photos"></div>
+        <p class="history-key"><span><i class="k-ice"></i>Crew said ice</span><span><i class="k-open"></i>Crew said open</span><span class="k-line">0.5 line</span></p>
+        <p class="side-foot" data-side-foot></p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="block wide-block" id="map" tabindex="-1" aria-labelledby="map-title">
+  <div class="block-head"><h2 id="map-title" class="rise">Where the rivers froze</h2>
+  <p class="lede rise">Each glow is a camera. The brighter it is, the more ice showed up there that month, pooled over four winters (2022–23 to 2025–26). Switch between what the model saw and what the crews wrote down.</p></div>
+  <div class="heat" data-heat data-heat-src={JSON.stringify(heat)}>
+    <div class="heat-controls">
+      <div class="seg" role="radiogroup" aria-label="Month">{months.map(([v, l], i) => <button type="button" role="radio" aria-checked={i === 2 ? 'true' : 'false'} data-month={v}>{l}</button>)}<button type="button" role="radio" aria-checked="false" data-month="all">All</button></div>
+      <button type="button" class="pill-btn" data-heat-play aria-pressed="false"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg><span>Play the winter</span></button>
+      <div class="seg seg-r" role="radiogroup" aria-label="What to show"><button type="button" role="radio" aria-checked="true" data-metric="p">Model</button><button type="button" role="radio" aria-checked="false" data-metric="ice">USGS crews</button></div>
+      <div class="seg" role="radiogroup" aria-label="Zoom"><button type="button" role="radio" aria-checked="true" data-zoom="all">Whole map</button><button type="button" role="radio" aria-checked="false" data-zoom="mw">Upper Midwest</button></div>
+    </div>
+    <div class="heat-canvas"><canvas aria-hidden="true"></canvas><div class="heat-tip" role="status" aria-live="polite"></div>
+      <div class="heat-readout"><p class="readout-big" data-readout-big></p><p class="meta" data-readout></p></div>
+    </div>
+    <div class="heat-legend"><span>Open water</span><span class="ramp" aria-hidden="true"></span><span>Ice</span><span class="legend-note meta">{fmt(heat.network.length)} cameras shown as dots; {heat.cameras} have labelled photos</span></div>
+    <p class="sr-only">Table version: in each month, the share of labelled photos showing ice was {months.map(([v, l]) => `${l} ${Math.round((heat.months as any)[v].ice * 100)}%`).join(', ')}.</p>
+  </div>
+</section>
+
+<section class="block" id="results" tabindex="-1" aria-labelledby="results-title">
+  <div class="block-head"><h2 id="results-title" class="rise">How well it works</h2>
+  <p class="lede rise">Balanced accuracy on the 209 locked test photos from 39 rivers no model saw while it was built. Balanced accuracy averages how often it’s right on ice and on open water, so 0.5 is a coin flip. Lines show 95% intervals.</p></div>
+  <figure class="chart rise-card">
+    <ol class="bars">{models.map((m) => <li class:list={['bar-row', {main: m.main}]}>
+      <span class="bar-label"><span class="bar-name">{m.name}</span><span class="bar-note">{m.note}</span></span>
+      <span class="bar-track"><span class="bar-fill" style={`--w:${X(m.ba)}%`}></span>{m.lo && <span class="ci" style={`--l:${X(m.lo)}%;--r:${X(m.hi!)}%`}></span>}</span>
+      <span class="bar-val">{m.ba.toFixed(3)}</span>
+    </li>)}</ol>
+    <div class="axis" aria-hidden="true"><span>0.5</span><span>0.6</span><span>0.7</span><span>0.8</span><span>0.9</span><span>1.0</span></div>
+    <figcaption class="meta">Test set: 209 photos, 62 with ice. Intervals are bootstrapped over rivers. The fine-tuned ResNet’s interval wasn’t computed for seed 0; its 3-seed mean is 0.885.</figcaption>
+  </figure>
+  <h3 class="sub-h rise">Checks on that number</h3>
+  <ul class="tiles quad">{checks.map(([n, q, a]) => <li class="tile"><p class="stat sm">{n}</p><h3>{q}</h3><p>{a}</p></li>)}</ul>
+</section>
+
+<section class="block" id="how" tabindex="-1" aria-labelledby="how-title" style={`--n:${steps.length}`}>
+<div class="slide-track"><div class="slide-rail">
+  <div class="block-head"><h2 id="how-title" class="rise">How it works</h2></div>
+  <div class="slide-window"><ol class="tiles slide-row" tabindex="0" aria-label="Steps">{steps.map(([h, p], i) => <li class="tile step"><p class="step-n">{i + 1}</p><h3>{h}</h3><p>{p}</p></li>)}</ol></div>
+  <div class="slide-progress" aria-hidden="true"><span></span></div>
+</div></div>
+</section>
+
+<section class="block" id="limits" tabindex="-1" aria-labelledby="limits-title">
+  <div class="block-head"><h2 id="limits-title" class="rise">What it can’t tell you yet</h2></div>
+  <ul class="tiles quad">{limits.map(([h, p]) => <li class="tile"><h3>{h}</h3><p>{p}</p></li>)}</ul>
+</section>
+</Base>
+<script>
+import '../scripts/river.ts';
+import '../scripts/journey.ts';
+import '../scripts/feed.ts';
+import '../scripts/heat.ts';
+</script>
