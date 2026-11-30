@@ -28,6 +28,7 @@ test + 2022-23; built by `build_v3.py`). `--model v1` is the frozen DINOv2-small
 .venv\Scripts\python.exe src\try_model.py --camera ND_Souris_River_near_Westhope --date 2025-01-15 --days 3
 .venv\Scripts\python.exe src\try_model.py --camera ND_Red_River_of_the_North_at_Fargo --latest
 .venv\Scripts\python.exe src\try_model.py --image C:\path\to\photo.jpg
+.venv\Scripts\python.exe src\try_model.py --camera WI_Wolf_River_at_New_London --date 2025-01-01 --days 90 --model v1 --season
 ```
 `--camera` downloads that camera's daylight photos from the public USGS bucket and crops the overlay text the same
 way as the project; the page says whether the model ever trained on that river. The model file is
@@ -39,7 +40,7 @@ USGS cameras, in daylight, Nov–Apr, full ice cover vs clear water.
 
 **Next real test (after 2027-05-31):** `src/confirm_winter.py` (plan: `docs/winter_2026_27_protocol.md`) scores v1 vs v2 once on the 2026-27 winter.
 
-**All key numbers in one place:** `docs/results_summary.md`. **Depth round (calibration, conformal review flag, label noise, phenology code):** `docs/depth_results.md`; blind noise audit: open `checks/noise_audit.html`. **Label check for Connor:** run `src/make_label_check.py`, open `checks/label_check.html`, then `src/compare_label_check.py checks/label_check_connor.csv`. **Blind review of the 19 never-reviewed dev errors (with 19 margin-matched decoys):** run `src/make_error_review.py`, open `checks/error_review.html`, save the answers as `checks/error_review_connor.csv`, then `src/compare_error_review.py`. **Every metric, v1 vs v2 (exploratory):** `src/all_metrics.py` -> `results/v1_v2_all_metrics.csv`.
+**All key numbers in one place:** `docs/results_summary.md`. **Depth round (calibration, conformal review flag, label noise, daily ice state; what was adopted: `src/v1_uncertainty.py`):** `docs/depth_results.md`; blind noise audit: open `checks/noise_audit.html`. **Label check for Connor:** run `src/make_label_check.py`, open `checks/label_check.html`, then `src/compare_label_check.py checks/label_check_connor.csv`. **Blind review of the 19 never-reviewed dev errors (with 19 margin-matched decoys):** run `src/make_error_review.py`, open `checks/error_review.html`, save the answers as `checks/error_review_connor.csv`, then `src/compare_error_review.py`. **Every metric, v1 vs v2 (exploratory):** `src/all_metrics.py` -> `results/v1_v2_all_metrics.csv`.
 
 ## Run order (from the `src` folder, with `..\.venv\Scripts\python.exe`)
 Every download is cached in `data/raw/cache/`, so re-running **with that cache** costs no requests and gives

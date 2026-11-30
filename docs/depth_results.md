@@ -88,5 +88,23 @@ noon-frame model matches the crew label about as well as the photo-level test (0
 days as the locked test (a different frame of the same day), so this is not new evidence; the HMM adds nothing there.
 The other ~13,700 days have no crew label: their only check is the loose USGS proxy above.
 
+## What was adopted (2026-11-30, after the results)
+Rule for adopting: the method passed its frozen rule **and** there is a clear reason it should work (not a single
+lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of-fold v1 scores only;
+`models/v1_uncertainty.json`) and shown by `src/try_model.py --model v1` (and `--season`).
+
+| Method | Adopted? | Why |
+|---|---|---|
+| Platt calibration | **yes** | passed (Brier CI < 0); a linear probe is expected to need only a small monotone fix |
+| 95% class-conditional conformal set | **yes** | coverage held on unseen gages at both α; guarantee follows from the method |
+| Learn-then-Test review flag (0.19) | **yes**, replaces 0.194 for v1 | passed (3.5% held-out error); errors are known to sit near 0.5 |
+| Sticky HMM daily ice state | **yes** | passed (daily BA +0.031, CI > 0); ice lasts weeks, so one-day flips are mostly errors |
+| HMM ice-on / ice-off dates | shown with a warning only | not better than a plain threshold (rule not met) |
+| Label-noise rates (α, β) | reported, not used in the model | a measurement; waits for Connor's noise audit |
+| Noise-robust / pruned retraining | **no** | no gain (ablation) |
+| Usability gate | **no** | rule narrowly not met; same photos used to fit it |
+| Breakup-noise claim, USGS-later sign | **no** | not shown / opposite sign |
+| Patch maps, SigLIP zero-shot | not built | untested; patch maps have no region labels to check them against |
+
 ## E. Not run
 Patch maps (linear-probe CAM) and the zero-shot SigLIP baseline need a Colab re-embedding.
