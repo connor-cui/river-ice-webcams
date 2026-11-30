@@ -84,8 +84,9 @@ Notes. The HMM's gain is in day-to-day agreement and in removing flicker (4.3 â†
 the season dates, where all four methods sit about 10â€“12 days from the USGS proxy and none is clearly best. The
 USGS proxy is loose (amendment 1: "estimated" flow, not seen ice), so a ~10-day date error is partly the reference.
 The predicted "USGS ice-off is later" did not show; the point estimate has the opposite sign. On crew visit days the
-noon-frame model already matches the crew label as well as the photo-level test (0.946), so this is an
-out-of-sample check on three new winters, and the HMM adds nothing there.
+noon-frame model matches the crew label about as well as the photo-level test (0.946). These are the same visit
+days as the locked test (a different frame of the same day), so this is not new evidence; the HMM adds nothing there.
+The other ~13,700 days have no crew label: their only check is the loose USGS proxy above.
 
 ## E. Not run
 Patch maps (linear-probe CAM) and the zero-shot SigLIP baseline need a Colab re-embedding.
