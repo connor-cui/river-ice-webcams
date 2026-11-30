@@ -1,0 +1,55 @@
+
+== A1 calibration (Platt on dev OOF logit; v1) ==
+Platt slope 1.187, intercept -0.968 (slope > 1: raw scores slightly underconfident; negative intercept: the class-weighted probe is centred on a 50% prior, the dev ice share is 21%)
+  raw: Brier 0.0520, log loss 0.2106, ECE 0.0746, BA 0.9309
+  Platt: Brier 0.0436, log loss 0.1712, ECE 0.0258, BA 0.9106
+  Brier after - before -0.0084 [-0.0150, -0.0013] -> calibration helps
+
+== A2 class-conditional conformal (calibrated on dev OOF; v1) ==
+  α=0.05: ice coverage 0.970 [0.935, 1.000] target ≥ 0.92 -> True
+  α=0.05: open coverage 0.945 [0.914, 0.972] target ≥ 0.92 -> True
+  α=0.05: singleton 0.935, both labels 0.065, empty 0.000
+  α=0.1: ice coverage 0.949 [0.894, 0.990] target ≥ 0.87 -> True
+  α=0.1: open coverage 0.921 [0.879, 0.953] target ≥ 0.87 -> True
+  α=0.1: singleton 0.998, both labels 0.000, empty 0.002
+
+== A3 Learn-then-Test review threshold (dev OOF; v1; target selective error ≤ 5%, δ = 0.1) ==
+  frozen threshold |p-0.5| ≥ 0.19: dev coverage 0.884, dev selective error 0.0410
+  gage-level Hoeffding half-width at δ=0.1 with 177 groups: 0.081 (why the bound is stated for independent photos)
+  held-out pooled: coverage 0.923, selective error 0.0350 [0.0151, 0.0605] (all-photo error 0.0624); flagged 36 photos hold 14 of 29 errors -> transfers
+  locked test: coverage 0.952, selective error 0.0352 [0.0129, 0.0629] (all-photo error 0.0574); flagged 10 photos hold 5 of 12 errors -> transfers
+  winter 2022-23: coverage 0.898, selective error 0.0348 [0.0041, 0.0741] (all-photo error 0.0664); flagged 26 photos hold 9 of 17 errors -> transfers
+  held-out v1 raw: AURC 0.0306, AUGRC 0.0160
+  held-out v1 Platt: AURC 0.0174, AUGRC 0.0113
+
+== A4 what the flag catches (held-out, AI verdicts) ==
+  flagged errors: {'photo agrees with label (model error)': 5, 'unusable': 4, 'partial': 4, 'photo contradicts label': 1}
+  unflagged errors: {'photo contradicts label': 7, 'partial': 5, 'photo agrees with label (model error)': 2, 'unusable': 1}
+
+== B1 noise rates from AI verdicts (held-out, usable photos) ==
+  alpha = P(photo open | label ice): 0.127 (8/63); Wilson [0.066, 0.231]; gage bootstrap [0.030, 0.259]
+  beta = P(photo ice | label open): 0.015 (5/323); Wilson [0.007, 0.036]; gage bootstrap [0.003, 0.031]
+
+== B2 confident learning on dev OOF (no verdicts used) ==
+  estimated alpha 0.035, beta 0.018 (thresholds ice 0.815, open 0.856); flagged 29 dev photos
+  among 191 dev photos with a verdict: flagged 29, of which 12 contradict the label; unflagged contradicting 13
+  same estimator on held-out: alpha 0.020, beta 0.019 vs verdicts 0.127, 0.015
+
+== B3 season-dependent noise (held-out ice-labelled usable photos) ==
+  Mar-Apr 0.286 (2/7) vs Nov-Feb 0.107 (6/56); difference +0.179 [-0.154, +0.497] -> not shown
+  by month: 1: 1/20, 2: 3/20, 3: 2/6, 4: 0/1, 11: 1/3, 12: 1/13
+
+== B4 noise-corrected BA (held-out, v1) ==
+  flip rates by true class: rho+ 0.083, rho- 0.025
+  BA vs USGS label (all held-out) 0.9309; Menon-corrected clean BA 0.9830
+  clear photos only (verdict I/O, n=386): BA vs USGS label 0.9512, vs photo verdict 0.9748
+
+== B6 noise-robust training (ablation; held-out labels reused, disclosed) ==
+  C=0.01; forward rates rho+ 0.064 rho- 0.009 (from dev confident learning); pruned 29 dev photos
+  base refit: BA vs label 0.9309; vs verdict 0.9748
+  forward: BA vs label 0.9360 (+0.0051 [+0.0000, +0.0188]); vs verdict 0.9748 (+0.0000 [+0.0000, +0.0000]) -> ablation only
+  pruned: BA vs label 0.9222 (-0.0087 [-0.0293, +0.0124]); vs verdict 0.9763 (+0.0015 [-0.0036, +0.0074]) -> ablation only
+
+== C usability gate (held-out pool, grouped 5-fold CV) ==
+  51 unusable of 465. AUROC embedding gate 0.855 [0.732, 0.946]; simple image stats 0.411; difference +0.445 [+0.309, +0.569] -> not shown
+  dropping the 10% most-likely-unusable: 28 of the 47 dropped are unusable; v1 BA vs label 0.9309 -> 0.9422

@@ -101,3 +101,12 @@ errors (MN − M 0.000 [−0.17, +0.16]); dev cannot tell the two rules apart. T
 - His own conclusions and the Decisions log in `notebook.md`.
 - **The blind label check** (`checks/label_check.html`, 80 photos): turns the AI's label-noise estimate into his own.
 - Rewriting `docs/limitations_draft.md` in his own words.
+
+## Depth round (2026-11-30; plan frozen first)
+Independent re-check: 0.941 reproduces exactly; no shared gage, camera, image or visit; label-permutation control
+0.496. Calibration (Platt on dev): held-out Brier 0.052 → 0.044 (−0.008 [−0.015, −0.001]). Class-conditional conformal
+coverage holds on held-out gages (α 0.05: ice 0.970, open 0.945). Learn-then-Test review threshold (|p − 0.5| ≥ 0.19,
+fixed on dev): held-out selective error 0.035 [0.015, 0.061] at 92% coverage; the 7.7% flagged hold 14 of 29 errors.
+Label noise on held-out clear photos (AI verdicts): α 0.127 (8/63), β 0.015 (5/323); confident learning finds only
+α ≈ 0.02–0.035. Breakup effect not shown (7 Mar–Apr photos). Noise-robust training: no gain. Usability gate AUROC
+0.855 [0.732, 0.946]. Sources: `results/depth_*`; details `docs/depth_results.md`; plan `docs/depth_protocol.md`.

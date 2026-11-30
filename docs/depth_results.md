@@ -1,0 +1,72 @@
+# Depth round: results (2026-11-30)
+
+<!-- AI-assisted (Claude), 2026-11-30, see ai_log.md. Plan: docs/depth_protocol.md (committed a4e9ed0 before any run).
+Numbers: results/depth_verify.csv, results/depth_results.csv, results/depth_summary.txt. Facts only; conclusions are Connor's. -->
+
+Scope: v1 (DINOv2-S CLS probe), dev out-of-fold scores and held-out scores (locked test 209 + winter 2022-23 256 =
+465 photos, 63 + 31 gage groups). Bootstraps resample gage groups (2,000). "Verdict" = Claude's blind photo verdict,
+**not yet checked by a person**.
+
+## 0. Independent re-check of the 0.941 (`depth_verify.py`)
+| Check | Result |
+|---|---|
+| Recomputed locked-test BA | 0.9405 [0.903, 0.974] |
+| Refit of v1 from cached embeddings | max probability difference 0.00001, 0 call flips |
+| Shared image / site / group / camera / visit between dev and test | 0 / 0 / 0 / 0 / 0 |
+| Nearest dev gage to a test gage | 10.25 km (median 40.7 km) |
+| Label permutation control (dev labels shuffled by whole gage, 20 runs) | mean 0.496 (max 0.715) |
+| Most similar dev photo per test photo (cosine) | 6 test photos above dev's 99th percentile; all are look-alike scenes on different rivers (e.g. Redwood R. vs Clearwater R., MN). BA without them 0.939 |
+| BA dropping AI-"unusable" photos / clear photos where the photo agrees with the label | 0.955 (n 184) / 0.996 (n 162) |
+
+## A. Calibration and a certified review flag
+| Item | Result | Frozen rule |
+|---|---|---|
+| Platt scaling (fit on dev OOF) | slope 1.19, intercept −0.97. Held-out Brier 0.0520 → 0.0436 (−0.0084 [−0.0150, −0.0013]); ECE 0.075 → 0.026; log loss 0.211 → 0.171 | **helps** (CI < 0) |
+| Class-conditional conformal, α = 0.05 | held-out coverage ice 0.970 [0.935, 1.000], open 0.945 [0.914, 0.972]; 93.5% single-label sets, 6.5% "both" | **transfers** |
+| Class-conditional conformal, α = 0.10 | ice 0.949 [0.894, 0.990], open 0.921 [0.879, 0.953]; 99.8% single-label | **transfers** |
+| Learn-then-Test threshold (dev): accept if \|p − 0.5\| ≥ 0.19 | dev coverage 0.884, dev selective error 0.041 (90% upper bound ≤ 5%, photos treated as independent) | — |
+| Same threshold, held-out pooled | coverage 0.923; selective error 0.035 [0.015, 0.061] vs 0.062 on all photos; the 36 flagged photos (7.7%) hold 14 of 29 errors | **transfers** (≤ 5%) |
+| Locked test / winter 2022-23 | 0.035 at 95% coverage / 0.035 at 90% coverage | — |
+| Gage-level guarantee | Hoeffding half-width 0.081 with 177 dev groups: too loose to certify per gage | stated as a limit |
+| What the flagged errors are (AI verdicts) | 5 model errors, 4 partial, 4 unusable, 1 label-contradicted. Unflagged errors: 7 label-contradicted, 5 partial, 2 model errors, 1 unusable | descriptive |
+
+Notes. Calibrated probabilities lower BA at 0.5 (0.931 → 0.911) because they move toward the true 21% ice share;
+the decision rule stays the raw 0.5 cut, which is the balanced-accuracy cut. AURC / AUGRC: raw 0.031 / 0.016,
+Platt 0.017 / 0.011 (not comparable as "the same classifier": the Platt cut at 0.5 makes different calls). The flag
+mostly catches the model's own mistakes and ambiguous photos; the confidently-wrong cases are mostly photos whose
+USGS label disagrees with the photo, which no confidence score can find.
+
+## B. Label noise
+| Item | Result | Frozen rule |
+|---|---|---|
+| α = P(photo open \| label ice), held-out usable photos | 0.127 (8/63), Wilson [0.066, 0.231], gage bootstrap [0.030, 0.259] | — |
+| β = P(photo ice \| label open) | 0.015 (5/323), Wilson [0.007, 0.036] | — |
+| Confident learning, dev OOF (no verdicts) | α 0.035, β 0.018; 29 dev photos flagged, 12 of the 191 verdict-checked dev photos are flagged and contradict the label, 13 contradicting photos are missed. On held-out: α 0.020 vs 0.127 from verdicts | descriptive: CL **underestimates** α about 4–6× |
+| Breakup effect (Mar–Apr vs Nov–Feb wrong-label rate, ice-labelled) | 0.286 (2/7) vs 0.107 (6/56); +0.179 [−0.154, +0.497] | **not shown** (only 7 Mar–Apr photos) |
+| Noise-corrected BA | vs USGS label 0.931 (all held-out); Menon-corrected 0.983; on clear photos 0.951 vs label and 0.975 vs the photo verdict | both reported |
+| Forward-corrected LR (ablation) | BA vs label +0.005 [+0.000, +0.019]; vs verdict +0.000 (no call changed) | ablation only |
+| Confident-learning-pruned LR (ablation) | vs label −0.009 [−0.029, +0.012]; vs verdict +0.002 [−0.004, +0.007] | ablation only |
+
+Notes. α here (8/63) counts only photos judged clearly ice or open; the earlier 10 of 120 (8.3%) counted every
+ice-labelled photo including partial and unusable ones. The model-based (Menon) correction is higher than the
+design-based one, as expected when label errors fall on photos that are also hard for the model. The confident-
+learning gap means the wrong ice labels are mostly *not* near the decision boundary: the model confidently says
+"open" on many of them. **Human check:** `checks/noise_audit.html` (311 photos, 12 strata of label × v1 call ×
+season; no labels, scores or verdicts shown; answers saved as `checks/noise_audit_connor.csv`, key in
+`checks/noise_audit_key.csv`). The design-based clean accuracy and the breakup test both wait for those labels.
+
+## C. Usability gate (exploratory)
+AUROC 0.855 [0.732, 0.946] (51 unusable of 465, grouped 5-fold CV), vs 0.411 for grey-level / sharpness / hour
+statistics (difference +0.445 [+0.309, +0.569]). Rule (lower bound > 0.75 **and** beats the baseline): **not met**,
+narrowly, on the lower bound. Dropping the 10% most-likely-unusable photos removes 28 unusable photos of 47 and
+raises v1's BA against the label from 0.931 to 0.942 (descriptive; same photos used to fit the gate).
+
+## D. Sequence layer (code only)
+`src/depth_phenology.py`: daily mean logits by local day, sticky two-state HMM (forward-backward + Viterbi, tempered
+scaled likelihoods, missing days allowed), ice-on/ice-off from 7-day runs, threshold / persistence / PELT baselines,
+and the USGS daily-value "Ice" qualifier query (new OGC API). 6 synthetic tests in `tests/test_depth_phenology.py`
+pass (on simulated seasons the HMM finds both dates within 6 days in total on average and never adds ice runs over
+the raw threshold). Not run on real data: it needs full-winter frames and DINOv2 weights.
+
+## E. Not run
+Patch maps (linear-probe CAM) and the zero-shot SigLIP baseline need a Colab re-embedding.
