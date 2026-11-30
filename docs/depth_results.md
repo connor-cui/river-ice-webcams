@@ -61,12 +61,31 @@ statistics (difference +0.445 [+0.309, +0.569]). Rule (lower bound > 0.75 **and*
 narrowly, on the lower bound. Dropping the 10% most-likely-unusable photos removes 28 unusable photos of 47 and
 raises v1's BA against the label from 0.931 to 0.942 (descriptive; same photos used to fit the gate).
 
-## D. Sequence layer (code only)
-`src/depth_phenology.py`: daily mean logits by local day, sticky two-state HMM (forward-backward + Viterbi, tempered
-scaled likelihoods, missing days allowed), ice-on/ice-off from 7-day runs, threshold / persistence / PELT baselines,
-and the USGS daily-value "Ice" qualifier query (new OGC API). 6 synthetic tests in `tests/test_depth_phenology.py`
-pass (on simulated seasons the HMM finds both dates within 6 days in total on average and never adds ice runs over
-the raw threshold). Not run on real data: it needs full-winter frames and DINOv2 weights.
+## D. Sequence layer: daily ice state and season dates (`depth_phenology_run.py`)
+Data: the 39 locked-test cameras, winters 2023-24 to 2025-26 (15 Oct to 15 May), one noon frame per day: 75
+camera-winters on 35 cameras, 14,074 frames, 13,882 pass QC. Re-embedding check: cosine with stored embeddings
+1.000000 (min of 20). v1 refit on all dev + Platt; HMM settings frozen before scoring (protocol D). Reference 1 is
+the USGS daily qualifier proxy of amendment 1; 69 camera-winters on 33 gages have > 100 reference days.
+
+| Item | Result | Frozen rule |
+|---|---|---|
+| Daily BA vs USGS proxy (mean over camera-winters) | threshold 0.797, 3-day persistence 0.800, PELT 0.793, **HMM 0.828** (κ 0.543 / 0.548 / 0.558 / 0.587) | — |
+| Paired daily BA, HMM − threshold | **+0.031 [+0.014, +0.047]** | **HMM agrees better day to day** (CI > 0) |
+| Ice runs per winter | threshold 4.3, persistence 1.6, PELT 0.8, HMM 1.1 (USGS: 88% of winters have an ice period) | descriptive |
+| Date error vs USGS, ice-on / ice-off (MAE days) | threshold 10.0 / 12.6; HMM 11.1 / 11.5; PELT 10.6 / 10.3 | — |
+| Paired date MAE, HMM − threshold (pooled, n 92) | −1.3 [−3.4, +1.3] | **not shown** |
+| Pre-stated sign: USGS ice-off − camera ice-off | −2.3 d [−8.3, +2.8] (predicted positive) | **prediction not supported** |
+| USGS ice-on − camera ice-on | −4.6 d [−10.9, +0.6] | descriptive |
+| Both or neither find a sustained ice period | 0.78 | descriptive |
+| Crew visit days (reference 2, 183 visits) | single noon frame BA 0.946, HMM posterior 0.950 (same 182 days: 0.950) | descriptive |
+| Sensitivity (stay 0.95–0.995, temper 0.25–1, k 3–14) | mean ice-on day moves 53.5–57.1, ice-off 145.3–148.2, runs per winter 0.9–1.4 | robust |
+
+Notes. The HMM's gain is in day-to-day agreement and in removing flicker (4.3 → 1.1 ice runs per winter), not in
+the season dates, where all four methods sit about 10–12 days from the USGS proxy and none is clearly best. The
+USGS proxy is loose (amendment 1: "estimated" flow, not seen ice), so a ~10-day date error is partly the reference.
+The predicted "USGS ice-off is later" did not show; the point estimate has the opposite sign. On crew visit days the
+noon-frame model already matches the crew label as well as the photo-level test (0.946), so this is an
+out-of-sample check on three new winters, and the HMM adds nothing there.
 
 ## E. Not run
 Patch maps (linear-probe CAM) and the zero-shot SigLIP baseline need a Colab re-embedding.

@@ -109,4 +109,4 @@ coverage holds on held-out gages (α 0.05: ice 0.970, open 0.945). Learn-then-Te
 fixed on dev): held-out selective error 0.035 [0.015, 0.061] at 92% coverage; the 7.7% flagged hold 14 of 29 errors.
 Label noise on held-out clear photos (AI verdicts): α 0.127 (8/63), β 0.015 (5/323); confident learning finds only
 α ≈ 0.02–0.035. Breakup effect not shown (7 Mar–Apr photos). Noise-robust training: no gain. Usability gate AUROC
-0.855 [0.732, 0.946]. Sources: `results/depth_*`; details `docs/depth_results.md`; plan `docs/depth_protocol.md`.
+0.855 [0.732, 0.946]. Season layer on 3 new winters of the 39 test cameras (75 camera-winters, 13,882 noon frames): a sticky HMM agrees better with the USGS daily ice proxy than the raw threshold (daily BA 0.828 vs 0.797, +0.031 [+0.014, +0.047]) and cuts ice runs per winter 4.3 → 1.1; ice-on/off dates are about 11 days from the USGS proxy for every method (HMM vs threshold −1.3 [−3.4, +1.3] d, not shown); predicted "USGS ice-off later" not supported (−2.3 [−8.3, +2.8] d). Sources: `results/depth_*`; details `docs/depth_results.md`; plan `docs/depth_protocol.md`.
