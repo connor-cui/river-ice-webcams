@@ -20,6 +20,12 @@ Notes:
   Your own photos are not cropped unless you pass --crop-top N.
 - REVIEW marks photos with P(ice) within 0.194 of 0.5 (the review flag's frozen dev threshold, set for v2; added
   2026-11-19, AI-assisted (Claude)): a person should look at these.
+- With --model v1 (the only model whose uncertainty was tested, depth round 2026-11-30, AI-assisted (Claude)):
+  each photo also gets a calibrated P(ice), a 95% answer set ("ice", "open" or "ice or open"), and REVIEW uses the
+  Learn-then-Test threshold 0.19 (held-out error 3.5% on the photos it accepts). See src/v1_uncertainty.py.
+- --season (v1 only): with --camera, --date and --days, also gives a daily ice state per day from a sticky HMM and
+  the ice-on / ice-off dates (7-day runs). The daily state matched USGS records better than a plain threshold; the
+  dates were no more accurate than a plain threshold (about 11 days from USGS on average).
 - P(ice) >= 0.5 is called ice. The model was tested on rivers it never saw (balanced accuracy 0.94 on the locked
   test), but only on northern-US USGS cameras in daylight, Nov-Apr, with full ice cover vs clear water. Shore ice,
   night photos, fog, snow on the lens, or other kinds of cameras are outside what it was tested on.
@@ -185,10 +191,10 @@ def seen_status(cam, version="v3"):
 
 
 # ------------------------------------------------------------------ output
-def write_page(rows, title, note):
+def write_page(rows, title, note, season_html=""):
     (TRY / "images").mkdir(parents=True, exist_ok=True)
     cards = []
-    for i, (name, im, p) in enumerate(rows):
+    for i, (name, im, p, extra) in enumerate(rows):
         fn = f"images/{i:03d}.jpg"
         im.save(TRY / fn, quality=90)                    # a copy to keep; the page embeds its own
         buf = io.BytesIO()
@@ -198,10 +204,10 @@ def write_page(rows, title, note):
         fn = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
         call = "ICE" if p >= 0.5 else "open water"
         col = "#2a78d6" if p >= 0.5 else "#1baf7a"
-        if abs(p - 0.5) <= REVIEW_MARGIN:                # doubtful: suggest a person looks (review flag, Amendment 4)
+        if (extra is None and abs(p - 0.5) <= REVIEW_MARGIN) or (extra and extra[1]):   # doubtful: a person should look
             call += " · REVIEW"
         cards.append(f'<figure><img src="{fn}" alt="{html.escape(name)}"><figcaption><b style="color:{col}">{call}</b>'
-                     f' &nbsp;P(ice) = {p:.2f}<div class="bar"><span style="width:{p * 100:.0f}%;background:{col}">'
+                     f' &nbsp;P(ice) = {p:.2f}{html.escape(extra[0]) if extra else ""}<div class="bar"><span style="width:{p * 100:.0f}%;background:{col}">'
                      f'</span></div><small>{html.escape(name)}</small></figcaption></figure>')
     page = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Ice or open water</title><style>
@@ -211,11 +217,36 @@ figure{{margin:0;background:#fff;border:1px solid #e4e3df;border-radius:8px;over
 img{{width:100%;display:block}} figcaption{{padding:8px 10px}} small{{color:#52514e}}
 .bar{{height:6px;background:#eee;border-radius:3px;margin:6px 0}} .bar span{{display:block;height:6px;border-radius:3px}}
 p{{color:#52514e;max-width:70ch}}</style></head><body><h2>{html.escape(title)}</h2><p>{html.escape(note)}</p>
-<div class="grid">{''.join(cards)}</div><p>Threshold 0.5. REVIEW = P(ice) within {REVIEW_MARGIN:.3f} of 0.5: on development
+{season_html}<div class="grid">{''.join(cards)}</div><p>Threshold 0.5. REVIEW = P(ice) within {REVIEW_MARGIN:.3f} of 0.5: on development
 data the 8% most doubtful photos held 44% of the model's errors (set for v2; a guide only for v1 and v3). Images: USGS
 NIMS webcams, public domain.</p></body></html>"""
     (TRY / "index.html").write_text(page, encoding="utf-8")
     return TRY / "index.html"
+
+
+def run_season(cam, frames, p):
+    """Daily ice state for the camera (v1_uncertainty.season); prints it, saves tryit/season.csv, returns HTML."""
+    import v1_uncertainty as vu
+    cams = pd.read_csv(ROOT / "data" / "interim" / "cameras_cold.csv")
+    tz = cams.set_index("camId").tz.get(cam, "America/Chicago")
+    times = [pd.to_datetime(n.split("___")[-1].rsplit(".", 1)[0], format="%Y-%m-%dT%H-%M-%SZ", utc=True)
+             for n, _ in frames]
+    tab, ev = vu.season(times, p, tz)
+    if len(tab) and tab.ice.iloc[0] == 1 and ev["ice_on"] == tab.day.iloc[0]:
+        ev["ice_on"] = f"before {ev['ice_on']} (already ice on the first day)"
+    if len(tab) and tab.ice.iloc[-1] == 1 and ev["ice_off"] is None and ev["ice_on"] is not None:
+        ev["ice_off"] = f"after {tab.day.iloc[-1]} (still ice on the last day)"
+    TRY.mkdir(exist_ok=True)
+    tab.to_csv(TRY / "season.csv", index=False)
+    print(f"season: ice-on {ev['ice_on']}, ice-off {ev['ice_off']}, ice days {ev['ice_days']}, "
+          f"ice runs {ev['ice_runs']} -> {TRY / 'season.csv'}")
+    strip = "".join(f'<span title="{d} P(ice) {q:.2f}" style="display:inline-block;width:6px;height:22px;'
+                    f'background:{"#2a78d6" if s else "#1baf7a"};opacity:{0.35 if n == 0 else 1}"></span>'
+                    for d, q, s, n in zip(tab.day, tab.p_hmm, tab.ice, tab.n_photos))
+    return (f'<h3>Daily ice state (sticky HMM, model v1)</h3><div>{strip}</div><p>Blue = ice, green = open, faded = no '
+            f'photo that day. Ice-on {ev["ice_on"]}, ice-off {ev["ice_off"]} (runs of 7+ days). Dates were about 11 '
+            f'days from USGS records on average, no better than a plain threshold; the day-by-day state agreed '
+            f'with USGS better (depth round D).</p>')
 
 
 def main():
@@ -232,6 +263,8 @@ def main():
     ap.add_argument("--model", choices=["v1", "v2", "v3"], default="v3",
                     help="v3 = DINOv2-B CLS+mean trained on all 1,815 labelled photos (default, best for use); "
                          "v1 = frozen DINOv2-S model (the one scored in the results); v2 = v3's recipe on dev only")
+    ap.add_argument("--season", action="store_true",
+                    help="v1 only: daily ice state (sticky HMM) and ice-on/off dates over --days from --date")
     ap.add_argument("--no-open", action="store_true", help="don't open the page in a browser")
     a = ap.parse_args()
 
@@ -242,6 +275,12 @@ def main():
         c["in_project"] = c.camId.map(s).fillna("not used")
         print(c[["camId", "stateAbrv", "newestImageDT", "in_project"]].sort_values("camId").to_string(index=False))
         return 0
+    if a.season:
+        if not (a.camera and a.date) or a.days < 14:
+            sys.exit("--season needs --camera, --date and --days 14 or more.")
+        if a.model != "v1":
+            print("--season uses model v1 (the only model it was tested with).")
+            a.model = "v1"
     if a.rebuild_model:
         {"v1": build_model, "v2": build_model_v2, "v3": lambda: __import__("build_v3").save_model_only()}[a.model]()
     if a.camera:
@@ -260,14 +299,24 @@ def main():
     m = load_model(a.model)
     X = embed([im for _, im in frames], a.model)
     p = m["clf"].predict_proba(m["features"].transform(X))[:, 1]
-    for (name, _), pi_ in zip(frames, p):
-        print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {'REVIEW' if abs(pi_ - 0.5) <= REVIEW_MARGIN else '      '}  {name}")
+    extras = [None] * len(p)
+    if a.model == "v1":
+        import v1_uncertainty as vu
+        pk = vu.load()
+        extras = [(f" · calibrated {float(vu.calibrate(q, pk)):.2f} · 95% set: {vu.answer_set(q, pk)}", vu.review(q, pk))
+                  for q in p]
+    for (name, _), pi_, ex in zip(frames, p, extras):
+        rv = ex[1] if ex else abs(pi_ - 0.5) <= REVIEW_MARGIN
+        print(f"{pi_:5.2f}  {'ICE ' if pi_ >= 0.5 else 'open'}  {'REVIEW' if rv else '      '}  {name}{ex[0] if ex else ''}")
+    season_html = ""
+    if a.season:
+        season_html = run_season(a.camera, frames, p)
     note += {"v1": " Model v1: frozen DINOv2-small probe (the one scored in the results).",
              "v2": " Model v2: DINOv2-base [CLS + mean patch] probe on dev data (better on dev; no measurable "
                    "difference on held-out data).",
              "v3": " Model v3: DINOv2-base [CLS + mean patch] trained on all 1,815 labelled photos (river-grouped "
                    "cross-validation estimate 0.93; no untouched test data is left for it)."}[a.model]
-    page = write_page([(n, im, float(q)) for (n, im), q in zip(frames, p)], title, note)
+    page = write_page([(n, im, float(q), ex) for (n, im), q, ex in zip(frames, p, extras)], title, note, season_html)
     print(f"-> {page}")
     if not a.no_open:
         webbrowser.open(page.as_uri())

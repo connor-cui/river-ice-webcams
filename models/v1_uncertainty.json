@@ -1,0 +1,16 @@
+{
+  "platt_slope": 1.186793695615074,
+  "platt_intercept": -0.9682342311358897,
+  "alpha": 0.05,
+  "q_open": 0.5454683303833008,
+  "q_ice": 0.7454302906990051,
+  "ltt_margin": 0.19,
+  "hmm": {
+    "prior": 0.212,
+    "stay": 0.98,
+    "temper": 0.5,
+    "p0_ice": 0.1
+  },
+  "k_run": 7,
+  "source": "dev out-of-fold p_v1; see docs/depth_results.md"
+}
