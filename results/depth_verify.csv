@@ -1,0 +1,9 @@
+check,value,detail
+1 recomputed test BA,0.9405,"[0.903, 0.974] seed 7"
+2 refit reproduces scored probabilities,1.0341906862776362e-05,max |diff|; 0 call flips; C=0.01; missing keys 0+0
+3a shared ids dev/test,0.0,"{'image_key': 0, 'site': 0, 'group': 0, 'camera': 0, 'field_visit_id': 0}"
+3b nearest dev gage to each test gage (km),10.25,min; median 40.7; n test gages located 39
+"4 nearest-dev cosine, test photos",0.763,"median; max 0.9105; dev-vs-other-group median 0.7612, 99th pct 0.8762; test photos above dev 99th pct: 6"
+5 permuted-label test BA (20 runs),0.4959,mean; max 0.715; real model 0.941
+"6 BA, drop unusable (U)",0.9546,n 184; verdict coverage of test 100% (AI verdicts)
+"6 BA, clear only, photo agrees with label",0.9959,n 162; verdict coverage of test 100% (AI verdicts)

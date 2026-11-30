@@ -1,0 +1,65 @@
+# Depth round: plan frozen before running (2026-11-30)
+
+<!-- AI-assisted (Claude), 2026-11-30, see ai_log.md. Background: reports/Deeper methods for ice classifier.md -->
+
+Goal: add methods that give the paper new claims, not a higher score. The model is frozen: v1 (DINOv2-S CLS probe)
+is the primary model; v2 (DINOv2-B CLS+mean) is reported alongside. Nothing here refits a model on held-out
+photos or changes the scored test results. Every rule below is fixed before any number in this round is seen.
+
+Data used: `results/error_analysis_predictions.csv` (dev out-of-fold p_v1 and p_c3; held-out p_v1 for the locked
+test and winter 2022-23), `results/photo_verdicts.csv` (AI verdicts I/O/P/U; all 465 held-out photos have one, dev
+only a biased 14%), cached embeddings in `data/improve/`. Units for every bootstrap: gage group, 2,000 resamples.
+"Held-out" = locked test + winter 2022-23 (465 photos), pooled unless stated. The fresh set has no cached
+embeddings or p_c3 and is left out.
+
+## A. Calibration and a certified review flag (CPU)
+1. **Calibration.** Fit Platt scaling (logistic on the logit) on dev out-of-fold p_v1. Report on held-out: Brier,
+   log loss, equal-mass ECE (10 bins) before and after, with paired gage-bootstrap CIs.
+   *Rule:* "calibration helps" only if the Brier difference (after − before) has CI upper bound < 0.
+2. **Class-conditional (Mondrian) conformal sets** at α = 0.05 and 0.10, calibrated on dev out-of-fold scores
+   (nonconformity = 1 − p(true label), quantile per class). Report on held-out: coverage per class (against the
+   USGS label), share of singleton / both-label sets. *Rule:* "coverage transfers" if held-out per-class coverage
+   ≥ 1 − α − 0.03 for both classes at both α (point estimate), CIs shown.
+3. **Learn-then-Test review threshold.** Score = |p − 0.5|. On dev out-of-fold, pick the smallest abstention
+   threshold whose Clopper–Pearson 90% upper bound (δ = 0.1, fixed-sequence test from strict to loose) on
+   selective error among accepted photos is ≤ 5%. Report the dev coverage, then held-out selective error and
+   coverage at that frozen threshold, with gage-bootstrap CIs, plus AURC and AUGRC (risk = error against the USGS
+   label). State that the bound assumes independent photos; also report the gage-level Hoeffding half-width.
+   *Rule:* "certified flag transfers" if held-out selective error ≤ 5% (point estimate).
+4. **What the flag catches.** Using AI verdicts on held-out photos, split flagged errors into: photo agrees with
+   label (model error), photo contradicts label, partial, unusable. Descriptive.
+
+## B. Label noise (CPU; AI verdicts until a person checks them)
+1. **Noise rates from verdicts** on held-out photos (the only fully verdicted sets): α = P(verdict open | label
+   ice), β = P(verdict ice | label open), among usable photos (I/O). Wilson CIs and gage-bootstrap CIs.
+2. **Cross-check with confident learning** on dev out-of-fold p_v1 (per-class thresholds = mean self-confidence):
+   estimated flip rates vs B1. Descriptive; expected to underestimate α if flips sit near the boundary.
+3. **Season-dependent noise.** Logistic regression of [verdict open] on [month = March/April] among held-out
+   ice-labelled usable photos, gage-bootstrap CI on the odds ratio and on the rate difference.
+   *Rule:* claim "ice labels disagree with the photo more at breakup" only if the rate-difference CI excludes 0.
+4. **Noise-corrected BA.** Menon affine correction of held-out BA using B1's α, β (model-based) vs BA against the
+   verdict itself on clear photos (design-based, AI verdicts). Both reported; the gap is described, not tested.
+5. **Human-check sheet.** Build a stratified sample (label × v1 prediction × season) of about 320 photos for Connor
+   to label blind (`checks/noise_audit.html`). No labels are made by Claude; results wait for his labels.
+6. **Noise-robust training (ablation).** Natarajan-weighted and forward-corrected logistic regression on the v1
+   embeddings, refit on all dev with B2's rates (from dev only), scored on held-out against the AI verdict on clear
+   photos and against the USGS label. *Rule:* adopt only if the paired BA difference vs v1 against the verdict has
+   CI lower bound > 0 on held-out; otherwise ablation only. (Held-out labels are reused here; disclosed.)
+
+## C. Usability gate (CPU, exploratory)
+Labels: verdict U vs I/O/P on the 465 held-out photos. Model: logistic regression on DINOv2-B CLS+mean embeddings,
+5-fold CV grouped by gage within the held-out pool; baselines: grey-level mean, std and Laplacian variance (already
+computed), local hour. Report CV AUROC with gage-bootstrap CI and v1's held-out BA on photos predicted usable at the
+threshold that removes 10% of photos. *Rule:* "gate works" if AUROC CI lower bound > 0.75 and it beats the best
+simple baseline by a CI that excludes 0.
+
+## D. Sequence / phenology layer (needs downloads; code only now)
+Sticky two-state HMM over daily mean logits (stay 0.98, sweep 0.95–0.995), forward-backward posteriors, 7-day runs
+for ice-on/off, PELT and threshold+persistence baselines; validation against USGS daily-value "Ice" qualifiers from
+`api.waterdata.usgs.gov/ogcapi/v1/collections/daily` and human daily labels. Code and synthetic-data tests are
+written now. Running it needs (a) full-winter frames from the public S3 bucket and (b) DINOv2 weights; both are
+downloads that wait for Connor's OK. Hyperparameters are fixed on development gages only.
+
+## E. Patch maps and zero-shot baseline (Colab; not run in this round)
+Linear-probe CAM on the mean-patch part of the CLS+mean probe and a SigLIP zero-shot baseline both need a
+re-embedding on Colab. Planned, not run.
