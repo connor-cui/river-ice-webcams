@@ -92,3 +92,13 @@ re-embedding on Colab. Planned, not run.
   difference CI lower bound > 0. Reference 1 measures ice at the hydraulic control, not visible ice, so its
   difference from the camera is reported as an offset, with the sign predicted in advance: **USGS ice-off later
   than camera ice-off** (positive bias of reference minus camera at breakup).
+
+### D amendment 1 (2026-11-30, before any frame was embedded or scored)
+A survey of the qualifier vocabulary at the 35 gages (no camera data involved) showed that the new API almost never
+carries "ICE" on approved records (316 of 30,005 gage-days have ICE; approved winter ice periods are coded
+"ESTIMATED": 1,839 / 1,572 / 1,545 such days in Jan / Feb / Dec vs 18–56 a month in May–Sep). Reference 1 is
+therefore redefined: **ice day** = qualifier contains ICE, or qualifier is exactly ESTIMATED or BACKWATER+ESTIMATED
+in October–May; **unknown** = any EQUIP or UNAVAIL code, or no record; **not ice** = everything else. This
+reference mixes ice with other reasons for estimating flow (a small summer base rate of ESTIMATED shows how
+often), so it is a looser proxy than planned. Two gages (USGS-04011850, USGS-04026900) have no daily discharge and
+drop out of reference 1.
