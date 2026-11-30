@@ -63,3 +63,32 @@ downloads that wait for Connor's OK. Hyperparameters are fixed on development ga
 ## E. Patch maps and zero-shot baseline (Colab; not run in this round)
 Linear-probe CAM on the mean-patch part of the CLS+mean probe and a SigLIP zero-shot baseline both need a
 re-embedding on Colab. Planned, not run.
+
+## D. Sequence layer: run settings (frozen 2026-11-30, after Connor's OK to download, before any frame is fetched)
+- **Cameras and winters.** The 39 locked-test cameras (never used to fit v1). A camera-winter is used if the
+  camera's `createdDate` is before 15 October and its `newestImageDT` after 15 May of that winter; winters
+  2023-24, 2024-25, 2025-26. Window 15 October to 15 May (local dates).
+- **Frames.** One frame per local day: the frame closest to 13:00 local between 10:00 and 16:00, cropped exactly
+  like the project (`qc_images.crop_px_for` / `bottom_px_for`), QC by `qc_images.flag`; a day with no passing frame
+  is missing. Crew visits are not removed (disclosed).
+- **Model.** DINOv2-S CLS (download: `dinov2_vits14_pretrain.pth`, ~88 MB, facebookresearch via torch.hub) and the
+  v1 recipe refit on all dev (reproduces the scored test predictions, `depth_verify.py` check 2). Before scoring,
+  re-embed 20 stored dev crops and require cosine ≥ 0.999 with the stored embeddings, or stop.
+- **Calibration and HMM.** Platt from dev out-of-fold v1 scores (part A1); prior 0.212 (dev ice share); stay 0.98;
+  temper 0.5; p0(ice) 0.1; ice-on/off from runs ≥ 7 days. No tuning on these cameras. Sensitivity reported for
+  stay ∈ {0.95, 0.99, 0.995}, temper ∈ {0.25, 1}, k ∈ {3, 14}.
+- **Baselines.** Raw 0.5 threshold on the daily calibrated probability (missing days carried), 3-day persistence,
+  PELT (min segment 14 days, default penalty) on the daily logit.
+- **Reference 1, USGS daily "Ice" qualifier** on discharge (00060, daily mean 00003) at the camera's gage, from
+  `api.waterdata.usgs.gov/ogcapi/v1/collections/daily`. Days with no record are missing. Reference ice-on/off from
+  the same 7-day-run rule on the qualifier series. A camera-winter enters the date comparison only if both series
+  have an ice-on (or both have none: counted for false ice-on).
+- **Reference 2, crew visit labels** (the test labels already scored) on visit days: daily state vs label.
+- **Metrics.** Daily balanced accuracy and Cohen's κ vs reference 1 (each method); ice-on and ice-off absolute
+  error and signed bias in days (method − reference) for camera-winters where both exist; detection agreement;
+  BA vs reference 2 on visit days (HMM posterior ≥ 0.5 vs single-frame raw). Gage-clustered bootstrap (2,000).
+- **Decision rules.** "HMM beats the raw threshold on dates" if the paired difference in mean absolute date error
+  (ice-on and ice-off pooled) has a CI upper bound < 0. "HMM agrees better day to day" if the paired daily-BA
+  difference CI lower bound > 0. Reference 1 measures ice at the hydraulic control, not visible ice, so its
+  difference from the camera is reported as an offset, with the sign predicted in advance: **USGS ice-off later
+  than camera ice-off** (positive bias of reference minus camera at breakup).
