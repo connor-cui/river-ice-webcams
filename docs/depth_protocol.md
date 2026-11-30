@@ -102,3 +102,21 @@ in October–May; **unknown** = any EQUIP or UNAVAIL code, or no record; **not i
 reference mixes ice with other reasons for estimating flow (a small summer base rate of ESTIMATED shows how
 often), so it is a looser proxy than planned. Two gages (USGS-04011850, USGS-04026900) have no daily discharge and
 drop out of reference 1.
+
+## F. Zero-shot SigLIP baseline (frozen 2026-11-30, before any text embedding or zero-shot score exists)
+Question: how much does training on the USGS labels add over an image-text model that never saw our labels?
+Nothing from F is adopted into the model; it is a comparison only.
+- **Model check (Colab, `notebooks/zeroshot_text.ipynb`).** Try `google/siglip2-so400m-patch14-384`, then
+  `google/siglip-so400m-patch14-384`. A model is used only if re-embedding 20 stored dev crops (random, seed 0) gives
+  cosine ≥ 0.995 with `data/improve/emb_siglip.npz` (stored in fp16, made on a T4); if neither passes, stop.
+- **Prompts (fixed).** Ice: "a photo of a frozen river covered with ice", "a photo of a river covered in ice and
+  snow", "a webcam photo of an ice-covered river". Open: "a photo of a river with open flowing water", "a photo of
+  an open river with no ice", "a webcam photo of a river with open water". Class text vector = mean of the
+  L2-normalised prompt vectors, renormalised.
+- **Score.** s = cos(image, ice) − cos(image, open). **Main rule: call ice if s ≥ 0** (no labels used).
+  Secondary (uses dev labels for one number): the threshold on s that maximises dev balanced accuracy, applied
+  unchanged to held-out.
+- **Metrics.** Balanced accuracy and AUROC on dev, locked test, and held-out pooled (locked test + winter 2022-23);
+  paired gage-bootstrap (2,000) difference v1 − zero-shot on the same photos.
+  *Rule:* "training on USGS labels adds value over zero-shot" if the held-out pooled BA difference (v1 − main
+  zero-shot) has CI lower bound > 0. For context, the existing SigLIP linear probe (dev 0.938) is quoted, not rerun.
