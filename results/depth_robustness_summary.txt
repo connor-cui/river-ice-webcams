@@ -1,0 +1,9 @@
+camera-winters: 59 on 30 gages
+reference: D paired gain HMM - threshold +0.031 [+0.014, +0.047] (should match D's +0.031)
+G1 smoothing control: BA HMM 0.828, 7-day median 0.800, threshold 0.797
+   HMM - smoother +0.027 [+0.008, +0.046] -> the HMM adds more than plain smoothing
+   smoother - threshold +0.003 [-0.001, +0.009] (descriptive)
+G2 placebo pairing: true gage BA 0.828 vs other gages same winter 0.749; difference +0.079 [+0.047, +0.105] -> the camera tracks its own river
+G3 strict ICE-only reference: 4 camera-winters on 3 gages; BA HMM 0.724, threshold 0.664; difference +0.059 [+0.016, +0.153]
+G4 leave-one-gage-out gain: min +0.028, max +0.035 -> not driven by one gage
+G5 gain on Dec-Feb days -0.013 [-0.059, +0.027] (n 35); Oct-Nov + Mar-May +0.038 [+0.015, +0.060] (n 47)

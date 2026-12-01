@@ -24,8 +24,8 @@ Notes:
   each photo also gets a calibrated P(ice), a 95% answer set ("ice", "open" or "ice or open"), and REVIEW uses the
   Learn-then-Test threshold 0.19 (held-out error 3.5% on the photos it accepts). See src/v1_uncertainty.py.
 - --season (v1 only): with --camera, --date and --days, also gives a daily ice state per day from a sticky HMM and
-  the ice-on / ice-off dates (7-day runs). The daily state matched USGS records better than a plain threshold; the
-  dates were no more accurate than a plain threshold (about 11 days from USGS on average).
+  the ice-on / ice-off dates (7-day runs). The daily state is as accurate as a plain threshold against USGS records
+  but switches far less (about 1 ice period per winter instead of 5); the dates were no more accurate than a plain threshold (about 11 days from USGS on average).
 - P(ice) >= 0.5 is called ice. The model was tested on rivers it never saw (balanced accuracy 0.94 on the locked
   test), but only on northern-US USGS cameras in daylight, Nov-Apr, with full ice cover vs clear water. Shore ice,
   night photos, fog, snow on the lens, or other kinds of cameras are outside what it was tested on.
@@ -245,8 +245,8 @@ def run_season(cam, frames, p):
                     for d, q, s, n in zip(tab.day, tab.p_hmm, tab.ice, tab.n_photos))
     return (f'<h3>Daily ice state (sticky HMM, model v1)</h3><div>{strip}</div><p>Blue = ice, green = open, faded = no '
             f'photo that day. Ice-on {ev["ice_on"]}, ice-off {ev["ice_off"]} (runs of 7+ days). Dates were about 11 '
-            f'days from USGS records on average, no better than a plain threshold; the day-by-day state agreed '
-            f'with USGS better (depth round D).</p>')
+            f'days from USGS records on average, no better than a plain threshold; the day-by-day state is as accurate as '
+            f'a plain threshold but switches far less (depth rounds D and G).</p>')
 
 
 def main():

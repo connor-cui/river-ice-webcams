@@ -70,7 +70,7 @@ the USGS daily qualifier proxy of amendment 1; 69 camera-winters on 33 gages hav
 | Item | Result | Frozen rule |
 |---|---|---|
 | Daily BA vs USGS proxy (mean over camera-winters) | threshold 0.797, 3-day persistence 0.800, PELT 0.793, **HMM 0.828** (κ 0.543 / 0.548 / 0.558 / 0.587) | — |
-| Paired daily BA, HMM − threshold | **+0.031 [+0.014, +0.047]** | **HMM agrees better day to day** (CI > 0) |
+| Paired daily BA, HMM − threshold | **+0.031 [+0.014, +0.047]** | **HMM agrees better day to day** (CI > 0); **but** mostly a baseline-cut effect, see G |
 | Ice runs per winter | threshold 4.3, persistence 1.6, PELT 0.8, HMM 1.1 (USGS: 88% of winters have an ice period) | descriptive |
 | Date error vs USGS, ice-on / ice-off (MAE days) | threshold 10.0 / 12.6; HMM 11.1 / 11.5; PELT 10.6 / 10.3 | — |
 | Paired date MAE, HMM − threshold (pooled, n 92) | −1.3 [−3.4, +1.3] | **not shown** |
@@ -80,13 +80,44 @@ the USGS daily qualifier proxy of amendment 1; 69 camera-winters on 33 gages hav
 | Crew visit days (reference 2, 183 visits) | single noon frame BA 0.946, HMM posterior 0.950 (same 182 days: 0.950) | descriptive |
 | Sensitivity (stay 0.95–0.995, temper 0.25–1, k 3–14) | mean ice-on day moves 53.5–57.1, ice-off 145.3–148.2, runs per winter 0.9–1.4 | robust |
 
-Notes. The HMM's gain is in day-to-day agreement and in removing flicker (4.3 → 1.1 ice runs per winter), not in
-the season dates, where all four methods sit about 10–12 days from the USGS proxy and none is clearly best. The
+Notes. Section G shows most of the +0.031 is a baseline effect (the threshold cut the calibrated score); against an
+uncalibrated cut the HMM matches day-to-day accuracy (+0.007, n.s.) and its real gain is removing flicker (5.5 → 1.1
+ice runs per winter). It does not help the season dates, where all four methods sit about 10–12 days from the USGS proxy and none is clearly best. The
 USGS proxy is loose (amendment 1: "estimated" flow, not seen ice), so a ~10-day date error is partly the reference.
 The predicted "USGS ice-off is later" did not show; the point estimate has the opposite sign. On crew visit days the
 noon-frame model matches the crew label about as well as the photo-level test (0.946). These are the same visit
 days as the locked test (a different frame of the same day), so this is not new evidence; the HMM adds nothing there.
 The other ~13,700 days have no crew label: their only check is the loose USGS proxy above.
+
+## G. Robustness of the season tracker (plan frozen 9f2b9f7 before running; `depth_robustness.py`)
+59 camera-winters on 30 gages (the D set with both classes in the reference); reproduces D's +0.031 [+0.014, +0.047].
+
+| Check | Result | Frozen rule |
+|---|---|---|
+| G1 vs a 7-day moving median (same calibrated 0.5 cut) | BA 0.828 vs 0.800; HMM − smoother +0.027 [+0.008, +0.046] | met as written, **but see the post-hoc check below** |
+| G2 placebo: score against other gages' records, same winter | own gage 0.828 vs other gages 0.749; +0.079 [+0.047, +0.105] | **camera tracks its own river** |
+| G3 strict reference (ICE code only) | 4 camera-winters on 3 gages: HMM 0.724 vs threshold 0.664 | descriptive (too few) |
+| G4 leave-one-gage-out gain | min +0.028, max +0.035 | not driven by one gage |
+| G5 where the gain is | Dec–Feb −0.013 [−0.059, +0.027]; Oct–Nov + Mar–May +0.038 [+0.015, +0.060] | descriptive: freeze-up and breakup |
+
+**Post-hoc check (not in the frozen plan; it changes the reading of D).** The D "threshold" baseline cut the
+*calibrated* probability at 0.5. Platt calibration moves scores toward the 21% ice share, so that cut leans toward
+"open" (sensitivity 0.656, specificity 0.938). The HMM divides the prior back out (scaled likelihoods), so it is
+effectively cut at the uncalibrated 0.5 (calibrated 0.275). Against baselines cut there:
+
+| Daily state | BA vs USGS proxy | Ice runs per winter |
+|---|---|---|
+| Threshold, calibrated 0.5 (D baseline) | 0.797 | 4.3 |
+| Threshold, uncalibrated 0.5 | 0.821 | 5.5 |
+| 7-day median, uncalibrated 0.5 | 0.821 | 1.9 |
+| **HMM** | **0.828** | **1.1** |
+
+HMM − uncalibrated threshold +0.007 [−0.005, +0.017]; HMM − uncalibrated smoother +0.006 [−0.005, +0.018]
+(`results/depth_robustness_posthoc.csv`). **Reading:** most of D's +0.031 came from where the baseline drew its cut,
+not from the HMM. What the HMM really adds is a stable record: the same day-to-day accuracy as the best simple
+baselines with far fewer false switches (1.1 ice runs per winter vs 1.9–5.5). G2 is unaffected: the camera's record
+matches its own gage much better than other gages in the same winter. Lesson for the paper: a calibrated score must
+not be cut at 0.5 when the goal is balanced accuracy.
 
 ## What was adopted (2026-11-30, after the results)
 Rule for adopting: the method passed its frozen rule **and** there is a clear reason it should work (not a single
@@ -98,7 +129,7 @@ lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of
 | Platt calibration | **yes** | passed (Brier CI < 0); a linear probe is expected to need only a small monotone fix |
 | 95% class-conditional conformal set | **yes** | coverage held on unseen gages at both α; guarantee follows from the method |
 | Learn-then-Test review flag (0.19) | **yes**, replaces 0.194 for v1 | passed (3.5% held-out error); errors are known to sit near 0.5 |
-| Sticky HMM daily ice state | **yes** | passed (daily BA +0.031, CI > 0); ice lasts weeks, so one-day flips are mostly errors |
+| Sticky HMM daily ice state | **yes**, for stability | D rule met, but G post-hoc: accuracy equals an uncalibrated-cut baseline (+0.007, n.s.); it is kept because it gives the same accuracy with far fewer false switches (1.1 vs 5.5 ice runs per winter) |
 | HMM ice-on / ice-off dates | shown with a warning only | not better than a plain threshold (rule not met) |
 | Label-noise rates (α, β) | reported, not used in the model | a measurement; waits for Connor's noise audit |
 | Noise-robust / pruned retraining | **no** | no gain (ablation) |
