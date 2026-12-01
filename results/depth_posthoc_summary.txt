@@ -1,0 +1,19 @@
+1. held-out photos on gages (site) never in dev: 235 (44 gages); 2022-23 photos on dev gages: 230
+   alpha 0.05: ice coverage 0.971 (n 69), open 0.946 (n 166)
+   alpha 0.1: ice coverage 0.957 (n 69), open 0.916 (n 166)
+2. season tracker, 59 camera-winters on 30 gages; cuts on calibrated p: 0.5, uncalibrated 0.5 = 0.275, HMM neutral point (prior) = 0.212
+   calibrated-0.5 threshold: sensitivity 0.656, specificity 0.938
+   thr_cal   : BA 0.797, ice runs per winter 4.5
+   thr_raw   : BA 0.821, ice runs per winter 5.5
+   thr_prior : BA 0.830, ice runs per winter 6.0
+   smooth_raw: BA 0.821, ice runs per winter 1.9
+   hmm       : BA 0.828, ice runs per winter 1.1
+   HMM - thr_raw: +0.007 [-0.005, +0.017]
+   HMM - thr_prior: -0.003 [-0.022, +0.014]
+   HMM - smooth_raw: +0.006 [-0.005, +0.018]
+   ice runs, HMM - smooth_raw: -0.8 [-1.2, -0.5]
+3. placebo margins (own gage BA - placebo BA), HMM state:
+   placebo_all         : n 59, +0.079 [+0.047, +0.105]
+   placebo_state       : n 57, +0.047 [+0.011, +0.076]
+   placebo_nearest     : n 59, +0.038 [-0.001, +0.077], median distance 102 km
+   placebo_otherwinter : n 51, +0.045 [+0.014, +0.075]

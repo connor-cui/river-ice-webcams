@@ -4,7 +4,7 @@
 Numbers: results/depth_verify.csv, results/depth_results.csv, results/depth_summary.txt. Facts only; conclusions are Connor's. -->
 
 Scope: v1 (DINOv2-S CLS probe), dev out-of-fold scores and held-out scores (locked test 209 + winter 2022-23 256 =
-465 photos; 39 + 68 gage groups, 98 distinct; 187 of the 2022-23 photos are from gages that are also in dev,
+465 photos; 39 + 68 gage groups, 98 distinct; 230 of the 2022-23 photos are from gages (USGS site) that are also in dev,
 so only the locked test is on fully unseen gages). Bootstraps resample gage groups (2,000). "Verdict" = Claude's blind photo verdict,
 **not yet checked by a person**.
 
@@ -52,7 +52,8 @@ Notes. α here (8/63) counts only photos judged clearly ice or open; the earlier
 ice-labelled photo including partial and unusable ones. **Correction (2026-12-01 audit):** the first version
 reported a Menon-corrected BA of 0.983, but the code plugged in P(label | true class) where the Menon et al. affine
 formula needs P(true class | label), i.e. B1's α 0.127 and β 0.015. With the right rates the formula gives 1.002,
-outside [0, 1]: its assumption (label noise independent of the photo within a class) does not hold here, so no
+outside [0, 1]: so either its assumption (label noise independent of the photo within a class) fails here or α (8/63) is
+too uncertain to use (its interval alone spans corrected values 0.97–1.07); either way no
 model-based number is reported; the design-based numbers stand. Confident learning misses most wrong ice labels:
 of the 8 wrong ice labels the model calls 4 ice (agreeing with the wrong label; p_v1 0.59–0.88) and only 3 are
 confidently open (p_v1 < 0.1), so the errors are spread across the score range, not concentrated where CL looks. **Human check:** `checks/noise_audit.html` (311 photos, 12 strata of label × v1 call ×
@@ -100,29 +101,41 @@ The other ~13,700 days have no crew label: their only check is the loose USGS pr
 | Check | Result | Frozen rule |
 |---|---|---|
 | G1 vs a 7-day moving median (same calibrated 0.5 cut) | BA 0.828 vs 0.800; HMM − smoother +0.027 [+0.008, +0.046] | met as written, **but see the post-hoc check below** |
-| G2 placebo: score against other gages' records, same winter | own gage 0.828 vs other gages 0.749; +0.079 [+0.047, +0.105] | **camera tracks its own river** |
+| G2 placebo: score against other gages' records, same winter | own gage 0.828 vs other gages 0.749; +0.079 [+0.047, +0.105] | met: **matches its own gage better than other gages in the network** (tighter placebos below) |
 | G3 strict reference (ICE code only) | 4 camera-winters on 3 gages: HMM 0.724 vs threshold 0.664 | descriptive (too few) |
 | G4 leave-one-gage-out gain | min +0.028, max +0.035 | not driven by one gage |
 | G5 where the gain is | Dec–Feb −0.013 [−0.059, +0.027]; Oct–Nov + Mar–May +0.038 [+0.015, +0.060] | descriptive: freeze-up and breakup |
 
-**Post-hoc check (not in the frozen plan; it changes the reading of D).** The D "threshold" baseline cut the
-*calibrated* probability at 0.5. Platt calibration moves scores toward the 21% ice share, so that cut leans toward
-"open" (sensitivity 0.656, specificity 0.938). The HMM divides the prior back out (scaled likelihoods), so it is
-effectively cut at the uncalibrated 0.5 (calibrated 0.275). Against baselines cut there:
+**Post-hoc checks (not in the frozen plan; they change the reading of D and G2; `depth_posthoc.py` →
+`results/depth_posthoc.csv`, `results/depth_posthoc_summary.txt`; checked by a second independent audit).**
+The D "threshold" baseline cut the *calibrated* probability at 0.5. Platt calibration moves scores toward the 21%
+ice share, so that cut leans toward "open" (sensitivity 0.656, specificity 0.938). The HMM's emissions divide by the
+prior, which undoes most of that shift: on a single day it is neutral where calibrated p equals the prior, 0.212
+(raw p 0.43). Fairer baselines cut lower (59 camera-winters on 30 gages):
 
 | Daily state | BA vs USGS proxy | Ice runs per winter |
 |---|---|---|
-| Threshold, calibrated 0.5 (D baseline) | 0.797 | 4.3 |
-| Threshold, uncalibrated 0.5 | 0.821 | 5.5 |
+| Threshold, calibrated 0.5 (D baseline) | 0.797 | 4.5 |
+| Threshold, uncalibrated 0.5 (calibrated 0.275) | 0.821 | 5.5 |
+| Threshold at the HMM's neutral point (calibrated 0.212) | 0.830 | 6.0 |
 | 7-day median, uncalibrated 0.5 | 0.821 | 1.9 |
 | **HMM** | **0.828** | **1.1** |
 
-HMM − uncalibrated threshold +0.007 [−0.005, +0.017]; HMM − uncalibrated smoother +0.006 [−0.005, +0.018]
-(`results/depth_robustness_posthoc.csv`). **Reading:** most of D's +0.031 came from where the baseline drew its cut,
-not from the HMM. What the HMM really adds is a stable record: the same day-to-day accuracy as the best simple
-baselines with far fewer false switches (1.1 ice runs per winter vs 1.9–5.5). G2 is unaffected: the camera's record
-matches its own gage much better than other gages in the same winter. Lesson for the paper: a calibrated score must
-not be cut at 0.5 when the goal is balanced accuracy.
+HMM − uncalibrated threshold +0.007 [−0.005, +0.017]; HMM − neutral-point threshold −0.003 [−0.022, +0.014];
+HMM − uncalibrated 7-day median +0.006 [−0.005, +0.018]; ice runs HMM − 7-day median −0.8 [−1.2, −0.5].
+**Reading:** D's +0.031 came from where the baseline drew its cut, not from the HMM. The HMM's day-to-day accuracy
+equals the fair baselines; what it adds is a steadier record: fewer switches than a 7-day median (1.1 vs 1.9 ice
+periods per winter) and far fewer than an unsmoothed cut (5.5–6.0); whether the extra switches are wrong was not
+checked against the reference. Lesson for the paper: a calibrated score must not be cut at 0.5 when the goal is
+balanced accuracy.
+
+**Tighter placebos for G2** (own-gage BA minus placebo BA, HMM state): all other gages +0.079 [+0.047, +0.105];
+same-state gages +0.047 [+0.011, +0.076] (n 57); nearest other gage (median 102 km) +0.038 [−0.001, +0.077];
+same camera in a different winter +0.045 [+0.014, +0.075] (n 51; this winter's state vs another winter's record)
+or +0.019 [−0.005, +0.041] (n 44; the audit's version: another winter's state vs this winter's record, same-length
+winters only). **Reading:** the camera matches its own gage better than gages elsewhere in the network and in its
+own state; beating its nearest neighbour or its own usual calendar is borderline. Restricting to days where both
+references are known leaves the network margin unchanged (+0.078, audit).
 
 ## H. Does accuracy differ between rivers? (plan frozen 6f17372 before running; `depth_sites.py`)
 All 1,815 out-of-sample v1 predictions (dev out-of-fold + locked test + winter 2022-23; 223 gage groups; 131 errors).
@@ -151,9 +164,9 @@ lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of
 | Method | Adopted? | Why |
 |---|---|---|
 | Platt calibration | **yes** | passed (Brier CI < 0); a linear probe is expected to need only a small monotone fix |
-| 95% class-conditional conformal set | **yes** | coverage held on held-out photos at both α, including the 278 photos on gages never in dev (α 0.05: ice 0.985, open 0.952); the method guarantees coverage only if new gages resemble dev, which is why it was checked |
+| 95% class-conditional conformal set | **yes** | coverage held on held-out photos at both α, including the 235 photos on 44 gages never in dev (α 0.05: ice 0.971, open 0.946; post-hoc); the method guarantees coverage only if new gages resemble dev, which is why it was checked |
 | Learn-then-Test review flag (0.19) | **yes**, replaces 0.194 for v1 | passed (3.5% held-out error); about half the errors (14 of 29) sit in the flag band |
-| Sticky HMM daily ice state | **yes**, for stability | D rule met, but G post-hoc: accuracy equals an uncalibrated-cut baseline (+0.007, n.s.); it is kept because it gives the same accuracy with far fewer false switches (1.1 vs 5.5 ice runs per winter) |
+| Sticky HMM daily ice state | **yes**, for stability | D rule met, but G post-hoc: accuracy equals an uncalibrated-cut baseline (+0.007, n.s.); it is kept because it gives the same accuracy with a steadier record (1.1 ice periods per winter vs 1.9 for a 7-day median and 5.5 unsmoothed) |
 | HMM ice-on / ice-off dates | shown with a warning only | not better than a plain threshold (rule not met) |
 | Label-noise rates (α, β) | reported, not used in the model | a measurement; waits for Connor's noise audit |
 | Noise-robust / pruned retraining | **no** | no gain (ablation) |

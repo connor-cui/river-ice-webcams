@@ -6,7 +6,8 @@ Only the pieces that passed their frozen rule AND have a clear reason to work ar
   - class-conditional conformal set at 95% (A2: held-out coverage ice 0.970, open 0.945)
   - Learn-then-Test review flag |p - 0.5| < 0.19 (A3: held-out selective error 0.035 at 92% coverage)
   - sticky HMM daily ice state over a camera's days (D/G: same daily accuracy as an
-    uncalibrated-cut threshold, +0.007 n.s., with far fewer false switches: 1.1 vs 5.5 ice runs per winter)
+    uncalibrated-cut threshold, +0.007 n.s., with a steadier record: 1.1 ice runs per winter vs 1.9 for a
+    7-day median and 5.5 unsmoothed)
 Everything is fitted on dev out-of-fold v1 scores only (results/error_analysis_predictions.csv), exactly as in
 depth_methods.py / depth_phenology_run.py. Valid for v1 only: v2/v3 scores were never calibrated or tested.
 Not adopted (failed or untested rule): noise-robust retraining, confident-learning pruning, usability gate, HMM
