@@ -138,3 +138,18 @@ bootstrap, 2,000, seed 5. Nothing is re-tuned.
 - **G4 Leave-one-gage-out.** Recompute the D paired gain (HMM − threshold) dropping each gage in turn; report min
   and max. Descriptive; "not driven by one gage" if all are > 0.
 - **G5 Where the gain is.** The D paired gain on Dec–Feb days vs on Oct–Nov + Mar–May days. Descriptive.
+
+## H. Does accuracy differ between rivers? (frozen 2026-12-01, before any of these numbers is computed)
+Data: every out-of-sample v1 prediction (dev out-of-fold 1,350 + locked test 209 + winter 2022-23 256 = 1,815
+photos, 223 gage groups); error = v1 call (p ≥ 0.5) ≠ USGS label. Descriptive about the model as it is; nothing is refit.
+- **H1 Between-gage variation.** Statistic: variance of the per-gage error rate across gages with ≥ 5 photos.
+  Null: errors carry no gage effect. Permutation: shuffle the error flags among photos *within the same label
+  class and set* (keeps class mix and set), 5,000 times. Report the observed / null ratio and p. Also a
+  method-of-moments estimate of the between-gage SD of the error rate.
+  *Rule:* "accuracy differs between rivers more than chance" if p < 0.05.
+- **H2 What goes with errors.** Logistic regression of error on label class, month group (Nov–Dec / Jan–Feb /
+  Mar–Apr), local hour (≤ 11, 12–14, ≥ 15), set, and state group (WI / MN / other), with gage-clustered standard
+  errors. Exploratory: odds ratios with 95% CIs, no rule.
+- **H3 By state.** BA per state with ≥ 50 photos, gage-bootstrap CI (2,000). Descriptive.
+- **H4 Worst gages.** The gages with the most errors: how many of their errors the AI verdicts call
+  label-contradicted, partial or unusable (verdicts exist for all held-out photos, 14% of dev). Descriptive.
