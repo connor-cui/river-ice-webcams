@@ -4,7 +4,8 @@
 Numbers: results/depth_verify.csv, results/depth_results.csv, results/depth_summary.txt. Facts only; conclusions are Connor's. -->
 
 Scope: v1 (DINOv2-S CLS probe), dev out-of-fold scores and held-out scores (locked test 209 + winter 2022-23 256 =
-465 photos, 63 + 31 gage groups). Bootstraps resample gage groups (2,000). "Verdict" = Claude's blind photo verdict,
+465 photos; 39 + 68 gage groups, 98 distinct; 187 of the 2022-23 photos are from gages that are also in dev,
+so only the locked test is on fully unseen gages). Bootstraps resample gage groups (2,000). "Verdict" = Claude's blind photo verdict,
 **not yet checked by a person**.
 
 ## 0. Independent re-check of the 0.941 (`depth_verify.py`)
@@ -33,8 +34,8 @@ Scope: v1 (DINOv2-S CLS probe), dev out-of-fold scores and held-out scores (lock
 Notes. Calibrated probabilities lower BA at 0.5 (0.931 → 0.911) because they move toward the true 21% ice share;
 the decision rule stays the raw 0.5 cut, which is the balanced-accuracy cut. AURC / AUGRC: raw 0.031 / 0.016,
 Platt 0.017 / 0.011 (not comparable as "the same classifier": the Platt cut at 0.5 makes different calls). The flag
-mostly catches the model's own mistakes and ambiguous photos; the confidently-wrong cases are mostly photos whose
-USGS label disagrees with the photo, which no confidence score can find.
+mostly catches the model's own mistakes and ambiguous photos; among the 15 confidently-wrong cases the largest group
+(7) is photos whose USGS label disagrees with the photo, which no confidence score can find.
 
 ## B. Label noise
 | Item | Result | Frozen rule |
@@ -43,33 +44,37 @@ USGS label disagrees with the photo, which no confidence score can find.
 | β = P(photo ice \| label open) | 0.015 (5/323), Wilson [0.007, 0.036] | — |
 | Confident learning, dev OOF (no verdicts) | α 0.035, β 0.018; 29 dev photos flagged, 12 of the 191 verdict-checked dev photos are flagged and contradict the label, 13 contradicting photos are missed. On held-out: α 0.020 vs 0.127 from verdicts | descriptive: CL **underestimates** α about 4–6× |
 | Breakup effect (Mar–Apr vs Nov–Feb wrong-label rate, ice-labelled) | 0.286 (2/7) vs 0.107 (6/56); +0.179 [−0.154, +0.497] | **not shown** (only 7 Mar–Apr photos) |
-| Noise-corrected BA | vs USGS label 0.931 (all held-out); Menon-corrected 0.983; on clear photos 0.951 vs label and 0.975 vs the photo verdict | both reported |
-| Forward-corrected LR (ablation) | BA vs label +0.005 [+0.000, +0.019]; vs verdict +0.000 (no call changed) | ablation only |
+| Noise-corrected BA | vs USGS label 0.931 (all held-out); on clear photos 0.951 vs label and 0.975 vs the photo verdict. Model-based (Menon) correction: **not reported** (see note) | design-based only |
+| Forward-corrected LR (ablation) | BA vs label +0.005 [+0.000, +0.019]; vs verdict +0.000 (no call changed on clear photos) | ablation only |
 | Confident-learning-pruned LR (ablation) | vs label −0.009 [−0.029, +0.012]; vs verdict +0.002 [−0.004, +0.007] | ablation only |
 
 Notes. α here (8/63) counts only photos judged clearly ice or open; the earlier 10 of 120 (8.3%) counted every
-ice-labelled photo including partial and unusable ones. The model-based (Menon) correction is higher than the
-design-based one, as expected when label errors fall on photos that are also hard for the model. The confident-
-learning gap means the wrong ice labels are mostly *not* near the decision boundary: the model confidently says
-"open" on many of them. **Human check:** `checks/noise_audit.html` (311 photos, 12 strata of label × v1 call ×
+ice-labelled photo including partial and unusable ones. **Correction (2026-12-01 audit):** the first version
+reported a Menon-corrected BA of 0.983, but the code plugged in P(label | true class) where the Menon et al. affine
+formula needs P(true class | label), i.e. B1's α 0.127 and β 0.015. With the right rates the formula gives 1.002,
+outside [0, 1]: its assumption (label noise independent of the photo within a class) does not hold here, so no
+model-based number is reported; the design-based numbers stand. Confident learning misses most wrong ice labels:
+of the 8 wrong ice labels the model calls 4 ice (agreeing with the wrong label; p_v1 0.59–0.88) and only 3 are
+confidently open (p_v1 < 0.1), so the errors are spread across the score range, not concentrated where CL looks. **Human check:** `checks/noise_audit.html` (311 photos, 12 strata of label × v1 call ×
 season; no labels, scores or verdicts shown; answers saved as `checks/noise_audit_connor.csv`, key in
 `checks/noise_audit_key.csv`). The design-based clean accuracy and the breakup test both wait for those labels.
 
 ## C. Usability gate (exploratory)
-AUROC 0.855 [0.732, 0.946] (51 unusable of 465, grouped 5-fold CV), vs 0.411 for grey-level / sharpness / hour
-statistics (difference +0.445 [+0.309, +0.569]). Rule (lower bound > 0.75 **and** beats the baseline): **not met**,
+AUROC 0.855 [0.732, 0.946] (51 unusable of 465, grouped 5-fold CV), vs 0.411 for a logistic model on grey-level /
+sharpness / hour statistics (difference +0.445 [+0.309, +0.569]; that baseline is below chance, so the margin is
+overstated: the best single statistic, mean grey level, reaches 0.602). Rule (lower bound > 0.75 **and** beats the baseline): **not met**,
 narrowly, on the lower bound. Dropping the 10% most-likely-unusable photos removes 28 unusable photos of 47 and
 raises v1's BA against the label from 0.931 to 0.942 (descriptive; same photos used to fit the gate).
 
 ## D. Sequence layer: daily ice state and season dates (`depth_phenology_run.py`)
-Data: the 39 locked-test cameras, winters 2023-24 to 2025-26 (15 Oct to 15 May), one noon frame per day: 75
+Data: the 39 locked-test cameras, winters 2023-24 to 2025-26 (15 Oct to 15 May), one noon frame per day: 74
 camera-winters on 35 cameras, 14,074 frames, 13,882 pass QC. Re-embedding check: cosine with stored embeddings
 1.000000 (min of 20). v1 refit on all dev + Platt; HMM settings frozen before scoring (protocol D). Reference 1 is
 the USGS daily qualifier proxy of amendment 1; 69 camera-winters on 33 gages have > 100 reference days.
 
 | Item | Result | Frozen rule |
 |---|---|---|
-| Daily BA vs USGS proxy (mean over camera-winters) | threshold 0.797, 3-day persistence 0.800, PELT 0.793, **HMM 0.828** (κ 0.543 / 0.548 / 0.558 / 0.587) | — |
+| Daily BA vs USGS proxy (mean over 59 camera-winters on 30 gages with both classes) | threshold 0.797, 3-day persistence 0.800, PELT 0.793, **HMM 0.828** (κ on the same 59: 0.589 / 0.595 / 0.586 / 0.647) | — |
 | Paired daily BA, HMM − threshold | **+0.031 [+0.014, +0.047]** | **HMM agrees better day to day** (CI > 0); **but** mostly a baseline-cut effect, see G |
 | Ice runs per winter | threshold 4.3, persistence 1.6, PELT 0.8, HMM 1.1 (USGS: 88% of winters have an ice period) | descriptive |
 | Date error vs USGS, ice-on / ice-off (MAE days) | threshold 10.0 / 12.6; HMM 11.1 / 11.5; PELT 10.6 / 10.3 | — |
@@ -78,7 +83,7 @@ the USGS daily qualifier proxy of amendment 1; 69 camera-winters on 33 gages hav
 | USGS ice-on − camera ice-on | −4.6 d [−10.9, +0.6] | descriptive |
 | Both or neither find a sustained ice period | 0.78 | descriptive |
 | Crew visit days (reference 2, 183 visits) | single noon frame BA 0.946, HMM posterior 0.950 (same 182 days: 0.950) | descriptive |
-| Sensitivity (stay 0.95–0.995, temper 0.25–1, k 3–14) | mean ice-on day moves 53.5–57.1, ice-off 145.3–148.2, runs per winter 0.9–1.4 | robust |
+| Sensitivity (stay 0.95–0.995, temper 0.25–1, k 3–14) | mean ice-on day moves 53.5–57.1, ice-off 145.3–148.2, runs per winter 0.9–1.4 | descriptive (no rule frozen); dates move < 4 days |
 
 Notes. Section G shows most of the +0.031 is a baseline effect (the threshold cut the calibrated score); against an
 uncalibrated cut the HMM matches day-to-day accuracy (+0.007, n.s.) and its real gain is removing flicker (5.5 → 1.1
@@ -127,8 +132,8 @@ lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of
 | Method | Adopted? | Why |
 |---|---|---|
 | Platt calibration | **yes** | passed (Brier CI < 0); a linear probe is expected to need only a small monotone fix |
-| 95% class-conditional conformal set | **yes** | coverage held on unseen gages at both α; guarantee follows from the method |
-| Learn-then-Test review flag (0.19) | **yes**, replaces 0.194 for v1 | passed (3.5% held-out error); errors are known to sit near 0.5 |
+| 95% class-conditional conformal set | **yes** | coverage held on held-out photos at both α, including the 278 photos on gages never in dev (α 0.05: ice 0.985, open 0.952); the method guarantees coverage only if new gages resemble dev, which is why it was checked |
+| Learn-then-Test review flag (0.19) | **yes**, replaces 0.194 for v1 | passed (3.5% held-out error); about half the errors (14 of 29) sit in the flag band |
 | Sticky HMM daily ice state | **yes**, for stability | D rule met, but G post-hoc: accuracy equals an uncalibrated-cut baseline (+0.007, n.s.); it is kept because it gives the same accuracy with far fewer false switches (1.1 vs 5.5 ice runs per winter) |
 | HMM ice-on / ice-off dates | shown with a warning only | not better than a plain threshold (rule not met) |
 | Label-noise rates (α, β) | reported, not used in the model | a measurement; waits for Connor's noise audit |

@@ -254,14 +254,15 @@ def part_b(d):
 
     say("\n== B4 noise-corrected BA (held-out, v1) ==")
     us = ho[ho.verdict.isin(["I", "O"])]
-    ti = nli * (1 - a) + nlo * b
-    to = nli * a + nlo * (1 - b)
-    rho_p, rho_m = nlo * b / ti, nli * a / to  # P(label open | true ice), P(label ice | true open)
+    # Menon et al. 2015 (mutually contaminated distributions): BER_noisy = (1 - a - b) BER_clean + (a + b) / 2 with
+    # a = P(true open | label ice), b = P(true ice | label open), i.e. B1's alpha and beta directly.
+    # (Fixed 2026-12-01 after the audit: the first version converted them to P(label | true class).)
     ba_noisy = ba(ho.y, ho.p_v1 >= .5)
-    ber_clean = ((1 - ba_noisy) - (rho_p + rho_m) / 2) / (1 - rho_p - rho_m)
+    ber_clean = ((1 - ba_noisy) - (a + b) / 2) / (1 - a - b)
+    rho_p, rho_m = a, b
     ba_verdict = ba((us.verdict == "I").astype(int), us.p_v1 >= .5)
     ba_label_us = ba(us.y, us.p_v1 >= .5)
-    say(f"  flip rates by true class: rho+ {rho_p:.3f}, rho- {rho_m:.3f}")
+    say(f"  backward noise rates used: a {rho_p:.3f}, b {rho_m:.3f}" + ("  (corrected BA outside [0, 1]: assumption fails, not reported)" if not 0 <= 1 - ber_clean <= 1 else ""))
     say(f"  BA vs USGS label (all held-out) {ba_noisy:.4f}; Menon-corrected clean BA {1 - ber_clean:.4f}")
     say(f"  clear photos only (verdict I/O, n={len(us)}): BA vs USGS label {ba_label_us:.4f}, vs photo verdict {ba_verdict:.4f}")
     rows.append({"part": "B4", "what": "BA noisy / Menon / clear-label / clear-verdict", "ba_noisy": ba_noisy,

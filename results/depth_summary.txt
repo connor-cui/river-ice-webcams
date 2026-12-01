@@ -40,8 +40,8 @@ Platt slope 1.187, intercept -0.968 (slope > 1: raw scores slightly underconfide
   by month: 1: 1/20, 2: 3/20, 3: 2/6, 4: 0/1, 11: 1/3, 12: 1/13
 
 == B4 noise-corrected BA (held-out, v1) ==
-  flip rates by true class: rho+ 0.083, rho- 0.025
-  BA vs USGS label (all held-out) 0.9309; Menon-corrected clean BA 0.9830
+  backward noise rates used: a 0.127, b 0.015  (corrected BA outside [0, 1]: assumption fails, not reported)
+  BA vs USGS label (all held-out) 0.9309; Menon-corrected clean BA 1.0025
   clear photos only (verdict I/O, n=386): BA vs USGS label 0.9512, vs photo verdict 0.9748
 
 == B6 noise-robust training (ablation; held-out labels reused, disclosed) ==
