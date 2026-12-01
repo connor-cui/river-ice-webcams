@@ -120,3 +120,21 @@ Nothing from F is adopted into the model; it is a comparison only.
   paired gage-bootstrap (2,000) difference v1 − zero-shot on the same photos.
   *Rule:* "training on USGS labels adds value over zero-shot" if the held-out pooled BA difference (v1 − main
   zero-shot) has CI lower bound > 0. For context, the existing SigLIP linear probe (dev 0.938) is quoted, not rerun.
+
+## G. Robustness of the season-tracker result (frozen 2026-12-01, before any of these numbers is computed)
+Inputs: the saved series (`data/phenology/series_*.npz`: daily calibrated p, HMM posterior, reference) and
+`data/phenology/usgs_daily.csv`; same camera-winters as D (> 100 reference days, both classes). Site-cluster
+bootstrap, 2,000, seed 5. Nothing is re-tuned.
+- **G1 Smoothing control.** Centred 7-day moving median of daily p (missing days skipped; days with none in the
+  window carry the last value), called ice at ≥ 0.5. Paired daily BA, HMM − smoother.
+  *Rule:* "the HMM adds more than plain smoothing" if the CI lower bound > 0; otherwise the D gain is described
+  as a smoothing gain.
+- **G2 Placebo pairing.** Score each camera-winter's HMM state against the reference of every *other* gage with
+  the same winter (mean BA over them). Paired difference, true pairing − placebo.
+  *Rule:* "the camera tracks its own river, not just the shared calendar of winter" if the CI lower bound > 0.
+- **G3 Strict reference.** Ice = qualifier contains ICE; days coded only ESTIMATED become unknown; not-ice as in D.
+  Camera-winters with ≥ 10 strict-ice and ≥ 10 not-ice days. HMM and threshold BA, paired difference. Descriptive
+  (ICE codes are rare).
+- **G4 Leave-one-gage-out.** Recompute the D paired gain (HMM − threshold) dropping each gage in turn; report min
+  and max. Descriptive; "not driven by one gage" if all are > 0.
+- **G5 Where the gain is.** The D paired gain on Dec–Feb days vs on Oct–Nov + Mar–May days. Descriptive.
