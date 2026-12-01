@@ -156,6 +156,16 @@ earlier and are not tested here. Against expectation, March–April photos have 
 open-looking photos, partial ice, unusable photos and plain model mistakes (per-gage counts in
 `results/depth_sites_summary.txt`; verdicts are AI-made). MI and NY rest on 8 and 6 ice photos.
 
+## Figures (`src/depth_figures.py`, from the verified result files)
+- `figures/fig_depth_reliability.{png,pdf}`: held-out reliability, raw v1 vs Platt (A1).
+- `figures/fig_depth_risk_coverage.{png,pdf}`: error on accepted photos vs coverage, with the frozen Learn-then-Test point (A3).
+- `figures/fig_depth_season.{png,pdf}`: three camera-winters picked by rule (HMM daily BA at the 90th / 50th / 10th
+  percentile of 59): Pine R. WI 2024-25 (0.97), White Earth R. ND 2025-26 (0.90), Minnehaha Cr. MN 2024-25 (0.52;
+  USGS marks two ice periods the camera never shows). Daily calibrated P(ice), HMM posterior, and bands for HMM
+  state, uncalibrated cut and USGS proxy.
+- `figures/fig_depth_gages.{png,pdf}`: per-gage error rate vs photos per gage with a binomial 95% funnel around the
+  overall 6.8% (H1); 4 of 125 gages sit above it.
+
 ## What was adopted (2026-11-30, after the results)
 Rule for adopting: the method passed its frozen rule **and** there is a clear reason it should work (not a single
 lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of-fold v1 scores only;
