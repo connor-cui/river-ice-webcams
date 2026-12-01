@@ -1,0 +1,30 @@
+photos 1815, gage groups 223, errors 131 (0.072)
+H1: 125 gages with >= 5 photos (1574 photos). Variance of gage error rate 0.0128 vs null mean 0.0085 (ratio 1.51); permutation p = 0.0042 -> accuracy differs between rivers more than chance
+    between-gage SD of error rate (method of moments) 0.066; overall error 0.068
+H2 (exploratory; n 1815, gage-clustered SEs): odds ratios for an error
+    label: ice vs open           OR  1.74 [0.96, 3.14]
+    month_g: NovDec vs JanFeb    OR  0.75 [0.46, 1.21]
+    month_g: MarApr vs JanFeb    OR  0.44 [0.26, 0.76]
+    hour_g: am vs midday         OR  0.88 [0.55, 1.41]
+    hour_g: pm vs midday         OR  1.05 [0.69, 1.61]
+    set_g: test vs dev           OR  0.71 [0.38, 1.36]
+    set_g: w2223 vs dev          OR  0.88 [0.46, 1.68]
+    state_g: MN vs WI            OR  0.67 [0.36, 1.24]
+    state_g: other vs WI         OR  1.17 [0.71, 1.93]
+H3 BA by state (>= 50 photos):
+    MI: n 79, gages 8, ice 8, BA 0.736 [0.467, 0.786]
+    MN: n 316, gages 53, ice 140, BA 0.940 [0.910, 0.968]
+    ND: n 52, gages 13, ice 29, BA 0.922 [0.856, 0.982]
+    NY: n 85, gages 21, ice 6, BA 0.872 [0.477, 0.980]
+    SD: n 50, gages 15, ice 18, BA 0.870 [0.778, 0.970]
+    WI: n 1115, gages 78, ice 175, BA 0.892 [0.860, 0.921]
+H4: 9 gages with >= 3 errors hold 45 of 131 errors (376 photos, 21% of all)
+    WI_Duck_Creek_near_Howard_UPSTREAM (WI): 11/110 wrong; label ice / photo open: 4, label open / photo open: 2, label open / photo ice: 2, label open / partial: 2, label ice / photo ice: 1
+    WI_Wurches_Creek_at_County_HWY_B_near_Green_Lake (WI): 11/56 wrong; label open / partial: 3, label ice / photo open: 3, label open / photo open: 2, label ice / photo ice: 1, label open / photo ice: 1, label open / unusable: 1
+    WI_Underwood_Creek_at_Wauwatosa_ABOVE_WATER_FISH_CAMERA (WI): 4/88 wrong; label open / photo open: 2, label open / unusable: 2
+    WI_Stillwell_Creek_at_Yard_Road_near_Tomah (WI): 4/57 wrong; label open / photo open: 2, label open / partial: 2
+    MI_River_Rouge_at_Detroit (MI): 3/33 wrong; label ice / unusable: 2, label ice / photo open: 1
+    MN_Redwood_River_near_Marshall (MN): 3/12 wrong; label ice / partial: 2, label ice / photo ice: 1
+    NY_Schoharie_Creek_near_Lexington (NY): 3/5 wrong; label open / partial: 2, label open / photo open: 1
+    WI_Yellow_River_at_Babcock (WI): 3/6 wrong; label ice / photo open: 2, label open / photo open: 1
+    WI_Little_Plover_River_near_Plover (WI): 3/9 wrong; label open / unusable: 2, label open / photo open: 1

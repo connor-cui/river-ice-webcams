@@ -124,6 +124,25 @@ baselines with far fewer false switches (1.1 ice runs per winter vs 1.9–5.5). 
 matches its own gage much better than other gages in the same winter. Lesson for the paper: a calibrated score must
 not be cut at 0.5 when the goal is balanced accuracy.
 
+## H. Does accuracy differ between rivers? (plan frozen 6f17372 before running; `depth_sites.py`)
+All 1,815 out-of-sample v1 predictions (dev out-of-fold + locked test + winter 2022-23; 223 gage groups; 131 errors).
+
+| Check | Result | Frozen rule |
+|---|---|---|
+| H1 between-gage variation (125 gages with ≥ 5 photos) | variance of gage error rate 1.51× what chance gives; permutation p = 0.004; between-gage SD of the error rate about 0.066 around a 0.068 mean | **accuracy differs between rivers more than chance** |
+| H2 what goes with errors (odds ratios, gage-clustered CIs; exploratory) | Mar–Apr vs Jan–Feb 0.44 [0.26, 0.76]; ice label vs open 1.74 [0.96, 3.14]; hour, set and state: CIs include 1 | no rule |
+| H3 BA by state (≥ 50 photos) | MN 0.940 [0.910, 0.968]; ND 0.922; WI 0.892 [0.860, 0.921]; SD 0.870; NY 0.872 (6 ice photos); MI 0.736 (8 ice photos) | descriptive |
+| H4 worst gages | 9 gages with ≥ 3 errors hold 45 of 131 errors (34%) in 21% of photos; Duck Creek (WI) 11/110 and Wurches Creek (WI) 11/56 lead | descriptive |
+
+Notes. Errors are not spread evenly: a few rivers account for a third of them, which matters for two earlier
+results. (1) The conformal and Learn-then-Test guarantees hold on average over photos, not for every river; the
+gage-level Hoeffding bound in A3 was already too loose to certify single gages. (2) Per-camera fixes (calibration
+or adaptation on a camera's own unlabelled stream) now have a measured reason to exist; they were rated low value
+earlier and are not tested here. Against expectation, March–April photos have *fewer* errors than mid-winter ones
+(the breakup-noise idea in B3 was not shown either). At the worst gages the errors are a mix: wrong ice labels on
+open-looking photos, partial ice, unusable photos and plain model mistakes (per-gage counts in
+`results/depth_sites_summary.txt`; verdicts are AI-made). MI and NY rest on 8 and 6 ice photos.
+
 ## What was adopted (2026-11-30, after the results)
 Rule for adopting: the method passed its frozen rule **and** there is a clear reason it should work (not a single
 lucky number). Adopted ones are in `src/v1_uncertainty.py` (fitted on dev out-of-fold v1 scores only;
