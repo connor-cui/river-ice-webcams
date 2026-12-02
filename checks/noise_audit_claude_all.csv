@@ -1,0 +1,312 @@
+tile,label,certain,note
+1,O,True,muddy open water
+2,O,False,whitewater; possible ice on far bank
+3,O,True,calm open water
+4,O,False,white patch may be shore ice
+5,P,True,floating ice pans
+6,O,True,flowing water; snow on bank
+7,O,False,glare and branches; white near bank
+8,U,False,all snow; channel unclear
+9,I,True,snow-covered ice
+10,O,True,flowing open water
+11,O,True,open water; snowy banks
+12,O,False,branches obstruct; turbid water
+13,O,True,open water; frosted bushes
+14,O,True,open water
+15,O,True,open water; snow on banks
+16,O,True,open water
+17,P,False,shore ice edges; glare
+18,O,False,calm water; far edge unclear
+19,P,True,ice shelves and open water
+20,I,True,wide river snow/ice covered
+21,U,False,fog/blurry lens
+22,P,False,snowy shelf may be shore ice
+23,I,False,snow surface; river unclear
+24,O,False,brown water; maybe thin ice
+25,P,False,glazed surface; maybe ice
+26,I,False,snow under bridge; channel unclear
+27,O,False,white bits foam or ice
+28,I,False,looks ice-covered; haze
+29,P,False,ice/slush with dark holes
+30,O,False,distant river
+31,P,False,possible ice cover
+32,O,True,small creek open water
+33,I,False,wet ice sheet?
+34,O,False,light patch maybe ice
+35,O,False,creek in shade
+36,I,False,snow-covered channel?
+37,O,False,white specks maybe slush
+38,I,False,flat gray ice/snow
+39,O,False,hazy; through trees
+40,P,False,ice with dark area; black ice?
+41,O,True,open water under bridge
+42,O,True,open water
+43,O,False,fog; white bits on edges
+44,P,True,ice sheet plus open water
+45,I,False,snow-covered channel?
+46,P,True,shore ice shelf
+47,O,False,calm dark water
+48,O,True,turbid flowing water
+49,O,False,few floating white chunks
+50,O,False,flowing; possible glaze
+51,P,True,shore ice along bank
+52,U,False,close-up; unclear
+53,I,False,thin ice glaze?
+54,P,False,slush or foam
+55,I,True,snow-covered ice
+56,O,False,floating white specks
+57,O,True,open water
+58,O,True,open water
+59,U,False,obstructed by brush
+60,U,False,haze/glare
+61,O,False,glare; possible edge ice
+62,U,False,river hidden by brush
+63,O,False,gauge close-up
+64,P,True,ice sheet plus open water
+65,I,True,snow-covered ice; track
+66,U,False,all snow; dark
+67,O,False,dark channel water or ice
+68,O,False,white streaks maybe ice
+69,I,False,looks iced; maybe thin
+70,P,False,ice with streaks
+71,U,False,hazy; behind trees
+72,O,True,flowing open water
+73,P,False,ice with open patches
+74,O,False,tiny white near bridge
+75,O,True,open water; dim
+76,I,False,snow surface; channel unclear
+77,U,False,dark surface unclear
+78,O,False,mostly obstructed
+79,P,False,creek with icy glaze?
+80,O,False,calm water; maybe thin ice
+81,O,True,open water channel
+82,P,True,ice sheet plus open water
+83,P,False,ice/snow at margin
+84,I,True,ice-covered river
+85,U,False,culvert; channel unclear
+86,O,False,dark water; snow banks
+87,O,True,open flowing water
+88,I,False,looks iced; bend unclear
+89,O,False,partly masked
+90,O,True,open water; snow on banks
+91,O,False,calm; possible thin ice
+92,U,False,obstructed by brush
+93,O,True,open water
+94,O,False,water barely visible
+95,P,False,ice with open streaks
+96,P,False,ice collar at pier/shore?
+97,P,False,possible thin ice patches
+98,O,False,whitish bits
+99,U,False,behind trees
+100,P,True,ice floe plus open water
+101,U,False,snow or sand surface
+102,O,True,calm open water
+103,U,False,obstructed; ice chunks?
+104,P,True,open channel with ice shelves
+105,I,False,snowy ice; possible open strip far side
+106,O,False,open water; possible shore ice upper left
+107,O,False,open water with glare; texture unclear
+108,O,True,open water no snow
+109,P,True,open water with large shore ice shelf
+110,O,False,water seen through branches
+111,I,False,smooth surface; ice vs calm water
+112,O,True,open lake water with dock
+113,P,False,dark open water; snow/ice on left
+114,I,False,gray smooth channel; ice vs water
+115,O,False,shallow rocky stream; possible edge ice
+116,O,True,small flowing stream; snow on banks
+117,P,False,glare; some floating ice
+118,P,True,ice sheet plus floating pans
+119,U,True,fog/snow; river not visible
+120,I,False,snow-covered with tracks; likely frozen
+121,O,False,open; white at edge maybe shore ice
+122,P,True,shore ice shelves; open center
+123,I,False,all snow; channel unclear
+124,O,True,small open stream green grass
+125,P,False,slush/ice patches; maybe full ice
+126,O,False,rapids; white could be foam or ice
+127,O,False,open; white upper left unclear
+128,I,True,snow-covered frozen river
+129,O,True,small open stream
+130,O,True,open rippled water
+131,P,False,glare; ice plus open water
+132,P,False,haze; ice with open lead at bank
+133,P,True,ice shelf at edge; open water beyond
+134,O,False,dark surface; likely water
+135,P,False,open with possible ice slabs left
+136,O,False,still water reflections; edge unclear
+137,P,True,open water with ice blocks at edge
+138,P,False,open; white patch maybe ice
+139,U,False,branches block view
+140,O,False,river small in distance
+141,P,False,ice with wet/open area
+142,O,False,rocky stream; white may be ice
+143,I,True,snow-covered ice with tracks
+144,O,True,open water summer
+145,P,False,dark channel; edge ice line
+146,O,True,open water by bridge
+147,U,True,fog; river not visible
+148,O,False,open; white strip far bank
+149,O,True,open flowing rapids
+150,P,True,ice sheet plus open water
+151,O,True,muddy flood water
+152,O,True,open brown water
+153,I,False,snowy ice; dark wet patches
+154,I,True,snow-covered channel
+155,I,False,strong glare and lens smudge
+156,P,True,ice sheet far; open near
+157,P,False,open; yellow band maybe shore ice
+158,O,False,open water through branches
+159,O,True,open flowing water glare
+160,I,False,likely ice; thin ice vs calm water
+161,P,False,ice with cracks; open near bank
+162,O,True,open calm water
+163,I,False,snowy; lens drops
+164,I,False,snow; channel hard to see
+165,O,False,open near; far area unclear
+166,O,True,open dark water; snow on banks
+167,I,False,snowy ice with dark holes
+168,P,False,open/wet center with ice
+169,O,False,open; light patches maybe ice
+170,P,False,small channel; ice pond right
+171,O,True,open stream; snow on rocks
+172,O,False,dark pool; maybe thin ice
+173,O,False,open stream; lens smudge
+174,P,True,ice sheet with open patches
+175,U,False,lens flare/glare
+176,O,False,clear open stream
+177,O,True,open water; snow on banks
+178,P,False,open; ice near shore
+179,P,True,shore ice; open center
+180,P,False,open; thin edge ice left
+181,O,True,open water
+182,P,False,ice with dark area
+183,I,False,ice with glare
+184,O,False,open; right side maybe ice
+185,P,False,ice with dark area near bank
+186,P,True,open water with shore ice shelf
+187,P,True,open center; shore ice both edges
+188,U,False,branches block view
+189,U,False,snow; river unclear
+190,O,False,open; snow/ice shelf far bank
+191,P,False,white streaks maybe slush
+192,O,False,open; tiny white bits at bank
+193,O,False,haze; dark water
+194,P,False,small stream; icy upper part
+195,I,False,snowy ice with small holes
+196,P,True,ice patches with open leads
+197,I,False,maybe thin ice; edges white
+198,I,False,snow surface; channel unclear
+199,P,False,ice and dark areas
+200,O,True,open water
+201,I,False,snow surface under bridge; vignette
+202,O,False,open; possible thin edge ice
+203,P,False,small stream; ice upper part
+204,O,True,muddy flood water
+205,O,False,open; gray shore strip unclear
+206,U,False,river not clearly visible
+207,O,True,open water
+208,I,False,thin ice with snow patch; unclear
+209,I,False,channel fully white ice/snow
+210,P,False,white shelf at left edge maybe ice
+211,P,False,shore ice/snow on bars
+212,O,False,dark open water odd light
+213,O,True,open flowing creek
+214,O,False,open; white bits far bank
+215,O,True,open calm water snow banks
+216,U,False,channel pale behind grass
+217,O,False,water mostly hidden by trees
+218,I,False,white river far back obscured
+219,P,False,white edges may be ice shelves
+220,P,True,clear ice shelf on right
+221,I,False,small channel white snow/ice
+222,O,False,small stream; white edges
+223,I,False,whitish surface behind bushes
+224,O,True,open creek snow banks only
+225,O,False,calm water possible thin ice
+226,O,True,turbulent open water
+227,U,False,river hidden by snowy branches
+228,O,True,muddy flowing water
+229,O,False,dark water snowy banks
+230,I,True,cracked ice sheet across
+231,O,True,open water snow banks
+232,P,False,white shelves at edges
+233,P,False,glare; white edges
+234,I,False,snow-covered channel
+235,O,True,open brown water
+236,O,True,open rippled water
+237,P,True,slush ice and open patches
+238,I,False,snow cover; dark patch corner
+239,U,False,purple tint snow channel unclear
+240,O,True,open blue water
+241,O,True,open murky water
+242,O,True,open water bridge
+243,U,False,greenish slush or water
+244,O,False,glare on channel
+245,O,False,creek partly obscured
+246,O,True,open water rocks
+247,O,False,water barely visible
+248,O,False,water barely visible behind snow
+249,P,True,broken shore ice near bank
+250,I,False,gray ice maybe thin
+251,P,True,shore ice on right bank
+252,P,False,thin ice sheets with gaps
+253,P,False,white floating patches ice or foam
+254,U,False,water behind branches
+255,O,True,open water
+256,U,False,water hard to see
+257,I,False,slushy ice or shallow water
+258,O,False,dark water snow overhangs
+259,P,False,snow ice with dark holes
+260,O,True,magenta tint rippled water
+261,O,True,open flowing water
+262,O,True,open water
+263,I,False,snow ice with wet patches
+264,O,False,open; small white bits
+265,P,True,shore ice and ice pan
+266,O,True,open water
+267,U,False,glare under bridge
+268,U,False,hazy channel hidden
+269,P,False,small shore ice chunk
+270,I,True,channel fully white ice
+271,I,False,ice with gray center areas
+272,O,True,open brown water
+273,I,False,white channel behind trees
+274,O,True,turbulent open water
+275,O,False,greenish water snow banks
+276,U,True,fog river not visible
+277,U,False,rotated frame unclear
+278,P,False,flooded ice and water
+279,O,True,turbulent water at dam
+280,I,True,snow-covered ice channel
+281,O,True,calm open water reflections
+282,O,True,open water rapids
+283,O,True,clear water over rocks
+284,O,True,open blue water
+285,P,False,white ice with wet patch
+286,O,True,open water channel
+287,U,False,shiny surface behind grass
+288,U,True,lens obstructed
+289,I,False,snow channel maybe dry
+290,O,False,calm water maybe thin ice
+291,O,True,open water
+292,U,False,snow vs channel unclear
+293,I,True,snow-covered ice channel
+294,O,False,dusk mirror reflection
+295,O,False,open; edges unclear
+296,O,True,open brown water
+297,P,False,ice sheet with open lead
+298,O,True,open water
+299,O,True,open creek snow banks
+300,U,False,snow shadows no channel
+301,I,False,flat white likely frozen
+302,O,False,dark water small white flecks
+303,O,False,water mostly hidden
+304,U,False,river behind trees
+305,I,True,snow-covered ice channel
+306,O,True,open water
+307,U,True,river not in frame
+308,O,False,open; snow pile near bank
+309,P,False,possible shore ice right edge
+310,O,True,open water duckweed
+311,U,False,ice chunks behind branches

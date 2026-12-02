@@ -31,3 +31,5 @@ tryit/
 # label-check page (large, rebuilt by src/make_label_check.py)
 checks/label_check.html
 checks/error_review.html
+
+DO_THIS/
