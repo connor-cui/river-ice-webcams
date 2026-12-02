@@ -1,0 +1,11 @@
+tile,verdict,confidence,checked_by
+2,O,90,"Claude (>=85%, blind)"
+4,O,90,"Claude (>=85%, blind)"
+18,O,85,"Claude (>=85%, blind)"
+37,O,90,"Claude (>=85%, blind)"
+47,O,90,"Claude (>=85%, blind)"
+68,O,85,"Claude (>=85%, blind)"
+120,I,95,"Claude (>=85%, blind)"
+192,O,85,"Claude (>=85%, blind)"
+195,I,85,"Claude (>=85%, blind)"
+201,I,85,"Claude (>=85%, blind)"

@@ -1,0 +1,195 @@
+tile,label,confidence,note
+2,O,90,turbulent open water
+4,O,90,dark open water snow banks
+7,O,60,glinting water through branches
+8,I,45,flat snow under bridge maybe river
+12,O,55,turbid water behind branches
+17,P,75,shore ice both edges
+18,O,85,wide calm open river
+21,U,40,hazy lens whitish patches
+22,O,50,open water snow shelf on bank
+23,I,75,snow-covered flat under bridge
+24,I,60,smooth ice with shadows
+25,I,50,glossy grey surface likely ice
+26,I,45,snow fills channel under bridge
+27,O,70,open water foam patches
+28,I,80,frozen channel
+29,P,55,slushy ice with open holes
+30,O,60,distant dark water
+31,P,70,edge ice open center
+33,I,65,ice sheet wet patches
+34,O,65,open reflective water
+35,O,80,small open creek
+36,I,80,snow-covered ice
+37,O,90,open water snow banks
+38,I,80,flat snow ice surface
+39,O,60,dark water through trees fog
+40,P,75,ice with open hole
+43,O,60,open water small white bits
+45,I,65,snow-filled channel
+47,O,90,open water
+49,P,55,snow ice shelf left open right
+50,O,75,open shallow riffles
+52,O,50,close-up turbid water foam
+53,I,60,thin ice sheet
+54,P,45,foam or slush dark water
+56,O,70,open water reflections
+59,O,60,small view dark water
+60,U,60,fog and sun glare
+61,O,70,open water sun glare
+62,U,50,river hidden by brush glare
+63,U,50,gauge close-up only
+66,U,60,dark snow no river seen
+67,O,55,small open dark channel
+68,O,85,open water whitecaps
+69,I,70,ice sheet in channel
+70,P,60,ice slush with open patches
+71,U,60,glare river not visible
+73,P,55,mostly ice some open
+74,O,75,open water
+76,U,40,snow area unclear channel
+77,U,65,snow bank river not visible
+78,O,65,blue water through brush
+79,O,55,small stream shiny surface
+80,O,80,open calm water
+83,P,65,shore ice dark water
+85,P,40,culvert ice at outlet
+86,O,80,open water snow banks
+88,I,70,grey ice across channel
+89,O,65,half black clear water
+91,O,75,calm open water
+92,U,45,snow flat behind brush
+94,O,70,shallow stream rocks
+95,P,50,slushy grey ice patches
+96,O,75,open water edge ice far
+97,P,55,ice and open water
+98,P,55,partial ice in channel
+99,O,55,dark water at top right
+101,U,70,snow field no river
+103,P,50,ice pieces through branches
+105,I,80,snow-covered ice across channel
+106,O,70,open water; bit of edge ice possible
+107,O,75,open water with sun glare
+110,O,60,water seen through branches
+111,I,70,smooth grey ice across channel
+113,P,80,snow ice near side; open water far side
+114,I,60,smooth grey surface looks iced
+115,P,45,shallow riffle; ice/snow on edges unclear
+117,P,55,ice sheet top right; glare
+120,I,95,snow-covered ice with tracks
+121,P,65,open water with shore ice shelves
+123,I,80,uniform snow cover over channel
+125,P,55,ice with melt patches/pans
+126,O,70,fast open water; pale patches
+127,O,55,open water; ice/snow on far edge
+131,P,50,bright ice mostly; dark area right
+132,P,65,ice cover with open lead at shore
+134,O,75,open stream; snow on banks
+135,P,55,foggy; ice shelves left edge
+136,O,75,reflections on open water
+138,O,60,open water; slight edge ice
+139,U,55,river hidden by branches
+140,O,70,open blue water in distance
+141,P,75,mostly ice; open channel left
+142,O,55,shallow open stream; frosty rocks
+145,O,55,dark open water; possible shore ice
+148,O,80,open wide river
+153,I,75,snow-covered ice; darker patch
+155,U,45,glare and grass; surface unclear
+157,P,70,open water; shore ice near edge
+158,O,55,open water through trees
+160,I,80,ice across channel
+161,P,55,cracked ice with open patches
+163,I,55,snow-covered river behind rail; lens spots
+164,I,65,snow-covered channel
+165,O,80,open water under bridge
+167,I,65,snow ice with holes
+168,I,65,ice; slushy grey middle
+169,O,70,open brown water
+170,I,60,white frozen pool beyond weir
+172,O,60,dark smooth pool; maybe thin ice
+173,O,70,open small stream; snow banks
+175,U,45,lens glare; dark water
+176,O,85,clear open stream
+178,P,55,open water; shore ice near bank
+180,P,65,open water; ice shelf left bank
+182,P,60,ice with open dark water upper right
+183,I,60,wet ice with glare
+184,O,70,open water; snow banks
+185,P,55,ice mostly; darker open/thin edges
+188,U,60,river hidden by branches
+189,U,50,channel unclear; snow everywhere
+190,O,80,open shallow water; snow on bank
+191,P,50,streaky ice or slush on water
+192,O,85,open water
+193,O,60,foggy; open water
+194,P,55,small stream partly iced
+195,I,85,snow-covered ice; few holes
+197,I,50,translucent ice sheet
+198,I,75,uniform snow cover
+199,P,75,ice with open water patches
+201,I,85,snow-covered frozen river
+202,O,65,open water; slight edge ice
+203,P,50,small stream mostly iced
+205,O,70,open water; snow on banks
+206,U,65,river not clearly visible
+208,P,55,thin ice sheet/pans with open water
+209,I,70,channel white; snow-covered ice
+210,P,50,open center; shore ice shelf left
+211,P,75,open center; shore ice both banks
+212,O,55,open brown water; partly visible
+214,O,70,open dark water
+216,P,45,whitish patches in shallow channel
+217,O,45,dark water background; murky
+218,I,50,white channel through brush
+219,P,60,open water; edge ice shelves
+221,I,60,small stream white; snow/ice
+222,O,50,small stream looks open
+223,I,45,grey-white surface behind brush
+225,O,80,open brown water
+227,U,75,river not visible
+229,O,65,dark open water past culvert
+232,P,75,open water; shore ice shelves
+233,P,50,edge shelves; glare on lens
+234,I,55,tan slushy covered channel
+238,I,45,snow-covered; small dark patch
+239,I,45,purple tint; snow-covered flat
+243,I,60,channel snow/ice covered
+244,O,80,concrete channel open water
+245,O,70,dark open water small stream
+247,O,70,open water at top
+248,U,60,channel hidden by snowbank
+250,I,70,grey ice sheet across
+252,P,55,ice sheet with open lead
+253,P,75,open water; floating ice pans
+254,O,50,brown water through branches
+256,U,50,channel bottom unclear
+257,I,55,grey slushy ice across
+258,O,55,open water; snow overhang banks
+259,I,50,snow ice with dark wet patches
+263,I,50,snow-covered ice; dark patch left
+264,O,70,open water under bridge
+267,O,45,water behind railing; glare
+268,O,45,dark water; haze
+269,O,60,open; small shore ice bit
+271,I,75,ice covered channel
+273,I,65,snow-covered ice
+275,P,45,yellow slush/water channel
+277,O,50,dark strip between snow
+278,P,45,flooded; ice and water patches
+285,P,50,ice with dark open area
+287,I,40,bright surface through grass
+289,I,80,snow-covered ice channel
+290,O,80,open water
+292,I,45,flat snow surface maybe river
+294,O,60,dark calm water at dusk
+295,O,60,open water; snow on banks
+297,P,65,ice with open strip near shore
+300,U,50,snow and shadow; river unclear
+301,I,60,snow-covered channel
+302,P,50,open water; shore ice left
+303,U,60,river hidden by snowbank
+304,U,45,river distant and unclear
+308,O,75,open water
+309,P,60,open; shore ice edges
+311,U,60,obscured by branches

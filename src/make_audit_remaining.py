@@ -31,6 +31,13 @@ def main(paths):
     keep = k[~k.tile.isin(sure.tile) | k.tile.isin(check)]
     pd.DataFrame({"tile": sorted(check)}).to_csv(ROOT / "checks" / "noise_audit_checkset.csv", index=False)
 
+    build_page(keep)
+    print(f"Claude certain: {len(sure)} of {len(k)} ({sure.label.value_counts().to_dict()}); "
+          f"page for Connor: {len(keep)} photos ({len(keep) - len(check)} uncertain + {len(check)} blind check)")
+    return 0
+
+
+def build_page(keep):
     def src(key):
         for base in ("data/processed/images_crop100", "data/external_2022_23/crops"):
             if (ROOT / base / key).exists():
@@ -59,10 +66,35 @@ function save(){{const rows=['tile,verdict,checked_by',...Object.entries(st).map
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows],{{type:'text/csv'}}));a.download='noise_audit_connor.csv';a.click()}}
 </script>"""
     (ROOT / "DO_THIS" / "1 - label photos.html").write_text(html, encoding="utf-8")
-    print(f"Claude certain: {len(sure)} of {len(k)} ({sure.label.value_counts().to_dict()}); "
-          f"page for Connor: {len(keep)} photos ({len(keep) - len(check)} uncertain + {len(check)} blind check)")
-    return 0
+
+
+def tier85(paths, n_check=20):
+    """Second pass (2026-12-02, Connor: '85 percent sure is good enough'): photos left after the certain pass,
+    labelled blind with a confidence; >= 85 go to checks/noise_audit_claude_85.csv, with a blind check set of n_check."""
+    k = pd.read_csv(ROOT / "checks" / "noise_audit_key.csv")
+    sure = set(pd.read_csv(ROOT / "checks" / "noise_audit_claude.csv").tile)
+    chk1 = set(pd.read_csv(ROOT / "checks" / "noise_audit_checkset.csv").tile)
+    lab = pd.concat([pd.read_csv(p) for p in paths]).drop_duplicates("tile")
+    lab["label"] = lab.label.astype(str).str.strip().str.upper()
+    lab = lab.merge(k[["tile", "verdict"]], on="tile", how="left")
+    ok = (lab.confidence >= 85) & lab.label.isin(list("IOPU"))
+    clash = ok & lab.verdict.notna() & (lab.label != lab.verdict)      # disagrees with Claude's earlier verdict
+    t2 = lab[ok & ~clash]
+    t2.assign(verdict=t2.label, checked_by="Claude (>=85%, blind)")[["tile", "verdict", "confidence", "checked_by"]]         .sort_values("tile").to_csv(ROOT / "checks" / "noise_audit_claude_85.csv", index=False)
+    lab.drop(columns="verdict").to_csv(ROOT / "checks" / "noise_audit_claude_85_all.csv", index=False)
+    n_check = min(n_check, int(np.ceil(0.25 * len(t2))))        # about a quarter, at most n_check
+    chk2 = set(t2.tile.sample(n_check, random_state=202612022))
+    pd.DataFrame({"tile": sorted(chk2)}).to_csv(ROOT / "checks" / "noise_audit_checkset_85.csv", index=False)
+    done = sure | set(t2.tile)
+    keep = k[~k.tile.isin(done) | k.tile.isin(chk1 | chk2)]
+    build_page(keep)
+    print(f"pass 2: {len(lab)} photos, {int(ok.sum())} at >= 85%, {int(clash.sum())} dropped for clashing with the earlier "
+          f"verdict -> {len(t2)} kept ({t2.label.value_counts().to_dict()}). Page for Connor: {len(keep)} photos "
+          f"({len(keep) - len(chk1) - len(chk2)} left + {len(chk1)} + {len(chk2)} blind checks)")
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    if sys.argv[1:2] == ["--tier85"]:
+        tier85(sys.argv[2:])
+    else:
+        sys.exit(main(sys.argv[1:]))
