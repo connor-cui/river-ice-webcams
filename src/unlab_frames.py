@@ -5,7 +5,9 @@ No labels are made here: frames are model inputs only, never ground truth.
   python unlab_frames.py anchors   # Oct 15-31 noon frames for every camera-winter with a labelled photo
   python unlab_frames.py daily     # every 2nd day, Nov 1-Apr 30, noon frames for a seeded sample of dev camera-winters
   python unlab_frames.py usgs      # USGS daily discharge qualifiers (amendment-1 ice proxy) for every labelled gage
-  python unlab_frames.py embed     # DINOv2-S: CLS and mean patch token (one pass) for all QC-passing frames
+  python unlab_frames.py embed     # DINOv2-S: CLS and mean patch token (one pass) for all QC-passing frames,
+                                   # plus 2x2-pooled patch tokens for anchor frames (M4)
+  python unlab_frames.py labpatch  # 2x2-pooled patch tokens for the labelled photos (M4)
 Crops (not raw images) are kept in data/unlab/crops/ (git-ignored); tables in data/unlab/*.csv.
 """
 import sys
@@ -115,24 +117,42 @@ def download(sel, out_csv):
     print(f"{len(sel)} frames, {sel.qc_pass.sum()} pass QC -> {out_csv}", flush=True)
 
 
+def pool_patches(o, h=16, w=32):
+    """DINOv2 patch tokens (B, h*w, 384) -> 2x2 average-pooled grid (B, 128, 384)."""
+    import torch
+    x = o["x_norm_patchtokens"]
+    B, _, D = x.shape
+    x = x.reshape(B, h, w, D).permute(0, 3, 1, 2)
+    x = torch.nn.functional.avg_pool2d(x, 2)
+    return x.flatten(2).transpose(1, 2)
+
+
 def embed():
+    """CLS+mean for every frame; also 2x2-pooled patch tokens (128 x 384, fp16) for anchor frames (method M4)."""
     import torch
     import phase2_models as pm
     torch.set_num_threads(10)
     m = torch.hub.load("facebookresearch/dinov2", "dinov2_vits14").eval()
-    keys = []
+    keys, anchor_keys = [], []
     for f in ("anchors.csv", "daily.csv"):
         if (U / f).exists():
             t = pd.read_csv(U / f)
             keys += t[t.qc_pass].key.tolist()
+            if f == "anchors.csv":
+                anchor_keys = t[t.qc_pass].key.tolist()
     keys = sorted(set(keys))
+    aidx = {k: i for i, k in enumerate(sorted(set(anchor_keys)))}
+    pd.DataFrame({"key": list(aidx)}).to_csv(U / "patch_anchor_keys.csv", index=False)
+    pa_path = U / "patch_anchor.npy"
+    PA = np.lib.format.open_memmap(pa_path, mode="r+" if pa_path.exists() else "w+", dtype=np.float16,
+                                   shape=(len(aidx), 128, 384))
     out_npz = U / "emb_s_clsmean.npz"
     done = {}
     if out_npz.exists():
         z = np.load(out_npz, allow_pickle=True)
         done = dict(zip(z["keys"], z["emb"]))
     todo = [k for k in keys if k not in done]
-    print(f"embed: {len(keys)} frames, {len(todo)} to do", flush=True)
+    print(f"embed: {len(keys)} frames ({len(aidx)} anchors), {len(todo)} to do", flush=True)
     t0 = time.time()
     with torch.no_grad():
         for i in range(0, len(todo), 16):
@@ -141,11 +161,54 @@ def embed():
             o = m.forward_features(x)
             e = torch.cat([o["x_norm_clstoken"], o["x_norm_patchtokens"].mean(1)], 1).numpy()
             done.update(zip(b, e.astype(np.float32)))
+            if any(k in aidx for k in b):
+                pp = pool_patches(o).numpy().astype(np.float16)
+                for j, k in enumerate(b):
+                    if k in aidx:
+                        PA[aidx[k]] = pp[j]
             if i % 1600 == 0:
                 print(f"  {i}/{len(todo)} {time.time() - t0:.0f} s", flush=True)
                 np.savez(out_npz, keys=np.array(list(done), dtype=object), emb=np.stack(list(done.values())))
+                PA.flush()
     np.savez(out_npz, keys=np.array(list(done), dtype=object), emb=np.stack(list(done.values())))
-    print(f"embedded {len(done)} frames -> {out_npz}", flush=True)
+    PA.flush()
+    print(f"embedded {len(done)} frames -> {out_npz}; anchor patches -> {pa_path}", flush=True)
+
+
+def labpatch():
+    """2x2-pooled patch tokens for the 1,815 labelled photos (method M4), with a CLS match check vs v1's features."""
+    import torch
+    import phase2_models as pm
+    torch.set_num_threads(10)
+    m = torch.hub.load("facebookresearch/dinov2", "dinov2_vits14").eval()
+    e = pd.read_csv(ROOT / "results" / "error_analysis_predictions.csv")
+    keys = e.image_key.tolist()
+
+    def src(k):
+        for base in ("data/processed/images_crop100", "data/external_2022_23/crops"):
+            if (ROOT / base / k).exists():
+                return ROOT / base / k
+        raise FileNotFoundError(k)
+    PL = np.lib.format.open_memmap(U / "patch_lab.npy", mode="w+", dtype=np.float16, shape=(len(keys), 128, 384))
+    cls = []
+    t0 = time.time()
+    with torch.no_grad():
+        for i in range(0, len(keys), 16):
+            b = keys[i:i + 16]
+            x = torch.stack([pm.EVAL_TF(Image.open(src(k)).convert("RGB")) for k in b])
+            o = m.forward_features(x)
+            PL[i:i + len(b)] = pool_patches(o).numpy().astype(np.float16)
+            cls.append(o["x_norm_clstoken"].numpy())
+            if i % 320 == 0:
+                print(f"  {i}/{len(keys)} {time.time() - t0:.0f} s", flush=True)
+    PL.flush()
+    pd.DataFrame({"key": keys}).to_csv(U / "patch_lab_keys.csv", index=False)
+    import methods_eval as me
+    ctx = me.Ctx(unlabelled=False)
+    C = np.concatenate(cls)
+    S = np.stack([ctx.lab_cls[k] for k in keys])
+    cos = (C * S).sum(1) / np.linalg.norm(C, axis=1) / np.linalg.norm(S, axis=1)
+    print(f"labelled patches done; CLS cosine with v1 features min {cos.min():.6f}", flush=True)
 
 
 def usgs():
@@ -179,5 +242,7 @@ if __name__ == "__main__":
         download(select(stage), U / f"{stage}.csv")
     elif stage == "usgs":
         usgs()
+    elif stage == "labpatch":
+        labpatch()
     elif stage == "embed":
         embed()
