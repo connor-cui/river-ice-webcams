@@ -77,8 +77,11 @@ class TWM:
         self.stay = 0.5 if variant == "d" else STAY
 
     def _image_L(self, p):
+        # The head is a class-balanced logistic regression, so its p already corresponds to a 50% prior:
+        # scaled likelihood = p / 0.5. (Run 1 divided by the 21% dev prior, which double-counts the class
+        # weighting and inflates ice evidence about 2x per frame; fixed 2026-12-02 as a bug, not a tuning choice.)
         p = np.clip(p, 1e-4, 1 - 1e-4)
-        return np.c_[((1 - p) / (1 - PRIOR)) ** TEMPER, (p / PRIOR) ** TEMPER]
+        return np.c_[((1 - p) / 0.5) ** TEMPER, (p / 0.5) ** TEMPER]
 
     def fit(self, tr, ctx):
         Xl = ctx.X(tr, "cls")
