@@ -38,6 +38,12 @@ def main(paths):
 
 
 def build_page(keep):
+    import json
+    pre = {}
+    for f in sorted((ROOT / "DO_THIS").glob("noise_audit_connor*.csv")):     # answers Connor already saved
+        for r in pd.read_csv(f).itertuples():
+            pre[str(r.tile)] = r.verdict
+    pre = json.dumps(pre)
     def src(key):
         for base in ("data/processed/images_crop100", "data/external_2022_23/crops"):
             if (ROOT / base / key).exists():
@@ -58,6 +64,7 @@ When finished, press Save and put <code>noise_audit_connor.csv</code> in the DO_
 <button onclick="save()">Save answers (<span id=n>0</span> answered)</button><main>{cards}</main>
 <script>
 const K='noise_audit_v1',st=JSON.parse(localStorage.getItem(K)||'{{}}');
+const PRE={pre};for(const t in PRE)if(!(t in st))st[t]=PRE[t];localStorage.setItem(K,JSON.stringify(st));
 function mark(){{document.querySelectorAll('figure').forEach(f=>f.classList.toggle('done',st[f.dataset.t]!==undefined))}}
 document.querySelectorAll('input').forEach(i=>{{const t=i.name.slice(1);if(st[t]===i.value)i.checked=true;
  i.onchange=()=>{{st[t]=i.value;localStorage.setItem(K,JSON.stringify(st));cnt();mark()}}}});
