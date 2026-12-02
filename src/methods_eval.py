@@ -34,6 +34,8 @@ class Ctx:
             return dict(zip(z["keys"], z["emb"].astype(np.float32)))
         self.lab_cls = load(ROOT / "data" / "processed" / "phase2_local_v2" / "out" / "emb_dinov2_vits14.npz")
         self.lab_cls.update(load(ROOT / "data" / "processed" / "phase3_test" / "out" / "emb_dinov2_vits14.npz"))
+        for k, v in load(ROOT / "data" / "improve" / "emb_vits14_cls.npz").items():   # winter 2022-23 (Colab, cos >= 0.9995)
+            self.lab_cls.setdefault(k, v)
         self.lab_clsmean = load(ROOT / "data" / "improve" / "emb_vits14_clsmean.npz")
         self.un, self.un_emb = None, {}
         if unlabelled and (U / "emb_s_clsmean.npz").exists():
