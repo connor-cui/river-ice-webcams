@@ -117,6 +117,16 @@ def slices(dev, p, verdict):
     return rows
 
 
+def md(df, index=False):
+    """Markdown table without the tabulate package."""
+    d = df.reset_index() if index else df
+    head = "| " + " | ".join(map(str, d.columns)) + " |
+|" + "---|" * len(d.columns) + "
+"
+    return head + "".join("| " + " | ".join("" if pd.isna(v) else str(v) for v in r) + " |
+" for r in d.values)
+
+
 def main():
     dev, _ = me.table()
     verdict = pd.read_csv(me.RES / "photo_verdicts.csv").drop_duplicates("image_key").set_index("image_key").verdict
@@ -153,9 +163,9 @@ def main():
             "gage_err_sd", "worst_decile_gage_err", "only_new_wrong", "only_v1_wrong", "mcnemar_p"]
     with open(me.RES / "methods_diagnostics.md", "w", encoding="utf-8") as fh:
         fh.write("# Method diagnostics (dev, mean over 3 fold assignments)\n\n")
-        fh.write(D[[c for c in cols if c in D]].round(4).to_markdown(index=False))
+        fh.write(md(D[[c for c in cols if c in D]].round(4)))
         fh.write("\n\n## Slices (locked folds)\n\n")
-        fh.write(S.pivot_table(index="method", columns="slice", values="error").round(3).to_markdown())
+        fh.write(md(S.pivot_table(index="method", columns="slice", values="error").round(3), index=True))
         fh.write("\n")
     print(D[[c for c in cols if c in D]].round(3).to_string(index=False))
     return 0
