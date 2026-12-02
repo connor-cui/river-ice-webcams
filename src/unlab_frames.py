@@ -4,6 +4,7 @@ No labels are made here: frames are model inputs only, never ground truth.
 
   python unlab_frames.py anchors   # Oct 15-31 noon frames for every camera-winter with a labelled photo
   python unlab_frames.py daily     # every 2nd day, Nov 1-Apr 30, noon frames for a seeded sample of dev camera-winters
+  python unlab_frames.py usgs      # USGS daily discharge qualifiers (amendment-1 ice proxy) for every labelled gage
   python unlab_frames.py embed     # DINOv2-S: CLS and mean patch token (one pass) for all QC-passing frames
 Crops (not raw images) are kept in data/unlab/crops/ (git-ignored); tables in data/unlab/*.csv.
 """
@@ -147,9 +148,36 @@ def embed():
     print(f"embedded {len(done)} frames -> {out_npz}", flush=True)
 
 
+def usgs():
+    import http_cache as h
+    e = pd.read_csv(ROOT / "results" / "error_analysis_predictions.csv")
+    rows = []
+    for site in sorted(e.site.unique()):
+        q = {"monitoring_location_id": site, "parameter_code": "00060", "statistic_id": "00003",
+             "time": "2022-10-01/2026-05-31", "properties": "time,value,qualifier,approval_status",
+             "f": "json", "limit": "10000"}
+        try:
+            js = h.get_json("https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items", params=q, pause=1.0)
+        except Exception as ex:  # noqa: BLE001
+            print(f"  {site}: failed {ex!r}"[:120], flush=True)
+            continue
+        for ft in js.get("features", []):
+            pp = ft["properties"]
+            rows.append({"site": site, "day": pp["time"][:10], "value": pp.get("value"),
+                         "qualifier": str(pp.get("qualifier")), "approval": pp.get("approval_status")})
+    d = pd.DataFrame(rows)
+    d["ice"] = d.apply(dpr.ref_state, axis=1)
+    U.mkdir(parents=True, exist_ok=True)
+    d.to_csv(U / "usgs_daily.csv", index=False)
+    print(f"{d.site.nunique()} gages, {len(d)} gage-days, ice share Nov-Mar "
+          f"{d[pd.to_datetime(d.day).dt.month.isin([11, 12, 1, 2, 3])].ice.mean():.3f}", flush=True)
+
+
 if __name__ == "__main__":
     stage = sys.argv[1]
     if stage in ("anchors", "daily"):
         download(select(stage), U / f"{stage}.csv")
+    elif stage == "usgs":
+        usgs()
     elif stage == "embed":
         embed()
