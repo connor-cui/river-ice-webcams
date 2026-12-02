@@ -188,6 +188,7 @@ class TWM:
         if u_X is not None and self.v not in ("b", "g"):
             Xh, yh, wh = np.r_[Xh, u_X], np.r_[yh, u_y], np.r_[wh, np.full(len(u_y), 0.5)]
         self.head = fit_lr(Xh, yh, wh, self.C)
+        self.soft_targets = soft                    # cleaned P(visible ice) for the labelled training photos
         self.flip = flip
         self.n_unlab = 0 if u_X is None else len(u_y)
         self.n_soft_changed = int(((soft >= .5) != (yl >= .5)).sum())

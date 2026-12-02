@@ -95,11 +95,13 @@ class ACAN:
                 out[i] = np.concatenate([X[i], X[i] - a, X[i] * a], 1)
         return out, ok
 
-    def fit(self, tr, ctx):
+    def fit(self, tr, ctx, targets=None):
+        """targets: optional soft labels in [0, 1] (method M5); default the crew labels."""
         if self.v != "b":
             self.fb = mb.V1().fit(tr, ctx)
         X, ok = self._inputs(tr, ctx)
-        X, y = X[ok], tr.y.to_numpy()[ok].astype(np.float32)
+        yy = tr.y.to_numpy() if targets is None else np.asarray(targets)
+        X, y = X[ok], yy[ok].astype(np.float32)
         self.mu, self.sd = X.reshape(-1, X.shape[-1]).mean(0), X.reshape(-1, X.shape[-1]).std(0) + 1e-6
         Xt = torch.from_numpy((X - self.mu) / self.sd)
         yt = torch.from_numpy(y)

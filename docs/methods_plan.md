@@ -86,3 +86,12 @@ Connor asked for a deep-learning component on the pretrained model. Added before
   weight on the channel, judged blind by Connor when he has time; until then reported descriptively.
 - **Prior expectation (written now):** the research report rates plain attention-MIL as likely null on DINOv2.
   The anchor comparison is the part with a mechanism; if (b) ≈ (a), the claim falls back to M1.
+
+## Amendment 2 (2026-12-02, after M1/M2/M4-b dev results, before any combination is run): M5 combination
+- **M5 Witness-cleaned attention network.** In each training fold, fit M2's 3-state witness model (TWM-f), take its
+  cleaned P(visible ice) for every labelled training photo, and train M4-b (attention network on frozen ViT patches,
+  no anchor) on those soft targets instead of the raw crew notes. Same network settings as amendment 1.
+  Variants: (a) soft targets from TWM-f (main); (b) hard crew labels = M4-b (reference, already run).
+  Judged with the same rules. This combination is chosen after seeing that M2-f cleans labels (learned note-error
+  rates match the photo verdicts) and M4-b improves precision and calibration; it is therefore post-hoc and must
+  pass all 3 fold assignments.
