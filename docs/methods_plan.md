@@ -71,3 +71,18 @@ directly.
 `methods-base` (harness, data), `method/sar`, `method/twm`, `method/combo`. Each branch is committed and pushed
 after each major step (data ready, first run, each refinement, final). Results go to `results/methods_*.csv` and
 `docs/methods_results.md`.
+
+## Amendment 1 (2026-12-02, before any method is run): M4, a trained attention network on the frozen ViT
+Connor asked for a deep-learning component on the pretrained model. Added before any M1–M4 number exists.
+- **M4 Anchor cross-attention network (ACAN).** Inputs: DINOv2-S patch tokens of the photo and of its camera-winter's
+  October anchor (2×2-pooled to 128 regions × 384; anchor = mean of the anchor frames kept by M1's filter). Trainable
+  network (backbone frozen): per-region projection of [x, x − a, x ⊙ a] (1,152 → 64, GELU, dropout 0.25), gated
+  attention pooling over the 128 regions (Ilse et al. 2018), linear output. Loss: class-weighted binary cross-entropy;
+  AdamW, lr 1e-3, weight decay 1e-2, 60 epochs, batch 64; 5 seeds averaged. No tuning beyond this list.
+- **Variants:** (a) full (main); (b) no anchor, regions [x] only = attention-MIL on the frozen ViT (tests whether
+  the deep head alone helps); (c) placebo: a random other camera's anchor.
+- **Judged like M1–M3** (same harness, same "better" / "non-inferior" rules, same 3 fold assignments). Targeted
+  check: attention maps on a fixed set of 24 photos (8 ice, 8 open, 8 partial by Claude's verdicts) must put most
+  weight on the channel, judged blind by Connor when he has time; until then reported descriptively.
+- **Prior expectation (written now):** the research report rates plain attention-MIL as likely null on DINOv2.
+  The anchor comparison is the part with a mechanism; if (b) ≈ (a), the claim falls back to M1.
