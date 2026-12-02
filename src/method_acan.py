@@ -22,7 +22,7 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import methods_base as mb  # noqa: E402
 import methods_eval as me  # noqa: E402
-from method_sar import MIN_FRAMES  # noqa: E402
+MIN_FRAMES = 5   # same anchor rule as M1 (method_sar.py)
 
 U = me.U
 EPOCHS, BATCH, LR, WD, SEEDS, HID = 60, 64, 1e-3, 1e-2, 5, 64
