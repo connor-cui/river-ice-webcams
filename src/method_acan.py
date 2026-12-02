@@ -86,16 +86,29 @@ class ACAN:
         return ctx._anc.get((cam, w), ctx._anc_cam.get(cam))
 
     def _inputs(self, rows, ctx):
+        """Photo patches X (n, 128, 384) and anchor patches A (same shape, or None for variant b); the
+        [x, x - a, x * a] features are built per batch in _feat to keep memory ~3x lower (same numbers)."""
         X = np.stack([ctx._pl[ctx._pl_idx[k]] for k in rows.image_key]).astype(np.float32)
         if self.v == "b":
-            return X, np.ones(len(rows), bool)
-        ok, out = np.zeros(len(rows), bool), np.zeros((len(rows), 128, 3 * 384), np.float32)
+            return X, None, np.ones(len(rows), bool)
+        ok, A = np.zeros(len(rows), bool), np.zeros_like(X)
         for i, r in enumerate(rows.itertuples()):
             a = self._anchor(r.camera, r.winter, ctx)
             if a is not None:
-                ok[i] = True
-                out[i] = np.concatenate([X[i], X[i] - a, X[i] * a], 1)
-        return out, ok
+                ok[i], A[i] = True, a
+        return X, A, ok
+
+    @staticmethod
+    def _raw(Xb, Ab):
+        x = torch.from_numpy(Xb)
+        return x if Ab is None else torch.cat([x, x - torch.from_numpy(Ab), x * torch.from_numpy(Ab)], -1)
+
+    def _feat(self, Xb, Ab):
+        return (self._raw(Xb, Ab) - self.mu) / self.sd
+
+    def _batches(self, X, A, n=32):
+        for i in range(0, len(X), n):
+            yield self._feat(X[i:i + n], None if A is None else A[i:i + n])
 
     def fit(self, tr, ctx, targets=None):
         """targets: optional soft labels in [0, 1] (method M5); default the crew labels."""
@@ -112,57 +125,65 @@ class ACAN:
             self.platt = LogisticRegression(C=1e6, class_weight="balanced").fit(lg[keep][:, None], yy[keep])
         if self.v != "b":
             self.fb = mb.V1().fit(tr, ctx)
-        X, ok = self._inputs(tr, ctx)
+        X, A, ok = self._inputs(tr, ctx)
         yy = tr.y.to_numpy() if targets is None else np.asarray(targets)
-        X, y = X[ok], yy[ok].astype(np.float32)
-        self.mu, self.sd = X.reshape(-1, X.shape[-1]).mean(0), X.reshape(-1, X.shape[-1]).std(0) + 1e-6
-        Xt = torch.from_numpy((X - self.mu) / self.sd)
+        X, A, y = X[ok], None if A is None else A[ok], yy[ok].astype(np.float32)
+        s1 = s2 = 0
+        for i in range(0, len(X), 32):                       # streaming per-feature mean / std over all tokens
+            f = self._raw(X[i:i + 32], None if A is None else A[i:i + 32]).reshape(-1, X.shape[-1] * (1 if A is None else 3)).double()
+            s1, s2 = s1 + f.sum(0), s2 + (f ** 2).sum(0)
+        m = len(X) * X.shape[1]
+        self.mu = (s1 / m).float()
+        self.sd = ((s2 / m - (s1 / m) ** 2).clamp_min(0).sqrt() + 1e-6).float()
         yt = torch.from_numpy(y)
         pw = torch.tensor((1 - y.mean()) / max(y.mean(), 1e-6))
+        d_in = X.shape[-1] * (1 if A is None else 3)
         self.nets = []
         for s in range(SEEDS):
             torch.manual_seed(1000 * self.seed + s)
-            net = Net(Xt.shape[-1])
+            net = Net(d_in)
             opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=WD)
             lossf = nn.BCEWithLogitsLoss(pos_weight=pw)
             for _ in range(EPOCHS):
                 net.train()
-                perm = torch.randperm(len(Xt))
-                for i in range(0, len(Xt), BATCH):
-                    b = perm[i:i + BATCH]
+                perm = torch.randperm(len(X)).numpy()
+                for i in range(0, len(X), BATCH):
+                    b = np.sort(perm[i:i + BATCH])
                     opt.zero_grad()
-                    lossf(net(Xt[b])[0], yt[b]).backward()
+                    lossf(net(self._feat(X[b], None if A is None else A[b]))[0], yt[b]).backward()
                     opt.step()
             net.eval()
             self.nets.append(net)
         return self
 
+    def _forward(self, X, A, attn=False):
+        zs, ws = [], []
+        with torch.no_grad():
+            for fb in self._batches(X, A):
+                outs = [net(fb) for net in self.nets]
+                zs.append(torch.stack([o[0] for o in outs]).mean(0))
+                ws.append(torch.stack([o[1] for o in outs]).mean(0))
+        return torch.cat(zs).numpy(), (torch.cat(ws).numpy() if attn else None)
+
     def logits(self, rows, ctx):
-        X, ok = self._inputs(rows, ctx)
+        X, A, ok = self._inputs(rows, ctx)
         z = np.full(len(rows), np.nan)
         if ok.any():
-            Xt = torch.from_numpy((X[ok] - self.mu) / self.sd)
-            with torch.no_grad():
-                z[ok] = torch.stack([net(Xt)[0] for net in self.nets]).mean(0).numpy()
+            z[ok] = self._forward(X[ok], None if A is None else A[ok])[0]
         return z, ok
 
     def predict(self, rows, ctx, return_attn=False):
-        if self.platt is not None and not return_attn:
-            z, ok = self.logits(rows, ctx)
-            p = self.fb.predict(rows, ctx) if self.v != "b" else np.zeros(len(rows))
-            if ok.any():
-                p[ok] = self.platt.predict_proba(z[ok][:, None])[:, 1]
-            return p
-        X, ok = self._inputs(rows, ctx)
+        X, A, ok = self._inputs(rows, ctx)
         p = self.fb.predict(rows, ctx) if self.v != "b" else np.zeros(len(rows))
         if ok.any():
-            Xt = torch.from_numpy((X[ok] - self.mu) / self.sd)
-            with torch.no_grad():
-                outs = [net(Xt) for net in self.nets]
-            # class-weighted training centres the logit on a 50% prior, like v1's balanced logistic regression
-            p[ok] = torch.sigmoid(torch.stack([o[0] for o in outs]).mean(0)).numpy()
+            z, w = self._forward(X[ok], None if A is None else A[ok], attn=return_attn)
+            if self.platt is not None:
+                p[ok] = self.platt.predict_proba(z[:, None])[:, 1]
+            else:
+                # class-weighted training centres the logit on a 50% prior, like v1's balanced logistic regression
+                p[ok] = 1 / (1 + np.exp(-z))
             if return_attn:
-                return p, torch.stack([o[1] for o in outs]).mean(0).numpy(), ok
+                return p, w, ok
         return p
 
 
