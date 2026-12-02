@@ -80,7 +80,7 @@ class SAR:
         Z = ctx.X(rows, "cls")
         anc = self._anchor_table(rows, ctx)
         ok = np.array([a is not None for a in anc])
-        F = np.full((len(rows), {"a": 384, "b": 768, "c": 385}[self.variant]), np.nan)
+        F = np.full((len(rows), {"a": 384, "b": 768, "c": 385, "d": 768}[self.variant]), np.nan)
         for i, a in enumerate(anc):
             if a is None:
                 continue
@@ -90,9 +90,12 @@ class SAR:
                 F[i] = z - v
             elif self.variant == "b":
                 F[i] = np.r_[z, z - v]
-            else:
+            elif self.variant == "c":
                 cs = z @ v / (np.linalg.norm(z) * np.linalg.norm(v) + 1e-9)
                 F[i] = np.r_[z, (1 - cs) / sp]
+            else:                               # d (post-hoc R3): scale-free change, [z_hat, z_hat - a_hat]
+                zh, vh = z / np.linalg.norm(z), v / np.linalg.norm(v)
+                F[i] = np.r_[zh, zh - vh]
         return F, ok
 
     def fit(self, tr, ctx):
@@ -111,6 +114,34 @@ class SAR:
         if ok.any():
             p[ok] = self.clf.predict_proba(self.f.transform(F[ok]))[:, 1]
         return p
+
+
+class Ens:
+    """Post-hoc R2: mean logit of v1 (absolute view) and SAR-a (change view)."""
+
+    def fit(self, tr, ctx):
+        self.a, self.b = mb.V1().fit(tr, ctx), SAR("a").fit(tr, ctx)
+        return self
+
+    def predict(self, rows, ctx):
+        lg = lambda p: np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))  # noqa: E731
+        return 1 / (1 + np.exp(-(lg(self.a.predict(rows, ctx)) + lg(self.b.predict(rows, ctx))) / 2))
+
+
+def refine1():
+    dev, _ = me.table()
+    ctx = me.Ctx()
+    prep(ctx)
+    _, base = me.dev_report("v1", mb.V1, dev, ctx)
+    rows = []
+    for name, fac in [("R2 mean-logit v1 + SAR-a", Ens), ("R3 SAR-d scale-free [z,r]", lambda: SAR("d"))]:
+        r, ps = me.dev_report(name, fac, dev, ctx, base=base)
+        r["gage_ratio"], r["gage_p"] = gage_ratio(dev, ps["fold"])
+        rows.append(r)
+        print(f"{name:28s} BA {r['ba']:.4f} dBA {r['d_ba']:+.4f} (min {r['d_ba_min']:+.4f}) [{r['d_ba_lo']:+.4f}, "
+              f"{r['d_ba_hi']:+.4f}] AUROC {r['auroc']:.4f} [{r['d_auroc_lo']:+.4f}, {r['d_auroc_hi']:+.4f}] "
+              f"Brier {r['brier']:.4f} MCC {r['mcc']:.4f} gage ratio {r['gage_ratio']:.2f}", flush=True)
+    pd.DataFrame(rows).assign(post_hoc=True).to_csv(RES / "methods_sar_refine1.csv", index=False)
 
 
 def prep(ctx):
@@ -185,4 +216,4 @@ def dev_run():
 
 
 if __name__ == "__main__":
-    {"dev": dev_run}[sys.argv[1]]()
+    {"dev": dev_run, "refine1": refine1}[sys.argv[1]]()
