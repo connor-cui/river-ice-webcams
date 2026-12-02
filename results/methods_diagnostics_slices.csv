@@ -1,0 +1,71 @@
+method,slice,n,error,sensitivity,specificity
+ACAN-a full (main),season Nov-Dec,323,0.05263157894736842,0.75,0.9887640449438202
+ACAN-a full (main),season Jan-Feb,372,0.07795698924731183,0.9333333333333333,0.9114583333333334
+ACAN-a full (main),season Mar-Apr,655,0.03358778625954199,0.74,0.9851239669421488
+ACAN-a full (main),verdict: photo agrees with label,113,0.05309734513274336,,
+ACAN-a full (main),verdict: photo contradicts label,25,0.88,,
+ACAN-a full (main),verdict: partial ice,28,0.5357142857142857,,
+ACAN-a full (main),verdict: unusable,25,0.32,,
+ACAN-b no anchor (attention-MIL),season Nov-Dec,323,0.06811145510835913,0.75,0.9700374531835206
+ACAN-b no anchor (attention-MIL),season Jan-Feb,372,0.08870967741935484,0.9,0.921875
+ACAN-b no anchor (attention-MIL),season Mar-Apr,655,0.03969465648854962,0.72,0.9801652892561984
+ACAN-b no anchor (attention-MIL),verdict: photo agrees with label,113,0.11504424778761062,,
+ACAN-b no anchor (attention-MIL),verdict: photo contradicts label,25,0.88,,
+ACAN-b no anchor (attention-MIL),verdict: partial ice,28,0.5357142857142857,,
+ACAN-b no anchor (attention-MIL),verdict: unusable,25,0.4,,
+placebo random-camera anchor,season Nov-Dec,323,0.09907120743034056,0.7142857142857143,0.9400749063670412
+placebo random-camera anchor,season Jan-Feb,372,0.1586021505376344,0.8666666666666667,0.8177083333333334
+placebo random-camera anchor,season Mar-Apr,655,0.0732824427480916,0.7,0.9454545454545454
+placebo random-camera anchor,verdict: photo agrees with label,113,0.22123893805309736,,
+placebo random-camera anchor,verdict: photo contradicts label,25,0.88,,
+placebo random-camera anchor,verdict: partial ice,28,0.5357142857142857,,
+placebo random-camera anchor,verdict: unusable,25,0.48,,
+placebo season-mean anchor (subset),season Nov-Dec,323,0.08668730650154799,0.8214285714285714,0.9325842696629213
+placebo season-mean anchor (subset),season Jan-Feb,372,0.15591397849462366,0.9,0.7916666666666666
+placebo season-mean anchor (subset),season Mar-Apr,655,0.07022900763358779,0.76,0.943801652892562
+placebo season-mean anchor (subset),verdict: photo agrees with label,113,0.24778761061946902,,
+placebo season-mean anchor (subset),verdict: photo contradicts label,25,0.76,,
+placebo season-mean anchor (subset),verdict: partial ice,28,0.6071428571428571,,
+placebo season-mean anchor (subset),verdict: unusable,25,0.76,,
+R2 mean-logit v1 + SAR-a,season Nov-Dec,323,0.058823529411764705,0.8035714285714286,0.9700374531835206
+R2 mean-logit v1 + SAR-a,season Jan-Feb,372,0.11021505376344086,0.9166666666666666,0.8645833333333334
+R2 mean-logit v1 + SAR-a,season Mar-Apr,655,0.050381679389312976,0.76,0.9652892561983472
+R2 mean-logit v1 + SAR-a,verdict: photo agrees with label,113,0.18584070796460178,,
+R2 mean-logit v1 + SAR-a,verdict: photo contradicts label,25,1.0,,
+R2 mean-logit v1 + SAR-a,verdict: partial ice,28,0.6071428571428571,,
+R2 mean-logit v1 + SAR-a,verdict: unusable,25,0.6,,
+"R3 SAR-d scale-free [z,r]",season Nov-Dec,323,0.06191950464396285,0.8035714285714286,0.9662921348314607
+"R3 SAR-d scale-free [z,r]",season Jan-Feb,372,0.11290322580645161,0.9,0.875
+"R3 SAR-d scale-free [z,r]",season Mar-Apr,655,0.04122137404580153,0.8,0.971900826446281
+"R3 SAR-d scale-free [z,r]",verdict: photo agrees with label,113,0.1592920353982301,,
+"R3 SAR-d scale-free [z,r]",verdict: photo contradicts label,25,0.92,,
+"R3 SAR-d scale-free [z,r]",verdict: partial ice,28,0.6785714285714286,,
+"R3 SAR-d scale-free [z,r]",verdict: unusable,25,0.6,,
+SAR-a (main),season Nov-Dec,323,0.08359133126934984,0.7321428571428571,0.9550561797752809
+SAR-a (main),season Jan-Feb,372,0.13172043010752688,0.8888888888888888,0.8489583333333334
+SAR-a (main),season Mar-Apr,655,0.04885496183206107,0.76,0.9669421487603306
+SAR-a (main),verdict: photo agrees with label,113,0.13274336283185842,,
+SAR-a (main),verdict: photo contradicts label,25,0.92,,
+SAR-a (main),verdict: partial ice,28,0.6071428571428571,,
+SAR-a (main),verdict: unusable,25,0.56,,
+"SAR-b [z,r]",season Nov-Dec,323,0.06191950464396285,0.8035714285714286,0.9662921348314607
+"SAR-b [z,r]",season Jan-Feb,372,0.11559139784946236,0.9,0.8697916666666666
+"SAR-b [z,r]",season Mar-Apr,655,0.042748091603053436,0.8,0.9702479338842975
+"SAR-b [z,r]",verdict: photo agrees with label,113,0.168141592920354,,
+"SAR-b [z,r]",verdict: photo contradicts label,25,0.92,,
+"SAR-b [z,r]",verdict: partial ice,28,0.6785714285714286,,
+"SAR-b [z,r]",verdict: unusable,25,0.64,,
+"SAR-c [z,s]",season Nov-Dec,323,0.07739938080495357,0.8035714285714286,0.947565543071161
+"SAR-c [z,s]",season Jan-Feb,372,0.13172043010752688,0.9,0.8385416666666666
+"SAR-c [z,s]",season Mar-Apr,655,0.051908396946564885,0.78,0.9619834710743802
+"SAR-c [z,s]",verdict: photo agrees with label,113,0.25663716814159293,,
+"SAR-c [z,s]",verdict: photo contradicts label,25,0.96,,
+"SAR-c [z,s]",verdict: partial ice,28,0.7142857142857143,,
+"SAR-c [z,s]",verdict: unusable,25,0.84,,
+v1,season Nov-Dec,323,0.08359133126934984,0.8035714285714286,0.9400749063670412
+v1,season Jan-Feb,372,0.11559139784946236,0.9111111111111111,0.859375
+v1,season Mar-Apr,655,0.04885496183206107,0.78,0.9652892561983472
+v1,verdict: photo agrees with label,113,0.30973451327433627,,
+v1,verdict: photo contradicts label,25,1.0,,
+v1,verdict: partial ice,28,0.75,,
+v1,verdict: unusable,25,0.84,,
