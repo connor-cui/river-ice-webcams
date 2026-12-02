@@ -1,0 +1,73 @@
+# Method round: plan, frozen before any new method is run (2026-12-02)
+
+<!-- AI-assisted (Claude), 2026-12-02, see ai_log.md. Background: reports/New methods for river ice classifier.md -->
+
+## What we want at the end
+
+A paper-ready method that does something the current model cannot, with accuracy at least as good. The current
+model (v1: frozen DINOv2-S CLS + logistic regression) scores dev balanced accuracy 0.903 (out-of-fold) and 0.941 on
+the locked test. The research report is blunt about the ceiling: errors a better image model could fix are worth
+about 0.005 of BA, and the 39-gage test cannot see differences below about 0.04. So each method is judged on two
+things: (1) accuracy, which must not drop, and (2) the specific problem the method is built to fix, measured
+directly.
+
+## Ideas considered, and why most were dropped
+
+| # | Idea | Mechanism | Verdict |
+|---|---|---|---|
+| M1 | **Seasonal anchor residuals (SAR):** subtract each camera's own late-October embedding (river almost surely open) and classify the change | Accuracy differs between rivers (p = 0.004); the model partly judges the scene. A label-free per-camera reference removes the scene | **Build** |
+| M2 | **Temporal witness model (TWM):** EM over each camera-winter's daily frames with a sticky hidden ice state, a crew-note noise channel and a USGS daily-qualifier noise channel; the image head is retrained on the cleaned states | Wrong labels are spread across the score range (confident learning saw only 1/4–1/6 of them), so only outside evidence (other days, the qualifier) can find them | **Build** |
+| M3 | **SAR inside TWM** | The two attack different error sources (scene vs labels) | **Build if both run** |
+| M4 | Witness-aware abstention (stack margin, day-to-day disagreement, HMM entropy) certified with Learn-then-Test | Uses evidence the margin flag lacks | Later; a capability, not accuracy |
+| M5 | Water-motion spatial prior over patch tokens | Channel location is fixed per camera | Skip now: research expects a null (the model already looks at the water) and it needs patch re-embedding |
+| M6 | Per-camera random intercept learned as labels accrue | Empirical Bayes | Skip: equals the baseline on unseen cameras |
+| M7 | SigLIP text-prior fusion | Zero-shot prior | Skip: helps at 1–16 labels per class, we have ~650; waits on the Colab file anyway |
+| — | LoRA / VPT / LP-FT, plain attention-MIL, FixMatch with feature noise, mean teacher, CORAL / TENT, bigger backbones, ensembles | | **Dropped as luck** (research and earlier rounds: no mechanism here or already null) |
+
+## Data rules
+- Ground truth is only what USGS crews wrote (the existing labels) and, later, Connor's blind photo labels.
+  Unlabelled frames are inputs, never ground truth. M2's inferred daily states are internal to the method and are
+  never scored as labels.
+- New downloads (approved 2026-12-02): October 15–31 noon frames for every camera-winter with a labelled photo
+  (anchors); every second day, Nov 1–Apr 30, noon frames for 150 dev camera-winters (seeded); USGS daily qualifiers
+  for the dev gages. Crops and features only, stored in `data/unlab/` (git-ignored).
+
+## How every method is judged (same harness: `src/methods_eval.py`, reproduces v1 to 5e-7)
+- **Selection on dev only**: 3 fold assignments (the 5 locked site-grouped folds + 2 repeat seeds). Inside a method,
+  any tuning uses inner grouped CV on the training folds.
+- **Metrics, always all of them**: BA, AUROC, AUPRC, precision, recall (ice), specificity, F1, MCC, Brier, log loss,
+  ECE. Paired gage-bootstrap (2,000) CIs for ΔBA and ΔAUROC vs v1 on the locked folds.
+- **"Better"**: mean ΔBA ≥ +0.005, positive in all 3 fold assignments, and the ΔBA CI lower bound > 0.
+  **"Non-inferior"**: ΔBA CI lower bound > −0.01 and ΔAUROC CI lower bound > −0.01.
+- **Targeted check** (the method must fix what it was built for):
+  - M1: the between-gage variation statistic from depth round H (permutation ratio) must fall vs v1.
+  - M2: BA against the photo (Claude's blind verdicts now, Connor's labels when done) on clear photos must not fall,
+    and the estimated crew-note error rate must land within the audited range (verdict-based 0.08–0.13).
+- **Placebos** (a gain that survives a placebo is not the claimed mechanism):
+  - M1: a random other camera's anchor; the camera's own whole-season mean; one global anchor (must equal v1).
+  - M2: no temporal coupling; no qualifier channel; shuffled qualifier days.
+- **Refinement**: each method lists its variants below before running. After results, up to 3 refinement rounds
+  are allowed; anything not in the list is marked post-hoc and must pass all 3 fold assignments again.
+- **Held-out**: each final method is scored once on the locked test + winter 2022-23, disclosed as a reused test
+  (it has been looked at before). The clean confirmation is the 2026-27 winter, added by amendment before the
+  existing 31 May 2027 deadline.
+
+## Variants declared now
+- **M1 SAR.** Anchor = median of the camera-winter's QC-passing Oct 15–31 noon embeddings after dropping frames
+  below the 10th percentile of cosine to the median (minimum 5 frames; else fall back to the camera's anchors from
+  other winters; else v1). Features: (a) r = z − anchor; (b) [z, r]; (c) [z, s] with s = 1 − cos(z, anchor) scaled
+  by the anchor frames' own spread. Same scaler + class-weighted logistic regression, C by inner grouped CV. Main
+  variant fixed in advance: (a).
+- **M2 TWM.** Per camera-winter daily state x_t ∈ {open, ice}; transition stay 0.98 (fixed, from depth round D);
+  image evidence = cross-fitted v1 logits (the head for a camera is always trained on other cameras' data),
+  tempered 0.5; crew-note channel with flip rates per class (Beta(2, 18) prior); qualifier channel with flip rates
+  per class (Beta(2, 8) prior); 10 EM rounds. M-step refits the head on labelled photos with soft targets
+  (posterior on visit day) plus unlabelled daily frames weighted by posterior confidence ≥ 0.9. Variants:
+  (a) full; (b) no unlabelled frames (label cleaning only); (c) no qualifier; (d) no temporal coupling.
+  Main variant fixed in advance: (a). Inductive score: the head alone on held-out-fold photos.
+- **M3** = M2 with M1's residual features as the image input.
+
+## Branches and commits
+`methods-base` (harness, data), `method/sar`, `method/twm`, `method/combo`. Each branch is committed and pushed
+after each major step (data ready, first run, each refinement, final). Results go to `results/methods_*.csv` and
+`docs/methods_results.md`.
