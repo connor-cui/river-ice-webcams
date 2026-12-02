@@ -47,22 +47,24 @@ def seq_data(ctx):
     return out
 
 
-def fwd_bwd(L, stay):
-    """L: (n, 2) observation likelihoods. Returns posterior P(ice) per day."""
-    n = len(L)
-    A = np.array([[stay, 1 - stay], [1 - stay, stay]])
-    a = np.zeros((n, 2))
-    a[0] = np.array([1 - PRIOR, PRIOR]) * L[0]
+def fwd_bwd(L, stay, pi=None):
+    """L: (n, K) observation likelihoods. Returns state posteriors (n, K)."""
+    n, K = L.shape
+    A = np.full((K, K), (1 - stay) / (K - 1))
+    np.fill_diagonal(A, stay)
+    pi = np.array([1 - PRIOR, PRIOR]) if pi is None else pi
+    a = np.zeros((n, K))
+    a[0] = pi * L[0]
     a[0] /= a[0].sum()
     for t in range(1, n):
         a[t] = (a[t - 1] @ A) * L[t]
         a[t] /= a[t].sum()
-    b = np.ones((n, 2))
+    b = np.ones((n, K))
     for t in range(n - 2, -1, -1):
         b[t] = A @ (L[t + 1] * b[t + 1])
         b[t] /= b[t].sum()
     post = a * b
-    return post[:, 1] / post.sum(1)
+    return post / post.sum(1, keepdims=True)
 
 
 def fit_lr(X, y, w, C):
@@ -75,6 +77,12 @@ class TWM:
     def __init__(self, variant="a", seed=0):
         self.v, self.seed = variant, seed
         self.stay = 0.5 if variant == "d" else STAY
+        # 3-state variants (f, g; post-hoc refinement 1): (gage open, water open), (gage ice-affected, water open),
+        # (gage ice, ice visible). The qualifier sees the gage state; photos and crew notes see visible ice.
+        self.K = 3 if variant in ("f", "g") else 2
+        self.vis = np.array([0, 0, 1]) if self.K == 3 else np.array([0, 1])
+        self.gage = np.array([0, 1, 1]) if self.K == 3 else np.array([0, 1])
+        self.pi = np.array([0.8, 0.1, 0.1]) if self.K == 3 else None
 
     def _image_L(self, p):
         # The head is a class-balanced logistic regression, so its p already corresponds to a 50% prior:
@@ -114,7 +122,7 @@ class TWM:
             for k in range(5):
                 m = tr_part != k
                 Xh, yh, wh = Zl[m], soft[m], np.ones(m.sum())
-                if u_X is not None and self.v != "b":
+                if u_X is not None and self.v not in ("b", "g"):
                     um = u_part != k
                     Xh, yh, wh = np.r_[Xh, u_X[um]], np.r_[yh, u_y[um]], np.r_[wh, np.full(um.sum(), 0.5)]
                 heads.append(fit_lr(Xh, yh, wh, self.C))
@@ -129,38 +137,40 @@ class TWM:
                     continue
                 h = heads[cam_part[cam]]
                 n = len(s["days"])
-                L = np.ones((n, 2))
+                L = np.ones((n, self.K))
                 didx = {dd: i for i, dd in enumerate(s["days"])}
                 frames = [(didx[dd], j) for j, dd in enumerate(s["frames"]) if dd in didx]
                 if frames and Zu[key] is not None:
                     pu = h.predict_proba(Zu[key])[:, 1]
                     for t, j in frames:
-                        L[t] *= self._image_L(pu[j:j + 1])[0]
+                        L[t] *= self._image_L(pu[j:j + 1])[0][self.vis]
                 vrows = []
                 for i in vis.get(key, []):
                     dd = pd.Timestamp(tr.image_time_utc.iloc[i]).tz_convert("UTC").date()
                     if dd in didx:
                         t = didx[dd]
                         pl = h.predict_proba(Zl[i:i + 1])[:, 1]
-                        L[t] *= self._image_L(pl)[0]
+                        L[t] *= self._image_L(pl)[0][self.vis]
                         c = yl[i]
                         L[t] *= np.array([flip["crew"][0] if c == 1 else 1 - flip["crew"][0],
-                                          1 - flip["crew"][1] if c == 1 else flip["crew"][1]])
+                                          1 - flip["crew"][1] if c == 1 else flip["crew"][1]])[self.vis]
                         vrows.append((i, t))
                 if self.v != "c":
                     for t, qv in enumerate(s["qual"]):
                         if not np.isnan(qv):
                             L[t] *= np.array([flip["qual"][0] if qv == 1 else 1 - flip["qual"][0],
-                                              1 - flip["qual"][1] if qv == 1 else flip["qual"][1]])
-                post = fwd_bwd(L, self.stay)
+                                              1 - flip["qual"][1] if qv == 1 else flip["qual"][1]])[self.gage]
+                P = fwd_bwd(L, self.stay, self.pi)
+                post = P[:, self.vis == 1].sum(1)          # visible ice
+                gpost = P[:, self.gage == 1].sum(1)        # ice at the gage
                 for i, t in vrows:
                     new_soft[i] = post[t]
                     cnt["crew"][1, int(yl[i])] += post[t]
                     cnt["crew"][0, int(yl[i])] += 1 - post[t]
                 for t, qv in enumerate(s["qual"]):
                     if not np.isnan(qv):
-                        cnt["qual"][1, int(qv)] += post[t]
-                        cnt["qual"][0, int(qv)] += 1 - post[t]
+                        cnt["qual"][1, int(qv)] += gpost[t]
+                        cnt["qual"][0, int(qv)] += 1 - gpost[t]
                 for t, j in frames:
                     if post[t] >= 0.9 or post[t] <= 0.1:
                         uX.append(Zu[key][j])
@@ -175,7 +185,7 @@ class TWM:
             if uX:
                 u_X, u_y, u_part = np.array(uX), np.array(uy), np.array(up)
         Xh, yh, wh = Zl, soft, np.ones(len(Zl))
-        if u_X is not None and self.v != "b":
+        if u_X is not None and self.v not in ("b", "g"):
             Xh, yh, wh = np.r_[Xh, u_X], np.r_[yh, u_y], np.r_[wh, np.full(len(u_y), 0.5)]
         self.head = fit_lr(Xh, yh, wh, self.C)
         self.flip = flip
@@ -196,7 +206,8 @@ def dev_run(variants=("a", "b", "c", "d", "e")):
     base_row, base = me.dev_report("v1", mb.V1, dev, ctx)
     rows.append(base_row)
     names = {"a": "TWM-a full (main)", "b": "TWM-b no unlabelled frames", "c": "TWM-c no qualifier",
-             "d": "TWM-d no temporal coupling", "e": "placebo shuffled qualifier"}
+             "d": "TWM-d no temporal coupling", "e": "placebo shuffled qualifier",
+             "f": "TWM-f 3-state gage/visible (R1)", "g": "TWM-g 3-state, no unlabelled (R1)"}
     for v in variants:
         fitted = []
 
@@ -216,8 +227,10 @@ def dev_run(variants=("a", "b", "c", "d", "e")):
               f"[{r['d_ba_lo']:+.4f}, {r['d_ba_hi']:+.4f}] AUROC {r['auroc']:.4f} ECE {r['ece']:.3f} "
               f"crew flips open/ice {r['crew_flip_open']:.3f}/{r['crew_flip_ice']:.3f} "
               f"labels flipped {r['n_labels_flipped']:.0f} unlab {r['n_unlab']:.0f}", flush=True)
-    pd.DataFrame(rows).to_csv(me.RES / "methods_twm_dev.csv", index=False)
+    tag = "" if set(variants) <= set("abcde") else "_refine1"
+    pd.DataFrame(rows).to_csv(me.RES / f"methods_twm_dev{tag}.csv", index=False)
 
 
 if __name__ == "__main__":
-    {"dev": dev_run}[sys.argv[1]]()
+    if sys.argv[1] == "dev":
+        dev_run(tuple(sys.argv[2]) if len(sys.argv) > 2 else ("a", "b", "c", "d", "e"))
