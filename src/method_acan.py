@@ -72,8 +72,10 @@ class Net(nn.Module):
 
 
 class ACAN:
-    def __init__(self, variant="a", seed=0):
-        self.v, self.seed = variant, seed
+    def __init__(self, variant="a", seed=0, calibrate=False):
+        """calibrate (refinement round 2, post-hoc, from the diagnostics: calibration slope 0.28 = over-confident):
+        fit a class-balanced Platt map on cross-fitted inner-fold logits of the training gages, then apply it."""
+        self.v, self.seed, self.cal = variant, seed, calibrate
 
     def _anchor(self, cam, w, ctx):
         if self.v == "c":                      # placebo: a fixed random OTHER camera (stable across runs)
@@ -95,11 +97,24 @@ class ACAN:
                 out[i] = np.concatenate([X[i], X[i] - a, X[i] * a], 1)
         return out, ok
 
-    def fit(self, tr, ctx):
+    def fit(self, tr, ctx, targets=None):
+        """targets: optional soft labels in [0, 1] (method M5); default the crew labels."""
+        self.platt = None
+        if self.cal:
+            from sklearn.linear_model import LogisticRegression
+            from sklearn.model_selection import GroupKFold
+            lg, yy, keep = np.full(len(tr), np.nan), tr.y.to_numpy(), np.zeros(len(tr), bool)
+            for itr, ite in GroupKFold(3).split(tr, yy, tr.group):
+                sub = ACAN(self.v, self.seed + 7).fit(tr.iloc[itr].reset_index(drop=True), ctx,
+                                                       None if targets is None else np.asarray(targets)[itr])
+                z, ok = sub.logits(tr.iloc[ite].reset_index(drop=True), ctx)
+                lg[ite[ok]], keep[ite[ok]] = z[ok], True
+            self.platt = LogisticRegression(C=1e6, class_weight="balanced").fit(lg[keep][:, None], yy[keep])
         if self.v != "b":
             self.fb = mb.V1().fit(tr, ctx)
         X, ok = self._inputs(tr, ctx)
-        X, y = X[ok], tr.y.to_numpy()[ok].astype(np.float32)
+        yy = tr.y.to_numpy() if targets is None else np.asarray(targets)
+        X, y = X[ok], yy[ok].astype(np.float32)
         self.mu, self.sd = X.reshape(-1, X.shape[-1]).mean(0), X.reshape(-1, X.shape[-1]).std(0) + 1e-6
         Xt = torch.from_numpy((X - self.mu) / self.sd)
         yt = torch.from_numpy(y)
@@ -122,7 +137,22 @@ class ACAN:
             self.nets.append(net)
         return self
 
+    def logits(self, rows, ctx):
+        X, ok = self._inputs(rows, ctx)
+        z = np.full(len(rows), np.nan)
+        if ok.any():
+            Xt = torch.from_numpy((X[ok] - self.mu) / self.sd)
+            with torch.no_grad():
+                z[ok] = torch.stack([net(Xt)[0] for net in self.nets]).mean(0).numpy()
+        return z, ok
+
     def predict(self, rows, ctx, return_attn=False):
+        if self.platt is not None and not return_attn:
+            z, ok = self.logits(rows, ctx)
+            p = self.fb.predict(rows, ctx) if self.v != "b" else np.zeros(len(rows))
+            if ok.any():
+                p[ok] = self.platt.predict_proba(z[ok][:, None])[:, 1]
+            return p
         X, ok = self._inputs(rows, ctx)
         p = self.fb.predict(rows, ctx) if self.v != "b" else np.zeros(len(rows))
         if ok.any():
@@ -158,6 +188,26 @@ def dev_run(variants=("a", "b", "c")):
     pd.DataFrame(rows).to_csv(me.RES / f"methods_acan_dev{tag}.csv", index=False)
 
 
+def refine2():
+    """Refinement round 2 (post-hoc): calibrated versions of ACAN-a and ACAN-b."""
+    dev, _ = me.table()
+    ctx = me.Ctx()
+    load_patches(ctx, True)
+    _, base = me.dev_report("v1", mb.V1, dev, ctx)
+    rows = []
+    for name, fac in [("ACAN-a calibrated (R2)", lambda: ACAN("a", calibrate=True)),
+                      ("ACAN-b calibrated (R2)", lambda: ACAN("b", calibrate=True))]:
+        r, ps = me.dev_report(name, fac, dev, ctx, base=base)
+        rows.append(r)
+        print(f"{name:26s} BA {r['ba']:.4f} dBA {r['d_ba']:+.4f} (min {r['d_ba_min']:+.4f}) [{r['d_ba_lo']:+.4f}, "
+              f"{r['d_ba_hi']:+.4f}] AUROC {r['auroc']:.4f} [{r['d_auroc_lo']:+.4f}, {r['d_auroc_hi']:+.4f}] "
+              f"precision {r['precision']:.3f} recall {r['recall']:.3f} logloss {r['logloss']:.3f} ECE {r['ece']:.3f}",
+              flush=True)
+    pd.DataFrame(rows).assign(post_hoc=True).to_csv(me.RES / "methods_acan_refine2.csv", index=False)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "dev":
+    if sys.argv[1] == "refine2":
+        refine2()
+    elif sys.argv[1] == "dev":
         dev_run(tuple(sys.argv[2]) if len(sys.argv) > 2 else ("a", "b", "c"))
