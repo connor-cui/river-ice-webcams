@@ -29,10 +29,13 @@ EPOCHS, BATCH, LR, WD, SEEDS, HID = 60, 64, 1e-3, 1e-2, 5, 64
 torch.set_num_threads(8)
 
 
-def load_patches(ctx):
+def load_patches(ctx, anchors=True):
     lk = pd.read_csv(U / "patch_lab_keys.csv").key.tolist()
     ctx._pl = np.load(U / "patch_lab.npy", mmap_mode="r")
     ctx._pl_idx = {k: i for i, k in enumerate(lk)}
+    ctx._anc, ctx._anc_cam = {}, {}
+    if not anchors:
+        return
     ak = pd.read_csv(U / "patch_anchor_keys.csv").key.tolist()
     PA = np.load(U / "patch_anchor.npy", mmap_mode="r")
     aidx = {k: i for i, k in enumerate(ak)}
@@ -135,8 +138,9 @@ class ACAN:
 
 def dev_run(variants=("a", "b", "c")):
     dev, _ = me.table()
-    ctx = me.Ctx()
-    load_patches(ctx)
+    need_anchor = any(v != "b" for v in variants)
+    ctx = me.Ctx(unlabelled=need_anchor)
+    load_patches(ctx, need_anchor)
     have = np.array([(r.camera, r.winter) in ctx._anc or r.camera in ctx._anc_cam for r in dev.itertuples()])
     print(f"dev rows with an anchor: {have.mean():.3f}", flush=True)
     rows = []
@@ -150,8 +154,10 @@ def dev_run(variants=("a", "b", "c")):
               f"[{r['d_ba_lo']:+.4f}, {r['d_ba_hi']:+.4f}] AUROC {r['auroc']:.4f} "
               f"[dAUROC {r['d_auroc_lo']:+.4f}, {r['d_auroc_hi']:+.4f}] ECE {r['ece']:.3f}", flush=True)
         np.save(me.RES.parent / "data" / "unlab" / f"acan_{v}_oof.npy", np.stack([ps[k] for k in ps]))
-    pd.DataFrame(rows).to_csv(me.RES / "methods_acan_dev.csv", index=False)
+    tag = "" if need_anchor else "_b"
+    pd.DataFrame(rows).to_csv(me.RES / f"methods_acan_dev{tag}.csv", index=False)
 
 
 if __name__ == "__main__":
-    {"dev": dev_run}[sys.argv[1]]()
+    if sys.argv[1] == "dev":
+        dev_run(tuple(sys.argv[2]) if len(sys.argv) > 2 else ("a", "b", "c"))
