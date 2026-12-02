@@ -151,7 +151,9 @@ def embed():
     if out_npz.exists():
         z = np.load(out_npz, allow_pickle=True)
         done = dict(zip(z["keys"], z["emb"]))
-    todo = [k for k in keys if k not in done]
+    dmask_path = U / "patch_anchor_done.npy"
+    dmask = np.load(dmask_path) if dmask_path.exists() else np.zeros(len(aidx), bool)
+    todo = [k for k in keys if k not in done or (k in aidx and not dmask[aidx[k]])]
     print(f"embed: {len(keys)} frames ({len(aidx)} anchors), {len(todo)} to do", flush=True)
     t0 = time.time()
     with torch.no_grad():
@@ -166,12 +168,15 @@ def embed():
                 for j, k in enumerate(b):
                     if k in aidx:
                         PA[aidx[k]] = pp[j]
+                        dmask[aidx[k]] = True
             if i % 1600 == 0:
                 print(f"  {i}/{len(todo)} {time.time() - t0:.0f} s", flush=True)
                 np.savez(out_npz, keys=np.array(list(done), dtype=object), emb=np.stack(list(done.values())))
                 PA.flush()
+                np.save(dmask_path, dmask)
     np.savez(out_npz, keys=np.array(list(done), dtype=object), emb=np.stack(list(done.values())))
     PA.flush()
+    np.save(dmask_path, dmask)
     print(f"embedded {len(done)} frames -> {out_npz}; anchor patches -> {pa_path}", flush=True)
 
 
