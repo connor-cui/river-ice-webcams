@@ -108,6 +108,15 @@ def paired_boot(rows, pa, pb, stat="ba", seed=1):
     return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
 
 
+def save_oof(name, dev, ps):
+    """Keep every method's out-of-fold P(ice) for the diagnostics (src/methods_diag.py)."""
+    import re
+    d = U / "oof"
+    d.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")[:60]
+    np.savez(d / f"{slug}.npz", image_key=dev.image_key.to_numpy(), name=name, **{k: v for k, v in ps.items()})
+
+
 def dev_report(name, method_factory, dev, ctx, base=None, folds=("fold", "fold_r1", "fold_r2")):
     """Mean metrics over the fold assignments; paired BA/AUROC differences vs base (dict fold_col -> p) per run."""
     out, ps = {}, {}
@@ -121,6 +130,7 @@ def dev_report(name, method_factory, dev, ctx, base=None, folds=("fold", "fold_r
             out.setdefault("d_ba", []).append(m["ba"] - metrics(dev.y, base[fc])["ba"])
             out.setdefault("d_auroc", []).append(m["auroc"] - metrics(dev.y, base[fc])["auroc"])
     row = {"method": name, **{k: float(np.mean(v)) for k, v in out.items()}}
+    save_oof(name, dev, ps)
     if base is not None:
         row["d_ba_min"] = float(np.min(out["d_ba"]))
         row["d_ba_lo"], row["d_ba_hi"] = paired_boot(dev, ps["fold"], base["fold"], "ba")
