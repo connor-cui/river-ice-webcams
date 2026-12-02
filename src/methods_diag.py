@@ -78,7 +78,9 @@ def full_metrics(y, p, thr=0.5):
     return {"accuracy": (tp + tn) / len(y), "ba": 0.5 * (sens + spec), "weighted_recall": (tp + tn) / len(y),
             "sensitivity": sens, "specificity": spec, "precision": tp / max(tp + fp, 1), "npv": tn / max(tn + fn, 1),
             "f1": f1_score(y, pred), "macro_f1": f1_score(y, pred, average="macro"), "mcc": matthews_corrcoef(y, pred),
-            "kappa": cohen_kappa_score(y, pred), "youden_j": sens + spec - 1,
+            "kappa": cohen_kappa_score(y, pred), "pabak": 2 * (tp + tn) / len(y) - 1,
+            "pos_agreement": 2 * tp / max(2 * tp + fp + fn, 1), "neg_agreement": 2 * tn / max(2 * tn + fp + fn, 1),
+            "youden_j": sens + spec - 1,
             "auroc": roc_auc_score(y, p), "prauc": average_precision_score(y, p), "prauc_baseline": y.mean(),
             "ks": ks_2samp(p[y == 1], p[y == 0]).statistic,
             "brier": np.mean((p - y) ** 2), "brier_reliability": rel, "brier_resolution": res, "brier_uncertainty": unc,
@@ -89,10 +91,19 @@ def full_metrics(y, p, thr=0.5):
 
 
 def group_stats(dev, p):
+    """Per-gage spread (gages with >= 5 photos), WILDS-style 10th-percentile gage accuracy, and the ANOVA estimate of
+    the intraclass correlation of errors within gages (observed scale; 0 = errors not clustered by gage)."""
     e = ((p >= .5).astype(int) != dev.y).astype(float)
-    g = pd.DataFrame({"g": dev.group, "e": e}).groupby("g").e.agg(["mean", "size"])
-    g = g[g["size"] >= 5]
-    return {"gage_err_sd": g["mean"].std(), "worst_decile_gage_err": g["mean"].quantile(0.9)}
+    df = pd.DataFrame({"g": dev.group, "e": e})
+    g = df.groupby("g").e.agg(["mean", "size"])
+    gg = g[g["size"] >= 5]
+    k, n = len(g), len(df)
+    n0 = (n - (g["size"] ** 2).sum() / n) / (k - 1)
+    msb = (g["size"] * (g["mean"] - df.e.mean()) ** 2).sum() / (k - 1)
+    msw = ((df.e - df.g.map(g["mean"])) ** 2).sum() / (n - k)
+    icc = (msb - msw) / (msb + (n0 - 1) * msw)
+    return {"gage_err_sd": gg["mean"].std(), "worst_decile_gage_err": gg["mean"].quantile(0.9),
+            "p10_gage_accuracy": 1 - gg["mean"].quantile(0.9), "error_icc": icc}
 
 
 def slices(dev, p, verdict):
@@ -120,11 +131,9 @@ def slices(dev, p, verdict):
 def md(df, index=False):
     """Markdown table without the tabulate package."""
     d = df.reset_index() if index else df
-    head = "| " + " | ".join(map(str, d.columns)) + " |
-|" + "---|" * len(d.columns) + "
-"
-    return head + "".join("| " + " | ".join("" if pd.isna(v) else str(v) for v in r) + " |
-" for r in d.values)
+    nl = chr(10)
+    head = "| " + " | ".join(map(str, d.columns)) + " |" + nl + "|" + "---|" * len(d.columns) + nl
+    return head + "".join("| " + " | ".join("" if pd.isna(v) else str(v) for v in r) + " |" + nl for r in d.values)
 
 
 def main():
@@ -148,6 +157,9 @@ def main():
             r.update(both_wrong=int((a & b).sum()), only_new_wrong=int((a & ~b).sum()), only_v1_wrong=int((~a & b).sum()))
             k = int((a & ~b).sum()) + int((~a & b).sum())
             r["mcnemar_p"] = binomtest(int((a & ~b).sum()), k, 0.5).pvalue if k else 1.0
+            n11, n00 = int((a & b).sum()), int((~a & ~b).sum())
+            n10, n01 = int((a & ~b).sum()), int((~a & b).sum())
+            r["q_stat"] = (n11 * n00 - n10 * n01) / max(n11 * n00 + n10 * n01, 1)   # Kuncheva-Whitaker error Q
             r["d_ba_lo"], r["d_ba_hi"] = me.paired_boot(dev, ps["fold"], base["fold"], "ba")
             r["d_auroc_lo"], r["d_auroc_hi"] = me.paired_boot(dev, ps["fold"], base["fold"], "auroc")
         rows.append(r)
@@ -160,7 +172,8 @@ def main():
     cols = ["method", "ba", "accuracy", "auroc", "prauc", "precision", "sensitivity", "specificity", "npv", "f1",
             "macro_f1", "mcc", "kappa", "brier", "brier_reliability", "brier_resolution", "logloss", "ece_mass",
             "cal_intercept", "cal_slope", "pred_ice_share", "best_thr", "ba_at_best_thr", "ba_lost_to_cut",
-            "gage_err_sd", "worst_decile_gage_err", "only_new_wrong", "only_v1_wrong", "mcnemar_p"]
+            "pabak", "gage_err_sd", "p10_gage_accuracy", "error_icc", "only_new_wrong", "only_v1_wrong", "q_stat",
+            "mcnemar_p"]
     with open(me.RES / "methods_diagnostics.md", "w", encoding="utf-8") as fh:
         fh.write("# Method diagnostics (dev, mean over 3 fold assignments)\n\n")
         fh.write(md(D[[c for c in cols if c in D]].round(4)))
