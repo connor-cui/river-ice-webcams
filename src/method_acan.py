@@ -50,10 +50,10 @@ def load_patches(ctx, anchors=True):
         return np.mean(np.stack([PA[aidx[k]].astype(np.float32) for k in kept]), 0)
     for (cam, w), g in un.groupby(["camera", "winter"]):
         if len(g) >= MIN_FRAMES:
-            anc[(cam, w)] = robust_mean(g.key.tolist())
+            anc[(cam, w)] = robust_mean(g.key.tolist()).astype(np.float16)
     for cam, g in un.groupby("camera"):
         if len(g) >= MIN_FRAMES:
-            anc_cam[cam] = robust_mean(g.key.tolist())
+            anc_cam[cam] = robust_mean(g.key.tolist()).astype(np.float16)
     ctx._anc, ctx._anc_cam = anc, anc_cam
 
 
@@ -88,7 +88,7 @@ class ACAN:
     def _inputs(self, rows, ctx):
         """Photo patches X (n, 128, 384) and anchor patches A (same shape, or None for variant b); the
         [x, x - a, x * a] features are built per batch in _feat to keep memory ~3x lower (same numbers)."""
-        X = np.stack([ctx._pl[ctx._pl_idx[k]] for k in rows.image_key]).astype(np.float32)
+        X = np.stack([ctx._pl[ctx._pl_idx[k]] for k in rows.image_key]).astype(np.float16)   # fp16 storage
         if self.v == "b":
             return X, None, np.ones(len(rows), bool)
         ok, A = np.zeros(len(rows), bool), np.zeros_like(X)
@@ -100,8 +100,11 @@ class ACAN:
 
     @staticmethod
     def _raw(Xb, Ab):
-        x = torch.from_numpy(Xb)
-        return x if Ab is None else torch.cat([x, x - torch.from_numpy(Ab), x * torch.from_numpy(Ab)], -1)
+        x = torch.from_numpy(Xb.astype(np.float32))
+        if Ab is None:
+            return x
+        a = torch.from_numpy(Ab.astype(np.float32))
+        return torch.cat([x, x - a, x * a], -1)
 
     def _feat(self, Xb, Ab):
         return (self._raw(Xb, Ab) - self.mu) / self.sd
