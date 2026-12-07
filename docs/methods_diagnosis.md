@@ -20,7 +20,7 @@ All numbers are dev out-of-fold, mean over 3 site-grouped fold assignments (1,35
 | M1-a anchor residual only | **ranking loss** | AUROC 0.936 vs 0.957; BA at best cut 0.897 vs 0.911 | keep the photo features (M1-b) |
 | M1-b [photo, residual] | small ranking loss, errors no longer clustered by gage | AUROC 0.949; error ICC 0.037 vs 0.079 | reduce residual noise (future) |
 | M2 run 1 (bug) / 2-state | dominant noisy witness | learned qualifier error 0.5% (far below reality) | 3-state gage/visible model (done) |
-| M4-a anchored attention network | **best accuracy, over-confident** | BA 0.915, MCC 0.842; fixes 53 photos v1 gets wrong and breaks 19 (photo-level McNemar p < 0.001, but photos are not independent: the gage-bootstrap ΔBA CI is [−0.002, +0.034], so the frozen "better" rule is **not** met; placebo with a random camera's anchor 0.905); calibration slope 0.28, log loss 0.386, best-cut spread 0.37; ice recall Nov–Dec 0.75, Mar–Apr 0.74 | inner-fold Platt calibration (refinement 2) |
+| M4-a anchored attention network | **highest BA point estimate (not shown better), over-confident** | BA 0.915, MCC 0.842; fixes 53 photos v1 gets wrong and breaks 19 (photo-level McNemar p < 0.001, but photos are not independent: the gage-bootstrap ΔBA CI is [−0.002, +0.034], so the frozen "better" rule is **not** met; placebo with a random camera's anchor 0.905); calibration slope 0.28, log loss 0.386, best-cut spread 0.37; ice recall Nov–Dec 0.75, Mar–Apr 0.74 | inner-fold Platt calibration (refinement 2) |
 | M4-b attention network, no anchor | same over-confidence | slope 0.31, log loss 0.364 | same |
 | M5 combination | non-inferior, no gain from soft labels | BA 0.905, precision 0.859 | — |
 
