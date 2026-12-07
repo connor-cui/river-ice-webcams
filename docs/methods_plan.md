@@ -94,3 +94,16 @@ The method round is reported as exploratory dev results (3 site-grouped fold ass
 variants and post-hoc refinements listed). The confirmation is the 2026-27 winter, added to
 docs/winter_2026_27_protocol.md by written amendment before 31 May 2027, with at most two frozen method-round
 candidates and Holm correction.
+
+## Amendment 4 (2026-12-07, before running): missing baselines (from the research-grade audit), dev only
+Same harness and 3 fold assignments; any tuning inside training folds. Reported as baselines, not candidates.
+- **B1 kNN head** on v1's features: cosine kNN, k = 15, distance-weighted, class-balanced by inverse frequency.
+- **B2 MLP head** on v1's features: one hidden layer of 256, ReLU, early stopping on an inner 10% split,
+  balanced sample weights, 5 seeds averaged.
+- **B3 USGS daily qualifier on the visit day** (amendment-1 proxy, no training): ice = 1; unknown days dropped and
+  counted. An operational reference, not a competitor (it may share a source with the crew notes).
+- **B4 image statistics**: logistic regression on mean grey, grey std, Laplacian variance.
+- **B5 weather and calendar**: logistic regression on month (one-hot), latitude, net accumulated freezing
+  degree-days.
+Not run here (need downloads or Connor): RIce-Net (pickled weights; ask first) and the ResNet-50 retrain (Colab);
+zero-shot SigLIP (waits on Connor's Colab file).
