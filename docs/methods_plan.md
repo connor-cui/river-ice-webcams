@@ -86,3 +86,11 @@ Connor asked for a deep-learning component on the pretrained model. Added before
   weight on the channel, judged blind by Connor when he has time; until then reported descriptively.
 - **Prior expectation (written now):** the research report rates plain attention-MIL as likely null on DINOv2.
   The anchor comparison is the part with a mechanism; if (b) ≈ (a), the claim falls back to M1.
+
+## Amendment 3 (2026-12-07, before any method-round model touches held-out data): no further locked-test looks
+The research-grade audit (reports/Research grade gap analysis.md) counts the locked test as already used about seven
+times. The "Held-out" step above is withdrawn: no method-round model is scored on the locked test or winter 2022-23.
+The method round is reported as exploratory dev results (3 site-grouped fold assignments, gage-bootstrap CIs, all
+variants and post-hoc refinements listed). The confirmation is the 2026-27 winter, added to
+docs/winter_2026_27_protocol.md by written amendment before 31 May 2027, with at most two frozen method-round
+candidates and Holm correction.
