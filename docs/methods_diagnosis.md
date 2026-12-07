@@ -34,3 +34,18 @@ photo (Connor's blind labels) as well as against the crew labels.
   permutation p = 0.004), so only the gage-bootstrap interval is used for claims.
 - kNN and MLP heads on frozen features were never run in this project (docs/improvement_protocol.md says so).
   Earlier briefs that listed them as "tried, no gain" were wrong.
+
+## Baselines (amendment 4, dev, run 2026-12-07; results/methods_baselines_dev.csv)
+| Baseline | BA | ΔBA vs v1 [CI] | AUROC | Precision | Recall |
+|---|---|---|---|---|---|
+| B1 kNN head (k = 15) | 0.881 | −0.024 [−0.047, −0.009] | 0.939 | 0.659 | 0.886 |
+| B2 MLP head (256) | 0.904 | −0.001 [−0.008, +0.012] | 0.959 | 0.844 | 0.851 |
+| B4 image statistics | 0.657 | −0.248 [−0.297, −0.215] | 0.709 | 0.348 | 0.635 |
+| B5 weather and calendar | 0.813 | −0.092 [−0.125, −0.061] | 0.894 | 0.506 | 0.848 |
+| B3 USGS daily qualifier on the visit day (no training; 92% of dev photos) | 0.928 | — | — | 0.735 | 0.946 |
+
+Reading. A plain MLP head ties v1, so the anchored attention network's higher point estimate is not just "a neural
+head"; the random-anchor placebo (0.905) already pointed to the camera's own anchor. The USGS daily qualifier agrees
+with the crew label on 91.7% of visit days and beats every image model against crew labels. It is not an independent
+competitor: it is set by the same USGS staff, often from the same visit, and is finalised days to months later. It
+is reported as a leaky reference; the camera model's case rests on being real-time, visible-ice and crew-independent.
