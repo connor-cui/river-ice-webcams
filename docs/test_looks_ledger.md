@@ -19,7 +19,8 @@ the **2026-27 winter** (docs/winter_2026_27_protocol.md).
 | 6 | 2026-11-30 | held-out (both) | depth round A–C on frozen v1 predictions: calibration, conformal coverage, Learn-then-Test flag, label-noise rates, usability gate (rules frozen first) | no new image model; rules and maps fitted on dev | docs/depth_protocol.md, docs/depth_results.md |
 | 7 | 2026-11-30 | locked-test cameras, 3 later winters | season tracker; crew-visit-day check reuses the locked-test visit days | no | docs/depth_results.md section D |
 | 8 | 2026-12-01 | held-out (both) | robustness and post-hoc coverage on unseen gages; between-river variation (round H, all out-of-sample predictions) | no | docs/depth_results.md sections G–H |
-| 9 | 2026-12-02 to now | none | method round: **dev only**; amendment 3 withdrew the planned held-out scoring | — | docs/methods_plan.md amendment 3 |
+| 10 | 2026-12-08 | locked test | RIce-Net (released, fixed external model) scored for comparison with v1's first-look numbers (amendment 5) | no (RIce-Net is fixed; nothing is chosen) | `results/rice_net_r1.csv` |
+| 9 | 2026-12-02 to now | none (method-round models) | method round: **dev only**; amendment 3 withdrew the planned held-out scoring | — | docs/methods_plan.md amendment 3 |
 
 **Reading.** Only look 1 (and looks 2 and 4, each a single scoring of a frozen model) is confirmatory. Everything
 after the first look at a set is descriptive about the frozen v1 or explicitly labelled as a repeat look. No image
