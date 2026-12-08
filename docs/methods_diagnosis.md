@@ -49,3 +49,13 @@ head"; the random-anchor placebo (0.905) already pointed to the camera's own anc
 with the crew label on 91.7% of visit days and beats every image model against crew labels. It is not an independent
 competitor: it is set by the same USGS staff, often from the same visit, and is finalised days to months later. It
 is reported as a leaky reference; the camera model's case rests on being real-time, visible-ice and crew-independent.
+
+## Refinement 2 for M4 (post-hoc, from this diagnosis; results/methods_acan_refine2.csv on branch method/acan)
+Inner-fold class-balanced Platt calibration of the attention networks:
+| | BA | ΔBA vs v1 [CI] | Ice recall | Precision | Log loss | AUROC |
+|---|---|---|---|---|---|---|
+| M4-a calibrated | 0.916 | +0.011 [−0.002, +0.039], positive in all 3 fold runs | 0.878 | 0.839 | 0.218 | 0.953 |
+| M4-b calibrated | 0.912 | +0.007 [−0.0004, +0.039], positive in all 3 fold runs | 0.881 | 0.805 | 0.228 | 0.957 |
+Calibration fixed the over-confidence (log loss 0.386 → 0.218, now below v1's 0.241) and the lost ice recall. Neither
+variant meets the frozen "better" rule (CI lower bound > 0); both are candidates for the 2026-27 confirmation
+(amendment 3), at most two, chosen now: **M4-a calibrated** and **M2-f** (3-state witness model, best calibrated).
