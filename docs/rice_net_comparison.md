@@ -16,7 +16,7 @@ collections / builtins) and it was loaded with `weights_only=True` and an explic
 ## R1: RIce-Net as released, on our photos (no river outlines: a disclosed handicap)
 | Set | RIce-Net BA | RIce-Net AUROC | Calls ice on | v1 BA | v1 AUROC | RIce-Net − v1 BA [gage CI] |
 |---|---|---|---|---|---|---|
-| Dev, 1,350 photos (none used to train either model's comparison: v1 out-of-fold) | 0.527 | 0.750 | 94% (true 21%) | 0.903 | 0.959 | −0.377 [−0.403, −0.346] |
+| Dev, 1,350 photos (v1 scored out-of-fold) | 0.527 | 0.750 | 94% (true 21%) | 0.903 | 0.959 | −0.377 [−0.403, −0.346] |
 | Locked test, 209 photos (look 10) | 0.552 | 0.753 | 89% (true 30%) | 0.941 | 0.968 | −0.389 [−0.446, −0.314] |
 
 Reading: the single-camera model does not transfer to a network of cameras without per-camera outlines; on full
