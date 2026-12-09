@@ -141,3 +141,18 @@ image head; dev BA 0.906, best calibrated). Amendments 1–4 are unchanged.
    seed 1), Holm-corrected across the two. "Better than v1" only if the Holm-adjusted lower bound is above 0;
    "non-inferior" if it is above −0.01 (secondary). Also reported: AUROC, precision, recall, Brier, log loss, ECE.
 4. These are exploratory secondaries beside the existing primary (v1 vs v2) and do not change it.
+
+## Amendment 6 (2026-12-08, drafted by Claude; Connor to sign before regular use): the shadow-mode live monitor
+**Why:** `src/live_monitor.py` scores unlabelled 2026-27 frames during the winter reserved as the clean test. Scoring
+frames is harmless; tuning anything on them, or comparing them with 2026-27 labels or USGS qualifiers, would spend the
+test. Disclosure: before this amendment the monitor was run twice on 2026-12-08 (once at night: all "no call"; once as
+of 18:00 UTC: six calls), only to test the code; no label, qualifier or threshold was looked at or changed.
+1. **Frozen settings:** model v1 and `models/v1_uncertainty.json` as committed; gates exactly as in
+   `src/live_monitor.py` at commit 2781900 (season November–April, sun ≥ 10°, QC darkness / blank / unreadable skip,
+   blur logged only). Any change to a gate or threshold may be tuned only on frames from winters before 2026-27.
+2. **No peeking:** no monitor output from 2026-27 is compared with 2026-27 crew labels, photo labels or USGS
+   qualifiers until the confirmation analysis (this protocol) has been scored and stamped.
+3. **Camera-move alarm and drift checks:** thresholds are set from pre-2026-27 frames (e.g. October anchors and the
+   method round's daily frames), not from 2026-27 output.
+4. **Afterwards:** the season's monitor log is scored against USGS's later ice decisions as a separate, descriptive
+   operational check, after item 2 is lifted.

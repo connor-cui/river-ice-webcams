@@ -2,7 +2,7 @@
 
 <!-- AI-assisted (Claude), 2026-12-08, see ai_log.md. Generated from the results files named in the table; requested by the research-grade re-audit (one table of all comparisons). -->
 
-All rows: mean over 3 site-grouped fold assignments; ΔBA CI = paired gage bootstrap on the locked folds. "post-hoc" = chosen after seeing earlier results; "bug" = run with a code error, kept for the record. 31 rows; with this many comparisons on one dev set, no single row is a confirmed gain (confirmation: the 2026-27 winter).
+All rows: mean over 3 site-grouped fold assignments; ΔBA CI = paired gage bootstrap on the locked folds. "post-hoc" = chosen after seeing earlier results; "bug" = run with a code error, kept for the record. 32 rows (v1 plus 31 variants); with this many comparisons on one dev set, no single row is a confirmed gain (confirmation: the 2026-27 winter).
 
 | Method | BA | ΔBA vs v1 | 95% CI | AUROC | Post-hoc | Source |
 |---|---|---|---|---|---|---|
