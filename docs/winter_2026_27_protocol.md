@@ -157,7 +157,7 @@ of 18:00 UTC: six calls), only to test the code; no label, qualifier or threshol
 4. **Afterwards:** the season's monitor log is scored against USGS's later ice decisions as a separate, descriptive
    operational check, after item 2 is lifted.
 
-**Amendment 5, item 1 record:** Frozen 2026-12-08 (commit 6b88ff5 on branch method/combo, before any 2026-27 data): cand_m4a_calibrated.pt sha256
+**Amendment 5, item 1 record:** Frozen 2026-12-08, before any 2026-27 data: trained by src/freeze_candidates.py (branch method/combo, commit 6b88ff5); model files committed on branch methods-base (commits 102ca33 and c7e2d0a): cand_m4a_calibrated.pt sha256
    a6fb7dc2954076ba33589c2d081c6d8142b81b55358c156320bf6becc4cbd1db; cand_m4a_fallback_v1.joblib sha256
    faff27f43fb15a1ff9d416bb76605b9c29a72082a4f1165ec75e461397835f7d; cand_m2f_head.joblib sha256
    72aaa9d4b91af3b2a7847b675bfebc51ab90fa7d93bf00bc778db19b26187216 (results/frozen_candidates.txt).
