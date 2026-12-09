@@ -41,7 +41,10 @@ if (!still && section) {
       c.style.visibility = o < 0.005 ? 'hidden' : 'visible';
       if (i === 2) camera = o;
     });
-    finder?.style.setProperty('--vf', camera.toFixed(3));
+    if (finder) {
+      finder.style.setProperty('--vf', camera.toFixed(3));
+      finder.style.visibility = camera < 0.005 ? 'hidden' : 'visible';
+    }
     if (river) {
       // Overlap the two dissolves so the last open water closes without a cut between stages.
       const shoreIce = smooth(-0.2, 0.33, p);

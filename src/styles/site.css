@@ -119,25 +119,22 @@ main>.shell{position:relative;z-index:1}
    --y per chapter); otherwise they're plain stacked text. */
 .journey{position:relative;z-index:1}
 .journey-stage{display:grid;gap:64px;padding:64px 0;width:min(1088px,calc(100% - 64px));margin-inline:auto}
-.camera-chapter{display:contents}
+.camera-chapter{display:grid;gap:24px}
 .chapter{max-width:34rem}
 .chapter h2{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-weight:400;font-size:clamp(2.25rem,4.6vw,4rem);line-height:1.04;letter-spacing:-.025em;text-shadow:0 0 32px var(--paper)}
 .chapter p:not(.ch-kicker){margin-top:20px;font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.55;color:var(--body);max-width:32rem;text-shadow:0 0 20px var(--paper),0 0 4px var(--paper)}
 .ch-kicker{display:inline-flex;margin-bottom:16px;font-size:.875rem;color:var(--muted)}
-.viewfinder{display:none}
+.viewfinder{width:min(100%,720px)}
+.viewfinder img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--rule-strong);border-radius:16px;box-shadow:var(--shadow-big)}
+.camera-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 16px;margin-top:10px;color:var(--secondary);font:.75rem/1.5 var(--mono)}
 .js.motion .journey{height:500svh;margin-bottom:-30svh}
 @media(min-width:900px){.js.motion .chapter{max-width:min(34rem,44%)}}
 .js.motion .journey-stage{position:sticky;top:0;height:100svh;display:block;padding:0}
 .js.motion .chapter{position:absolute;left:0;top:50%;opacity:var(--o,0);transform:translateY(calc(-50% + var(--y,24px)));will-change:opacity,transform}
 .js.motion .chapter[data-at="0"]{--o:0}
-/* the camera frame that finds the frozen river in chapter three */
-.js.motion .viewfinder{display:block;position:absolute;top:50%;right:0;left:52%;aspect-ratio:16/9;translate:0 -46%;opacity:var(--vf,0);transform:scale(calc(1.04 - var(--vf,0) * .04));pointer-events:none}
-.viewfinder{margin:0}
-.viewfinder img{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);object-fit:cover;border-radius:4px;filter:saturate(.9);box-shadow:var(--shadow-big)}
-.vf{position:absolute;width:28px;height:28px;border:0 solid var(--primary);opacity:.8}
-.c1{top:0;left:0;border-top-width:1.5px;border-left-width:1.5px}.c2{top:0;right:0;border-top-width:1.5px;border-right-width:1.5px}
-.c3{bottom:0;left:0;border-bottom-width:1.5px;border-left-width:1.5px}.c4{bottom:0;right:0;border-bottom-width:1.5px;border-right-width:1.5px}
-.vf-stamp{position:absolute;left:24px;bottom:22px;padding:4px 10px;border-radius:999px;background:rgba(10,10,10,.62);color:#f2f2f2;backdrop-filter:blur(6px);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;font:.75rem/1.4 var(--mono)}
+.js.motion .camera-chapter{display:contents}
+.js.motion .camera-chapter .chapter{max-width:34%}
+.js.motion .viewfinder{position:absolute;top:50%;right:0;width:62%;translate:0 -50%;visibility:hidden;opacity:var(--vf,0);transform:translateY(calc(18px * (1 - var(--vf,0))))}
 
 /* At a glance */
 .intro-block{padding:72px 0}
@@ -364,25 +361,21 @@ main>.shell{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.js:not(.past-hero) .bar,.js:not(.past-hero) .menu-btn{translate:none}}
 html:not(.js) .menu{display:none}
 
-/* Phones and portrait tablets: chapter three moves up so the camera frame sits below it, not on it */
-@media(max-width:767.98px),(max-width:1023.98px) and (orientation:portrait){
-  .js.motion .chapter[data-at="2"]{top:calc(var(--bar-bottom) + 24px);transform:translateY(var(--y,24px))}
-  .js.motion .viewfinder{top:auto;left:0;right:0;bottom:7svh;translate:none;max-height:calc(100svh - 440px);aspect-ratio:16/9;margin-inline:auto}
-}
-@media(max-width:899.98px) and (min-height:700px) and (orientation:portrait){
-  .js.motion .camera-chapter{position:absolute;inset:50% 0 auto;translate:0 -50%;display:grid;gap:clamp(24px,5svh,64px);pointer-events:none}
-  .js.motion .camera-chapter .chapter{position:static;pointer-events:auto}
-  .js.motion .viewfinder{position:relative;inset:auto;width:min(100%,560px,60svh);max-height:none}
+/* In portrait, keep the image directly beneath the copy and use the available page width. */
+@media(max-width:1023.98px) and (orientation:portrait){
+  .js.motion .camera-chapter{position:absolute;inset:50% 0 auto;translate:0 -50%;display:grid;gap:clamp(16px,3svh,36px);pointer-events:none}
+  .js.motion .camera-chapter .chapter{position:static;max-width:34rem;transform:translateY(var(--y,24px));pointer-events:auto}
+  .js.motion .viewfinder{position:relative;inset:auto;width:min(100%,720px,90svh);translate:none}
 }
 /* Short landscape screens (phones on their side) */
-@media(max-height:500px){
+@media(max-height:500px) and (orientation:landscape){
   .opening{min-height:0}
   .hero-copy{margin-top:0}
   .screen,.heat-canvas{max-height:calc(100svh - 32px)}
   .js.motion .chapter{max-width:calc(52% - 24px)}
   .js.motion .chapter h2{font-size:clamp(1.75rem,4vw,2.5rem)}
   .js.motion .chapter p:not(.ch-kicker){margin-top:12px;font-size:1rem}
-  .js.motion .viewfinder{left:54%;right:0;top:50%;translate:0 -40%}
+  .js.motion .viewfinder{top:calc(50% + 24px);width:min(62%,calc((100svh - 120px) * 16 / 9))}
 }
 @media(max-width:767.98px){.hero-copy{margin-top:0}}
 /* On phones the play button and data source share a row, with room for each touch target. */
