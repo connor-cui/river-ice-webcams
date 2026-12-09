@@ -23,8 +23,8 @@ from the public USGS bucket (the bucket blocks listings from browsers, so the se
 
 ## What's on the page
 
-- **Hero and story**: two generated river illustrations share the same viewpoint. Scrolling through the four
-  problem chapters dissolves from open water to shore ice, reveals a real USGS camera frame, and fades out the
+- **Hero and story**: three generated river illustrations share the same viewpoint. Scrolling through the four
+  problem chapters dissolves from open water to shore ice to a frozen channel, reveals a real USGS camera frame, and fades out the
   river (`src/scripts/journey.ts`). Reduced motion or `?still` uses a static background and stacked chapters.
 - **Live**: six USGS cameras' newest frames as a time-lapse, beside the model's scores on that river's labelled
   photos (`src/scripts/feed.ts`). The model runs in Python, so live frames aren't scored.

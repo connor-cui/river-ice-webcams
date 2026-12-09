@@ -43,10 +43,13 @@ if (!still && section) {
     });
     finder?.style.setProperty('--vf', camera.toFixed(3));
     if (river) {
-      const freeze = smooth(-0.1, 0.42, p);
+      // Overlap the two dissolves so the last open water closes without a cut between stages.
+      const shoreIce = smooth(-0.2, 0.33, p);
+      const frozen = smooth(0.07, 0.55, p);
       const away = smooth(0.68, END, p);
       const entering = smooth(-0.22, 0.08, p);
-      river.style.setProperty('--river-freeze', freeze.toFixed(3));
+      river.style.setProperty('--river-shore-ice', String(shoreIce));
+      river.style.setProperty('--river-frozen', String(frozen));
       river.style.setProperty('--river-opacity', ((1 - entering * 0.31 - camera * 0.24) * (1 - away)).toFixed(3));
       river.style.setProperty('--river-scale', (1 + 0.07 * smooth(-0.25, END, p)).toFixed(3));
     }

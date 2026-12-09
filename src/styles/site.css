@@ -93,7 +93,8 @@ main>.shell{position:relative;z-index:1}
 .river-scene{position:absolute;inset:0 0 auto;height:100svh;z-index:0;overflow:hidden;pointer-events:none;opacity:var(--river-opacity,1)}
 .motion .river-scene{position:fixed;inset:0;height:auto}
 .river-scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 53%;transform:scale(var(--river-scale,1))}
-.river-scene .river-ice{opacity:var(--river-freeze,0)}
+.river-scene .river-shore-ice{opacity:var(--river-shore-ice,0)}
+.river-scene .river-frozen{opacity:var(--river-frozen,0)}
 .river-scene::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 12%,var(--paper) 112%),linear-gradient(to bottom,var(--paper),transparent 18%,transparent 60%,var(--paper))}
 [data-theme=light] .river-scene::after{background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--paper) 72%,transparent),var(--paper) 97%),linear-gradient(to bottom,var(--paper),transparent 30%,transparent 65%,var(--paper))}
 .opening{position:relative;z-index:1;height:100svh;min-height:520px;display:grid;place-items:center}
