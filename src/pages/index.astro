@@ -40,7 +40,10 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 <Base title="River Ice · Connor Cui" description="A model that reads USGS river webcams and tells ice from open water, tested on rivers it never saw.">
 <Fragment slot="hero">
-<canvas class="field" aria-hidden="true"></canvas>
+<div class="river-scene" aria-hidden="true">
+  <img src="/scenes/river-open.webp" width="1536" height="1024" alt="" fetchpriority="high"/>
+  <img class="river-ice" src="/scenes/river-ice.webp" width="1536" height="1024" alt="" decoding="async" fetchpriority="low"/>
+</div>
 <section class="opening" aria-labelledby="title">
   <div class="hero-copy">
     <h1 id="title" class="hero-name">River Ice</h1>
@@ -49,7 +52,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   <a class="cue" href="#problem">Scroll down <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 </section>
 
-<!-- The problem, told over the hero's light: the river flows, freezes, a camera finds it, and the light lets go.
+<!-- The problem, told over the river scene: the water freezes, a camera finds it, and the scene fades.
      Each chapter fades and rises in as you scroll (after teddytennant.com). Without JS or with reduced motion,
      the four chapters are plain stacked text. -->
 <section class="journey" id="problem" tabindex="-1" aria-label="The problem" data-glide="top">
@@ -153,7 +156,6 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 </section>
 </Base>
 <script>
-import '../scripts/river.ts';
 import '../scripts/journey.ts';
 import '../scripts/feed.ts';
 import '../scripts/heat.ts';

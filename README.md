@@ -23,9 +23,9 @@ from the public USGS bucket (the bucket blocks listings from browsers, so the se
 
 ## What's on the page
 
-- **Hero and story**: a river drawn in ~42k points of WebGL light (`src/scripts/river.ts`). Scrolling through the
-  four "problem" chapters freezes it from the banks in, breaks it into floes, frames it with a camera viewfinder,
-  then lets the light drift away (`src/scripts/journey.ts`). Reduced motion or `?still`: one still frame, plain text.
+- **Hero and story**: two generated river illustrations share the same viewpoint. Scrolling through the four
+  problem chapters dissolves from open water to shore ice, reveals a real USGS camera frame, and fades out the
+  river (`src/scripts/journey.ts`). Reduced motion or `?still` uses a static background and stacked chapters.
 - **Live**: six USGS cameras' newest frames as a time-lapse, beside the model's scores on that river's labelled
   photos (`src/scripts/feed.ts`). The model runs in Python, so live frames aren't scored.
 - **Ice map**: a Snap Map-style heat layer over the US (`src/scripts/heat.ts`), by month, model vs crew labels,

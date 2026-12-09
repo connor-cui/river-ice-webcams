@@ -89,9 +89,13 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit;backg
 .menu-panel .menu-cta{margin-top:4px;background:var(--btn);color:var(--btn-ink);font-weight:500;justify-content:center}
 main>.shell{position:relative;z-index:1}
 
-/* Hero: the title over the river of light (src/scripts/river.ts). */
-.field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s var(--ease)}
-.field.on{opacity:1}
+/* The open and frozen river share a viewpoint so the scroll dissolve follows the banks. */
+.river-scene{position:absolute;inset:0 0 auto;height:100svh;z-index:0;overflow:hidden;pointer-events:none;opacity:var(--river-opacity,1)}
+.motion .river-scene{position:fixed;inset:0;height:auto}
+.river-scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 53%;transform:scale(var(--river-scale,1))}
+.river-scene .river-ice{opacity:var(--river-freeze,0)}
+.river-scene::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 12%,var(--paper) 112%),linear-gradient(to bottom,var(--paper),transparent 18%,transparent 60%,var(--paper))}
+[data-theme=light] .river-scene::after{background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--paper) 72%,transparent),var(--paper) 97%),linear-gradient(to bottom,var(--paper),transparent 30%,transparent 65%,var(--paper))}
 .opening{position:relative;z-index:1;height:100svh;min-height:520px;display:grid;place-items:center}
 .hero-copy{display:grid;justify-items:center;gap:20px;padding:0 20px;margin-top:-8svh;text-align:center}
 .hero-name{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-weight:400;font-size:clamp(4.5rem,12vw,11rem);line-height:.95;letter-spacing:-.035em;text-shadow:0 0 48px var(--paper)}
@@ -358,10 +362,6 @@ main>.shell{position:relative;z-index:1}
 .js:not(.past-hero) body::before{opacity:0}
 @media(prefers-reduced-motion:reduce){.js:not(.past-hero) .bar,.js:not(.past-hero) .menu-btn{translate:none}}
 html:not(.js) .menu{display:none}
-
-/* When the light can't animate away, it scrolls off with the hero instead of staying behind the page */
-html.still .field{position:absolute;height:100svh}
-@media(prefers-reduced-motion:reduce){.field{position:absolute;height:100svh}}
 
 /* Phones and portrait tablets: chapter three moves up so the camera frame sits below it, not on it */
 @media(max-width:767.98px),(max-width:1023.98px) and (orientation:portrait){

@@ -1,11 +1,9 @@
-// The problem, told in four chapters over the hero's light. This reads where the section is and sets each
+// The problem, told in four chapters over the river scene. This reads where the section is and sets each
 // chapter's opacity and lift, Teddy Tennant style (a slow smoothstep in, hold, out), one chapter at a time.
-// It also publishes how far along the story is, which the river reads to freeze and then let go.
+// The same progress moves the background from open water to ice.
 // AI-assisted (Claude), 2026-11-29
 
 import {lenis, scrollToY} from './smooth';
-
-export const story = {progress: 0, freeze: 0, finder: 0, away: 0, hero: 0, shift: 0};
 
 const root = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('still');
@@ -14,6 +12,7 @@ const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math
 const section = document.querySelector<HTMLElement>('.journey');
 const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
 const finder = document.querySelector<HTMLElement>('.viewfinder');
+const river = document.querySelector<HTMLElement>('.river-scene');
 const heroCopy = document.querySelector<HTMLElement>('.hero-copy');
 // The story runs over the first END of its scroll; after that the stats rise in, so the two never share a screen.
 // Each chapter owns one slot of it: it fades in at the start of its slot and is gone by the end, so only one
@@ -31,14 +30,7 @@ if (!still && section) {
     top = r.top + scrollY;
     section.dataset.firstY = String(Math.round(top + run * holds[0]));
     const p = -r.top / run;   // 0 when the story pins, 1 when it lets go
-    story.progress = p;
-    story.hero = Math.min(1, scrollY / (innerHeight * .7));
-    // ice grows from the banks over the first two chapters; the light lets go during the last one
-    story.freeze = smooth(-0.1, 0.42, p);
-    story.away = smooth(0.7, END, p);
-    // wide screens: once the story starts, the river slides right, out from under the text and into the camera frame
-    const wide = innerWidth >= 900 || (innerHeight <= 500 && innerWidth > innerHeight);
-    story.shift = wide ? smooth(-0.2, 0.06, p) * (innerWidth >= 900 ? 0.4 : 0.55) : 0;
+    let camera = 0;
     chapters.forEach((c, i) => {
       const s = i * SLOT, e = s + SLOT;
       const inn = i === 0 ? smooth(-0.1, 0.02, p) : smooth(s, s + FADE, p);
@@ -47,9 +39,17 @@ if (!still && section) {
       c.style.setProperty('--o', o.toFixed(3));
       c.style.setProperty('--y', `${((1 - inn) * 28 - out * 28).toFixed(1)}px`);
       c.style.visibility = o < 0.005 ? 'hidden' : 'visible';
-      if (i === 2) story.finder = o;
+      if (i === 2) camera = o;
     });
-    finder?.style.setProperty('--vf', story.finder.toFixed(3));
+    finder?.style.setProperty('--vf', camera.toFixed(3));
+    if (river) {
+      const freeze = smooth(-0.1, 0.42, p);
+      const away = smooth(0.68, END, p);
+      const entering = smooth(-0.22, 0.08, p);
+      river.style.setProperty('--river-freeze', freeze.toFixed(3));
+      river.style.setProperty('--river-opacity', ((1 - entering * 0.31 - camera * 0.24) * (1 - away)).toFixed(3));
+      river.style.setProperty('--river-scale', (1 + 0.07 * smooth(-0.25, END, p)).toFixed(3));
+    }
     if (heroCopy) {
       const h = smooth(0.02, 0.45, scrollY / innerHeight);
       heroCopy.style.opacity = String(1 - h);
@@ -78,8 +78,6 @@ if (!still && section) {
   }
   function arm() { clearTimeout(rest); rest = window.setTimeout(settle, 160); }
   if (lenis) lenis.on('scroll', arm); else addEventListener('scroll', arm, {passive: true});
-} else {
-  story.freeze = 0.55;
 }
 
 // Counters that run up once when they come into view (from Connor's site). The real number is already in the HTML.
