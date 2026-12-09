@@ -27,7 +27,7 @@ Reporting". Numbers from docs/results_summary.md and docs/depth_results.md. -->
 ## Limitations
 - Labels are crew notes: about 13% of ice labels show open water (Claude's verdicts, not yet human-checked), so
   measured ice recall is capped near 0.87.
-- 61% of photos are from Wisconsin; no night, infrared or non-USGS cameras; partial ice is forced into two classes.
+- 61% of all 1,815 labelled photos (58% of the 1,559 dev + locked-test photos) are from Wisconsin; no night, infrared or non-USGS cameras; partial ice is forced into two classes.
 - The locked test has been reused for descriptive analyses (`docs/test_looks_ledger.md`); only its first scoring is
   confirmatory. The 2026-27 winter is the next clean test.
 
