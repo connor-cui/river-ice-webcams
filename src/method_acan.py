@@ -50,10 +50,10 @@ def load_patches(ctx, anchors=True):
         return np.mean(np.stack([PA[aidx[k]].astype(np.float32) for k in kept]), 0)
     for (cam, w), g in un.groupby(["camera", "winter"]):
         if len(g) >= MIN_FRAMES:
-            anc[(cam, w)] = robust_mean(g.key.tolist())
+            anc[(cam, w)] = robust_mean(g.key.tolist()).astype(np.float16)
     for cam, g in un.groupby("camera"):
         if len(g) >= MIN_FRAMES:
-            anc_cam[cam] = robust_mean(g.key.tolist())
+            anc_cam[cam] = robust_mean(g.key.tolist()).astype(np.float16)
     ctx._anc, ctx._anc_cam = anc, anc_cam
 
 
@@ -72,8 +72,10 @@ class Net(nn.Module):
 
 
 class ACAN:
-    def __init__(self, variant="a", seed=0):
-        self.v, self.seed = variant, seed
+    def __init__(self, variant="a", seed=0, calibrate=False):
+        """calibrate (refinement round 2, post-hoc, from the diagnostics: calibration slope 0.28 = over-confident):
+        fit a class-balanced Platt map on cross-fitted inner-fold logits of the training gages, then apply it."""
+        self.v, self.seed, self.cal = variant, seed, calibrate
 
     def _anchor(self, cam, w, ctx):
         if self.v == "c":                      # placebo: a fixed random OTHER camera (stable across runs)
@@ -84,57 +86,107 @@ class ACAN:
         return ctx._anc.get((cam, w), ctx._anc_cam.get(cam))
 
     def _inputs(self, rows, ctx):
-        X = np.stack([ctx._pl[ctx._pl_idx[k]] for k in rows.image_key]).astype(np.float32)
+        """Photo patches X (n, 128, 384) and anchor patches A (same shape, or None for variant b); the
+        [x, x - a, x * a] features are built per batch in _feat to keep memory ~3x lower (same numbers)."""
+        X = np.stack([ctx._pl[ctx._pl_idx[k]] for k in rows.image_key]).astype(np.float16)   # fp16 storage
         if self.v == "b":
-            return X, np.ones(len(rows), bool)
-        ok, out = np.zeros(len(rows), bool), np.zeros((len(rows), 128, 3 * 384), np.float32)
+            return X, None, np.ones(len(rows), bool)
+        ok, A = np.zeros(len(rows), bool), np.zeros_like(X)
         for i, r in enumerate(rows.itertuples()):
             a = self._anchor(r.camera, r.winter, ctx)
             if a is not None:
-                ok[i] = True
-                out[i] = np.concatenate([X[i], X[i] - a, X[i] * a], 1)
-        return out, ok
+                ok[i], A[i] = True, a
+        return X, A, ok
+
+    @staticmethod
+    def _raw(Xb, Ab):
+        x = torch.from_numpy(Xb.astype(np.float32))
+        if Ab is None:
+            return x
+        a = torch.from_numpy(Ab.astype(np.float32))
+        return torch.cat([x, x - a, x * a], -1)
+
+    def _feat(self, Xb, Ab):
+        return (self._raw(Xb, Ab) - self.mu) / self.sd
+
+    def _batches(self, X, A, n=32):
+        for i in range(0, len(X), n):
+            yield self._feat(X[i:i + n], None if A is None else A[i:i + n])
 
     def fit(self, tr, ctx, targets=None):
         """targets: optional soft labels in [0, 1] (method M5); default the crew labels."""
+        self.platt = None
+        if self.cal:
+            from sklearn.linear_model import LogisticRegression
+            from sklearn.model_selection import GroupKFold
+            lg, yy, keep = np.full(len(tr), np.nan), tr.y.to_numpy(), np.zeros(len(tr), bool)
+            for itr, ite in GroupKFold(3).split(tr, yy, tr.group):
+                sub = ACAN(self.v, self.seed + 7).fit(tr.iloc[itr].reset_index(drop=True), ctx,
+                                                       None if targets is None else np.asarray(targets)[itr])
+                z, ok = sub.logits(tr.iloc[ite].reset_index(drop=True), ctx)
+                lg[ite[ok]], keep[ite[ok]] = z[ok], True
+            self.platt = LogisticRegression(C=1e6, class_weight="balanced").fit(lg[keep][:, None], yy[keep])
         if self.v != "b":
             self.fb = mb.V1().fit(tr, ctx)
-        X, ok = self._inputs(tr, ctx)
+        X, A, ok = self._inputs(tr, ctx)
         yy = tr.y.to_numpy() if targets is None else np.asarray(targets)
-        X, y = X[ok], yy[ok].astype(np.float32)
-        self.mu, self.sd = X.reshape(-1, X.shape[-1]).mean(0), X.reshape(-1, X.shape[-1]).std(0) + 1e-6
-        Xt = torch.from_numpy((X - self.mu) / self.sd)
+        X, A, y = X[ok], None if A is None else A[ok], yy[ok].astype(np.float32)
+        s1 = s2 = 0
+        for i in range(0, len(X), 32):                       # streaming per-feature mean / std over all tokens
+            f = self._raw(X[i:i + 32], None if A is None else A[i:i + 32]).reshape(-1, X.shape[-1] * (1 if A is None else 3)).double()
+            s1, s2 = s1 + f.sum(0), s2 + (f ** 2).sum(0)
+        m = len(X) * X.shape[1]
+        self.mu = (s1 / m).float()
+        self.sd = ((s2 / m - (s1 / m) ** 2).clamp_min(0).sqrt() + 1e-6).float()
         yt = torch.from_numpy(y)
         pw = torch.tensor((1 - y.mean()) / max(y.mean(), 1e-6))
+        d_in = X.shape[-1] * (1 if A is None else 3)
         self.nets = []
         for s in range(SEEDS):
             torch.manual_seed(1000 * self.seed + s)
-            net = Net(Xt.shape[-1])
+            net = Net(d_in)
             opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=WD)
             lossf = nn.BCEWithLogitsLoss(pos_weight=pw)
             for _ in range(EPOCHS):
                 net.train()
-                perm = torch.randperm(len(Xt))
-                for i in range(0, len(Xt), BATCH):
-                    b = perm[i:i + BATCH]
+                perm = torch.randperm(len(X)).numpy()
+                for i in range(0, len(X), BATCH):
+                    b = np.sort(perm[i:i + BATCH])
                     opt.zero_grad()
-                    lossf(net(Xt[b])[0], yt[b]).backward()
+                    lossf(net(self._feat(X[b], None if A is None else A[b]))[0], yt[b]).backward()
                     opt.step()
             net.eval()
             self.nets.append(net)
         return self
 
+    def _forward(self, X, A, attn=False):
+        zs, ws = [], []
+        with torch.no_grad():
+            for fb in self._batches(X, A):
+                outs = [net(fb) for net in self.nets]
+                zs.append(torch.stack([o[0] for o in outs]).mean(0))
+                ws.append(torch.stack([o[1] for o in outs]).mean(0))
+        return torch.cat(zs).numpy(), (torch.cat(ws).numpy() if attn else None)
+
+    def logits(self, rows, ctx):
+        X, A, ok = self._inputs(rows, ctx)
+        z = np.full(len(rows), np.nan)
+        if ok.any():
+            z[ok] = self._forward(X[ok], None if A is None else A[ok])[0]
+        return z, ok
+
     def predict(self, rows, ctx, return_attn=False):
-        X, ok = self._inputs(rows, ctx)
+        X, A, ok = self._inputs(rows, ctx)
         p = self.fb.predict(rows, ctx) if self.v != "b" else np.zeros(len(rows))
         if ok.any():
-            Xt = torch.from_numpy((X[ok] - self.mu) / self.sd)
-            with torch.no_grad():
-                outs = [net(Xt) for net in self.nets]
-            # class-weighted training centres the logit on a 50% prior, like v1's balanced logistic regression
-            p[ok] = torch.sigmoid(torch.stack([o[0] for o in outs]).mean(0)).numpy()
+            z, w = self._forward(X[ok], None if A is None else A[ok], attn=return_attn)
+            if self.platt is not None:
+                p[ok] = self.platt.predict_proba(z[:, None])[:, 1]
+            else:
+                # class-weighted training centres the logit on a 50% prior, like v1's balanced logistic regression
+                p[ok] = 1 / (1 + np.exp(-z))
             if return_attn:
-                return p, torch.stack([o[1] for o in outs]).mean(0).numpy(), ok
+                return p, w, ok
         return p
 
 
@@ -160,6 +212,26 @@ def dev_run(variants=("a", "b", "c")):
     pd.DataFrame(rows).to_csv(me.RES / f"methods_acan_dev{tag}.csv", index=False)
 
 
+def refine2():
+    """Refinement round 2 (post-hoc): calibrated versions of ACAN-a and ACAN-b."""
+    dev, _ = me.table()
+    ctx = me.Ctx()
+    load_patches(ctx, True)
+    _, base = me.dev_report("v1", mb.V1, dev, ctx)
+    rows = []
+    for name, fac in [("ACAN-a calibrated (R2)", lambda: ACAN("a", calibrate=True)),
+                      ("ACAN-b calibrated (R2)", lambda: ACAN("b", calibrate=True))]:
+        r, ps = me.dev_report(name, fac, dev, ctx, base=base)
+        rows.append(r)
+        print(f"{name:26s} BA {r['ba']:.4f} dBA {r['d_ba']:+.4f} (min {r['d_ba_min']:+.4f}) [{r['d_ba_lo']:+.4f}, "
+              f"{r['d_ba_hi']:+.4f}] AUROC {r['auroc']:.4f} [{r['d_auroc_lo']:+.4f}, {r['d_auroc_hi']:+.4f}] "
+              f"precision {r['precision']:.3f} recall {r['recall']:.3f} logloss {r['logloss']:.3f} ECE {r['ece']:.3f}",
+              flush=True)
+    pd.DataFrame(rows).assign(post_hoc=True).to_csv(me.RES / "methods_acan_refine2.csv", index=False)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "dev":
+    if sys.argv[1] == "refine2":
+        refine2()
+    elif sys.argv[1] == "dev":
         dev_run(tuple(sys.argv[2]) if len(sys.argv) > 2 else ("a", "b", "c"))
