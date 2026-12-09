@@ -131,6 +131,7 @@ main>.shell{position:relative;z-index:1}
 @media(min-width:900px){.js.motion .chapter{max-width:min(34rem,44%)}}
 .js.motion .journey-stage{position:sticky;top:0;height:100svh;display:block;padding:0}
 .js.motion .chapter{position:absolute;left:0;top:50%;opacity:var(--o,0);transform:translateY(calc(-50% + var(--y,24px)));will-change:opacity,transform}
+.js.motion .chapter p:not(.ch-kicker){color:color-mix(in srgb,var(--primary) 55%,var(--body))}
 .js.motion .chapter[data-at="0"]{--o:0}
 .js.motion .camera-chapter{display:contents}
 .js.motion .camera-chapter .chapter{max-width:34%}

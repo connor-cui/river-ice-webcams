@@ -14,7 +14,8 @@ const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
 const finder = document.querySelector<HTMLElement>('.viewfinder');
 const river = document.querySelector<HTMLElement>('.river-scene');
 const heroCopy = document.querySelector<HTMLElement>('.hero-copy');
-// The story runs over the first END of its scroll; after that the stats rise in, so the two never share a screen.
+const statsShell = document.getElementById('intro')?.parentElement;
+// The chapters occupy the first part of the sticky section. The stats rise in underneath it.
 // Each chapter owns one slot of it: it fades in at the start of its slot and is gone by the end, so only one
 // chapter is ever on screen. When you stop scrolling inside the story, the page settles on the nearest chapter.
 const END = 0.9, SLOT = END / 4, FADE = 0.055;
@@ -26,8 +27,11 @@ if (!still && section) {
   const update = () => {
     queued = false;
     const r = section.getBoundingClientRect();
+    // Use the shell's layout position so the stats' own entrance animation does not affect the river.
+    const statsTop = statsShell?.getBoundingClientRect().top ?? r.bottom;
     run = Math.max(1, r.height - innerHeight);
     top = r.top + scrollY;
+    const fadeEnd = (statsTop - r.top - innerHeight * 0.42) / run;
     section.dataset.firstY = String(Math.round(top + run * holds[0]));
     const p = -r.top / run;   // 0 when the story pins, 1 when it lets go
     let camera = 0;
@@ -49,11 +53,11 @@ if (!still && section) {
       // Overlap the two dissolves so the last open water closes without a cut between stages.
       const shoreIce = smooth(-0.2, 0.33, p);
       const frozen = smooth(0.07, 0.55, p);
-      const away = smooth(0.68, END, p);
+      const away = smooth(3 * SLOT + FADE, fadeEnd, p);
       const entering = smooth(-0.22, 0.08, p);
       river.style.setProperty('--river-shore-ice', String(shoreIce));
       river.style.setProperty('--river-frozen', String(frozen));
-      river.style.setProperty('--river-opacity', ((1 - entering * 0.31 - camera * 0.24) * (1 - away)).toFixed(3));
+      river.style.setProperty('--river-opacity', String((1 - entering * 0.14 - camera * 0.08) * (1 - away)));
       river.style.setProperty('--river-scale', (1 + 0.07 * smooth(-0.25, END, p)).toFixed(3));
     }
     if (heroCopy) {
@@ -67,18 +71,15 @@ if (!still && section) {
   addEventListener('resize', queue);
   update();
 
-  // Settle on the nearest chapter (or the hero, or the stats) once scrolling stops inside the story.
-  const intro = document.getElementById('intro');
+  // Settle on a chapter or the hero, then release before the final chapter gives way to the stats.
   let rest = 0, touching = false;
   addEventListener('touchstart', () => { touching = true; }, {passive: true});
   addEventListener('touchend', () => { touching = false; arm(); }, {passive: true});
   function settle() {
     if (touching) return;
     const p = (scrollY - top) / run;
-    if (p < -0.6 || p > END + 0.08) return;
-    const bar = Math.max(...['.bar', '.menu-btn'].map((q) => document.querySelector(q)?.getBoundingClientRect().bottom ?? 0));
+    if (p < -0.6 || p > END - FADE) return;
     const stops = [0, ...holds.map((h) => top + run * h)];
-    if (intro) stops.push(intro.getBoundingClientRect().top + scrollY - Math.max(bar, 64) - 24);
     const y = stops.reduce((a, b) => Math.abs(b - scrollY) < Math.abs(a - scrollY) ? b : a);
     if (Math.abs(y - scrollY) > 3) scrollToY(y, 0.75);
   }
