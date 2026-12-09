@@ -1,0 +1,5 @@
+M4-a calibrated: cand_m4a_calibrated.pt sha256 a6fb7dc2954076ba33589c2d081c6d8142b81b55358c156320bf6becc4cbd1db
+  fallback v1: cand_m4a_fallback_v1.joblib sha256 faff27f43fb15a1ff9d416bb76605b9c29a72082a4f1165ec75e461397835f7d
+M2-f image head: cand_m2f_head.joblib sha256 72aaa9d4b91af3b2a7847b675bfebc51ab90fa7d93bf00bc778db19b26187216
+  learned crew-note flip rates (open->says ice, ice->says open): [0.0297, 0.0393]
+sanity: first 20 dev photos, M4-a mean P 0.197, M2-f mean P 0.174
