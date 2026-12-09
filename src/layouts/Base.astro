@@ -15,8 +15,18 @@ const moon = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-h
 <title>{title}</title><meta name="description" content={description}/><link rel="icon" href="/icon.svg" type="image/svg+xml"/>
 <link rel="preload" as="font" type="font/woff2" href={font} crossorigin="anonymous"/><link rel="preload" as="font" type="font/woff2" href={nameFont} crossorigin="anonymous"/>
 <meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:type" content="article"/>
-<!-- Theme before first paint: a saved choice wins, otherwise the system setting. -->
-<script is:inline>(function(){var r=document.documentElement;r.classList.add('js');if(new URLSearchParams(location.search).has('still'))r.classList.add('still');var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';r.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#f3f5f6':'#0a0a0a'})()</script>
+<!-- Use dark mode on first visit and honor the theme the visitor chooses here. -->
+<script is:inline>
+  const pageRoot = document.documentElement;
+  pageRoot.classList.add('js');
+  if (new URLSearchParams(location.search).has('still')) pageRoot.classList.add('still');
+  let pageTheme = 'dark';
+  try {
+    if (localStorage.getItem('theme') === 'light') pageTheme = 'light';
+  } catch {}
+  pageRoot.dataset.theme = pageTheme;
+  document.querySelector('meta[name=theme-color]').content = pageTheme === 'light' ? '#f3f5f6' : '#0a0a0a';
+</script>
 </head>
 <body><a class="skip" href="#problem">Skip to content</a>
 <header class="bar"><div class="bar-inner">
@@ -57,10 +67,6 @@ document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.addEventListen
   const swap = () => applyTheme(t);
   if (!reduce.matches && 'startViewTransition' in document) (document as any).startViewTransition(swap); else swap();
 }));
-matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
-  let saved: string | null = null; try { saved = localStorage.getItem('theme'); } catch {}
-  if (!saved) applyTheme(e.matches ? 'light' : 'dark', false);
-});
 
 // Section links glide through the page instead of jumping. The story link lands on its first chapter.
 import {scrollToY} from '../scripts/smooth';
