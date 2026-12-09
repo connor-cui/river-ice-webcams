@@ -336,8 +336,8 @@ main>.shell{position:relative;z-index:1}
   .feed-side{padding:20px;border-radius:20px}
   .heat-canvas{aspect-ratio:4/3.4;border-radius:20px;clip-path:inset(0 round 20px)}
   .heat-controls{gap:8px}
-  .heat-controls .seg:first-child{width:100%;overflow-x:auto;scrollbar-width:none}
-  .heat-controls .seg:first-child button{flex:1;padding:0 8px}
+  .heat-controls>.seg{width:100%;overflow-x:auto;scrollbar-width:none}
+  .heat-controls>.seg button{flex:1;padding:0 8px}
   .heat-readout{left:16px;bottom:14px}
   .legend-note{margin-left:0;width:100%}
   .chart{padding:20px;border-radius:20px}
@@ -384,13 +384,15 @@ html.still .field{position:absolute;height:100svh}
   .js.motion .viewfinder{left:54%;right:0;top:50%;translate:0 -40%}
 }
 @media(max-width:767.98px){.hero-copy{margin-top:0}}
-/* Map controls: full-width rows on phones, two tidy rows on tablets */
+/* On phones the play button and data source share a row, with room for each touch target. */
 @media(max-width:599.98px){
-  .heat-controls{display:grid;grid-template-columns:1fr;gap:8px}
-  .heat-controls-r{display:grid;gap:8px;margin:0}
-  .heat-controls .seg{display:flex}
-  .heat-controls .seg button{flex:1;justify-content:center}
-  .heat-controls .pill-btn{justify-content:center}
+  .heat-controls{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:8px}
+  .heat-controls-r{display:contents}
+  .heat-controls>.seg,.heat-controls-r>.seg:last-child{grid-column:1/-1}
+  .heat-controls .seg{display:flex;min-width:0}
+  .heat-controls .seg button{flex:1;justify-content:center;height:44px;padding-inline:clamp(4px,1.6vw,10px);font-size:.8125rem}
+  .heat-controls .seg button:focus-visible{outline-offset:-2px}
+  .heat-controls .pill-btn{justify-content:center;align-self:stretch;height:auto;min-height:44px;padding-inline:8px;font-size:.8125rem}
 }
 @media(min-width:600px) and (max-width:1023.98px){
   .heat-controls{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:center}
