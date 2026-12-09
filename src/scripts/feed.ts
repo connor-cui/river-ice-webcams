@@ -13,6 +13,7 @@ if (el) {
   const snap = JSON.parse(el.dataset.snapshot!) as {listed: string; cams: Record<string, Frame[]>};
   const cams = JSON.parse(el.dataset.cams!) as Cam[];
   const tabs = [...el.querySelectorAll<HTMLButtonElement>('[data-cam]')];
+  const tablist = el.querySelector<HTMLElement>('.feed-cams')!;
   const screen = el.querySelector<HTMLElement>('.screen')!;
   const frames = el.querySelector<HTMLElement>('.frames')!;
   const scrub = el.querySelector<HTMLInputElement>('[data-scrub]')!;
@@ -29,7 +30,7 @@ if (el) {
   const imgs = new Map<string, HTMLImageElement>();
 
   const zone = (tz: string) => ({'US/Central': 'America/Chicago', 'US/Eastern': 'America/New_York', 'US/Mountain': 'America/Denver', 'US/Pacific': 'America/Los_Angeles', 'US/Alaska': 'America/Anchorage'} as Record<string, string>)[tz] ?? tz;
-  const when = (t: string) => new Intl.DateTimeFormat('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: zone(cam.tz), timeZoneName: 'short'}).format(new Date(t));
+  const when = (t: string) => new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone(cam.tz), timeZoneName: 'short'}).format(new Date(t));
   const ago = (t: string) => {
     const h = (Date.now() - new Date(t).getTime()) / 36e5;
     return h < 1 ? 'Live · this hour' : h < 24 ? `Live · ${Math.round(h)} h ago` : `Snapshot · ${Math.round(h / 24)} d ago`;
@@ -50,7 +51,11 @@ if (el) {
     const f = list[i], im = image(f);
     im.alt = `${cam.name}, ${when(f.t)}`;
     if (im.parentElement !== frames) frames.append(im);
-    const swap = () => { frames.querySelectorAll('img.on').forEach((o) => o !== im && o.classList.remove('on')); im.classList.add('on'); };
+    const swap = () => {
+      if (list[i]?.url !== f.url || im.parentElement !== frames || !im.naturalWidth) return;
+      frames.querySelectorAll('img.on').forEach((o) => o !== im && o.classList.remove('on'));
+      im.classList.add('on');
+    };
     if (im.complete) swap(); else im.onload = swap;
     image(list[(i + 1) % list.length]);   // load the next frame ahead
     scrub.value = String(i);
@@ -86,16 +91,43 @@ if (el) {
     sideFoot.textContent = `${cam.history.length} labelled photos from ${cam.history[0].t.slice(0, 4)} to ${cam.history.at(-1)!.t.slice(0, 4)}. The model agreed with the crew on ${right} of them.`;
   }
 
+  function markMoreTabs() {
+    tablist.toggleAttribute('data-more', tablist.scrollWidth - tablist.clientWidth - tablist.scrollLeft > 2);
+  }
+  tablist.addEventListener('scroll', markMoreTabs, {passive: true});
+  const tabSizes = new ResizeObserver(markMoreTabs);
+  tabSizes.observe(tablist);
+  tabs.forEach((tab) => tabSizes.observe(tab));
+
+  function revealTab(tab: HTMLButtonElement) {
+    const strip = tablist.getBoundingClientRect(), bounds = tab.getBoundingClientRect();
+    const padding = tablist.hasAttribute('data-more') ? 32 : 4;
+    if (bounds.left < strip.left + 4) tablist.scrollLeft += bounds.left - strip.left - 4;
+    else if (bounds.right > strip.right - padding) tablist.scrollLeft += bounds.right - strip.right + padding;
+  }
+
+  function updateFrameControls() {
+    scrub.max = String(Math.max(0, list.length - 1));
+    scrub.disabled = play.disabled = list.length < 2;
+    screen.classList.toggle('empty', !list.length);
+    if (!list.length) {
+      screen.classList.remove('live');
+      timeEl.textContent = countEl.textContent = '';
+    }
+  }
+
   async function select(id: string, focus = false) {
     const next = cams.find((c) => c.id === id);
     if (!next) return;
     cam = next;
     const mine = ++token;
-    tabs.forEach((t) => { const on = t.dataset.cam === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+    tabs.forEach((t) => { const on = t.dataset.cam === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    const active = tabs.find((t) => t.dataset.cam === id)!;
+    if (focus) active.focus({preventScroll: true});
+    revealTab(active);
     frames.innerHTML = ''; imgs.clear();
     list = snap.cams[id] ?? [];
-    screen.classList.toggle('empty', !list.length);
-    scrub.max = String(Math.max(0, list.length - 1));
+    updateFrameControls();
     drawHistory();
     show(list.length - 1);
     tick();
@@ -107,9 +139,9 @@ if (el) {
       if (!fresh?.length || mine !== token) return;
       const atEnd = i === list.length - 1;
       list = fresh; snap.cams[id] = fresh;
-      screen.classList.remove('empty');
-      scrub.max = String(list.length - 1);
+      updateFrameControls();
       show(atEnd ? list.length - 1 : Math.min(i, list.length - 1));
+      tick();
     } catch { /* keep the snapshot */ }
   }
 

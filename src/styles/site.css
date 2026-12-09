@@ -174,7 +174,7 @@ main>.shell{position:relative;z-index:1}
 .feed-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:12px}
 .screen{position:relative;aspect-ratio:16/9;border-radius:24px;overflow:hidden;background:#05070a;border:1px solid var(--rule);isolation:isolate}
 .frames,.frames img{position:absolute;inset:0;width:100%;height:100%}
-.frames img{object-fit:cover;opacity:0;transition:opacity 700ms var(--ease)}
+.frames img{object-fit:cover;opacity:0;transition:opacity 400ms var(--ease)}
 .frames img.on{opacity:1}
 .screen::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),transparent 22%,transparent 70%,rgba(0,0,0,.6))}
 .screen-top,.screen-bottom{position:absolute;left:16px;right:16px;z-index:1;display:flex;align-items:center;gap:12px;color:#f2f2f2}
@@ -195,6 +195,8 @@ main>.shell{position:relative;z-index:1}
 .scrub::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:#f2f2f2;border:0}
 .scrub::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f2f2f2;border:0}
 .screen.empty::before{content:'No daylight frames from this camera in the last three days';position:absolute;inset:0;display:grid;place-items:center;color:#a1a1a1;font-size:.9375rem;z-index:1}
+.screen.empty :is(.screen-top,.screen-bottom){visibility:hidden}
+.screen :is(.play,.scrub):disabled{opacity:.55;cursor:default}
 .feed-side{display:flex;flex-direction:column;gap:8px;padding:24px;background:var(--raised);border:1px solid var(--rule);border-radius:24px}
 .feed-side h3{font-size:1.125rem;line-height:1.3;letter-spacing:-.01em}
 .side-copy{font-size:.875rem;line-height:1.55;color:var(--body)}
@@ -328,7 +330,9 @@ main>.shell{position:relative;z-index:1}
   .feed-cams [role=tab]{flex:none;min-width:auto;min-height:36px;justify-content:center;padding:8px 14px;border-radius:999px}
   .feed-cams .tab-sub{display:none}
   .screen{aspect-ratio:4/3;border-radius:20px}
-  .screen-time{display:none}
+  .screen-top{left:8px;right:8px;top:8px;gap:4px;font-size:.6875rem}
+  .screen-time{padding-inline:6px;font-size:.6875rem;text-align:right}
+  .live-tag{gap:5px;padding-inline:7px}
   .feed-side{padding:20px;border-radius:20px}
   .heat-canvas{aspect-ratio:4/3.4;border-radius:20px;clip-path:inset(0 round 20px)}
   .heat-controls{gap:8px}
@@ -395,7 +399,7 @@ html.still .field{position:absolute;height:100svh}
 }
 /* Camera tabs: tighter on tablets so all six fit; a fade on phones says there's more */
 @media(max-width:1023.98px){.feed-cams [role=tab]{padding:10px}}
-@media(max-width:767.98px){.feed-cams{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}}
+@media(max-width:767.98px){.feed-cams[data-more]{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}}
 /* Touch screens: 44px targets */
 @media(pointer:coarse){.seg button{height:44px}.feed-cams [role=tab]{min-height:44px}.play{width:44px;height:44px}.scrub{height:44px}}
 
