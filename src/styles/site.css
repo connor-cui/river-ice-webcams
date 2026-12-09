@@ -88,7 +88,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit;backg
 .menu-theme{border-top:1px solid var(--rule);border-radius:0 0 18px 18px;margin-top:4px;padding-top:4px}
 .menu-panel .menu-cta{margin-top:4px;background:var(--btn);color:var(--btn-ink);font-weight:500;justify-content:center}
 main>.shell{position:relative;z-index:1}
-.scrolled .cue{opacity:0;visibility:hidden;transition:opacity var(--mid) var(--ease),visibility 0s linear var(--mid)}
 
 /* Hero: the title over the river of light (src/scripts/river.ts). */
 .field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s var(--ease)}
@@ -96,20 +95,26 @@ main>.shell{position:relative;z-index:1}
 .opening{position:relative;z-index:1;height:100svh;min-height:520px;display:grid;place-items:center}
 .hero-copy{display:grid;justify-items:center;gap:20px;padding:0 20px;margin-top:-8svh;text-align:center}
 .hero-name{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-weight:400;font-size:clamp(4.5rem,12vw,11rem);line-height:.95;letter-spacing:-.035em;text-shadow:0 0 48px var(--paper)}
-.hero-line{max-width:34ch;text-wrap:balance;font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.45;color:var(--body);text-shadow:0 0 24px var(--paper)}
-.js:not(.still) .hero-name,.js:not(.still) .hero-line{animation:hero-in 1.6s var(--slow-ease) both}
-.js:not(.still) .hero-line{animation-delay:.35s}
+.hero-line{max-width:34ch;text-wrap:balance;font-size:clamp(1.0625rem,1.5vw,1.25rem);line-height:1.45;color:var(--primary);text-shadow:0 0 6px var(--paper),0 0 18px var(--paper)}
+.cue{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--rule-strong);border-radius:999px;background:color-mix(in srgb,var(--paper) 88%,transparent);color:var(--primary);font-size:.875rem;text-decoration:none}
+.cue:hover{background:var(--raised)}
+.cue:focus-visible{border-radius:999px}
+.scrolled .cue:not(:focus-visible){opacity:0;visibility:hidden;transition:opacity var(--mid) var(--ease),visibility 0s linear var(--mid)}
+@media(prefers-reduced-motion:no-preference){
+  .js:not(.still) .hero-name,.js:not(.still) .hero-line{animation:hero-in 1.6s var(--slow-ease) both}
+  .js:not(.still) .hero-line{animation-delay:.35s}
+  .js:not(.still,.scrolled) .cue:not(:focus-visible){animation:cue-in 800ms var(--slow-ease) .8s both}
+  .js:not(.still,.scrolled) .cue svg{animation:cue-bob 1.6s ease-in-out infinite}
+}
 @keyframes hero-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.cue{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;font-size:.875rem;color:var(--body);text-decoration:none;animation:cue-in 1.2s var(--slow-ease) 1.1s both,cue-out 700ms var(--ease) 5s forwards}
-.cue svg{animation:cue-bob 1.6s ease-in-out infinite}
 @keyframes cue-in{from{opacity:0}}
-@keyframes cue-out{to{opacity:0;visibility:hidden}}
 @keyframes cue-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
 
 /* The problem: four chapters over the light. With JS and motion they pin and cross-fade (journey.ts sets --o and
    --y per chapter); otherwise they're plain stacked text. */
 .journey{position:relative;z-index:1}
 .journey-stage{display:grid;gap:64px;padding:64px 0;width:min(1088px,calc(100% - 64px));margin-inline:auto}
+.camera-chapter{display:contents}
 .chapter{max-width:34rem}
 .chapter h2{font-family:Newsreader,NewsreaderFallback,Georgia,serif;font-weight:400;font-size:clamp(2.25rem,4.6vw,4rem);line-height:1.04;letter-spacing:-.025em;text-shadow:0 0 32px var(--paper)}
 .chapter p:not(.ch-kicker){margin-top:20px;font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.55;color:var(--body);max-width:32rem;text-shadow:0 0 20px var(--paper),0 0 4px var(--paper)}
@@ -358,6 +363,11 @@ html.still .field{position:absolute;height:100svh}
 @media(max-width:767.98px),(max-width:1023.98px) and (orientation:portrait){
   .js.motion .chapter[data-at="2"]{top:calc(var(--bar-bottom) + 24px);transform:translateY(var(--y,24px))}
   .js.motion .viewfinder{top:auto;left:0;right:0;bottom:7svh;translate:none;max-height:calc(100svh - 440px);aspect-ratio:16/9;margin-inline:auto}
+}
+@media(max-width:899.98px) and (min-height:700px) and (orientation:portrait){
+  .js.motion .camera-chapter{position:absolute;inset:50% 0 auto;translate:0 -50%;display:grid;gap:clamp(24px,5svh,64px);pointer-events:none}
+  .js.motion .camera-chapter .chapter{position:static;pointer-events:auto}
+  .js.motion .viewfinder{position:relative;inset:auto;width:min(100%,560px,60svh);max-height:none}
 }
 /* Short landscape screens (phones on their side) */
 @media(max-height:500px){

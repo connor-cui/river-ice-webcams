@@ -46,7 +46,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     <h1 id="title" class="hero-name">River Ice</h1>
     <p class="hero-line">A model that reads USGS river webcams and tells ice from open water</p>
   </div>
-  <a class="cue" href="#problem" aria-hidden="true" tabindex="-1">Scroll down <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="cue" href="#problem">Scroll down <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 </section>
 
 <!-- The problem, told over the hero's light: the river flows, freezes, a camera finds it, and the light lets go.
@@ -54,14 +54,16 @@ const fmt = (n: number) => n.toLocaleString('en-US');
      the four chapters are plain stacked text. -->
 <section class="journey" id="problem" tabindex="-1" aria-label="The problem" data-glide="top">
   <div class="journey-stage">
-    <figure class="viewfinder">
-      <img src="/frames/tanana-nenana-2026-04-03.jpg" width="720" height="405" alt="USGS camera photo of the Tanana River at Nenana, Alaska, covered in snow and ice under the railroad bridge, April 3, 2026" loading="lazy" decoding="async"/>
-      <span class="vf c1" aria-hidden="true"></span><span class="vf c2" aria-hidden="true"></span><span class="vf c3" aria-hidden="true"></span><span class="vf c4" aria-hidden="true"></span>
-      <figcaption class="vf-stamp">Tanana River, AK · crew: ice · model: 0.99</figcaption>
-    </figure>
     <div class="chapter" data-at="0"><p class="ch-kicker">The problem</p><h2>Rivers freeze from the edges in</h2><p>River ice can cause ice-jam floods, and it affects boating and safety. Knowing where the ice is matters every winter.</p></div>
     <div class="chapter" data-at="1"><h2>Someone has to go and look</h2><p>USGS crews note river ice by hand when they visit a gage to measure its flow. From November 2023 to April 2026, crews at northern gages noted ice on 5,177 visits at 1,624 sites.</p></div>
-    <div class="chapter" data-at="2"><h2>Cameras are already watching</h2><p>{fmt(heat.network.length)} USGS webcams watch rivers and lakes in cold regions, most taking a photo at least once an hour. Nobody has time to read them all.</p></div>
+    <div class="camera-chapter">
+      <div class="chapter" data-at="2"><h2>Cameras are already watching</h2><p>{fmt(heat.network.length)} USGS webcams watch rivers and lakes in cold regions, most taking a photo at least once an hour. Nobody has time to read them all.</p></div>
+      <figure class="viewfinder">
+        <img src="/frames/tanana-nenana-2026-04-03.jpg" width="720" height="405" alt="USGS camera photo of the Tanana River at Nenana, Alaska, covered in snow and ice under the railroad bridge, April 3, 2026" loading="lazy" decoding="async"/>
+        <span class="vf c1" aria-hidden="true"></span><span class="vf c2" aria-hidden="true"></span><span class="vf c3" aria-hidden="true"></span><span class="vf c4" aria-hidden="true"></span>
+        <figcaption class="vf-stamp">Tanana River, AK · crew: ice · model: 0.99</figcaption>
+      </figure>
+    </div>
     <div class="chapter" data-at="3"><h2>So I taught a model to read them</h2><p>Each crew visit labels a camera photo taken within 80 minutes of it, once the crew is out of frame. A model learns ice from open water on those photos, then gets tested on rivers it never saw.</p></div>
   </div>
 </section>
