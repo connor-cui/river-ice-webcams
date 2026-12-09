@@ -42,7 +42,7 @@ both p < 0.001. Source: `results/phase3_test_results.csv`, `phase3_test_paired.c
 | Grouped CV over all 1,815 labelled photos (not independent: 1,350 are the selection data) | 0.911 | 0.932 | +0.022 [+0.011, +0.034] |
 | Locked test, USGS label (second look) | 0.941 | 0.945 | +0.005 [−0.022, +0.036] |
 | Winter 2022-23, USGS label (second look) | 0.916 | 0.914 | −0.002 [−0.037, +0.018] |
-| Held-out clear photos, photo truth (third look; post hoc; rests on 5 discordant photos, exact McNemar p = 0.06) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
+| Held-out clear photos, photo truth (third look; post hoc; rests on 5 discordant photos, exact McNemar p = 0.06, photo-level, so not used for claims: photos within a gage are not independent) | 0.975 | 0.989 | +0.014 [+0.002, +0.036] |
 | Fresh photos, photo truth (first look; 9 clear ice → too small; the +0.000 lower bound is a bootstrap edge, exact McNemar 4–0 p = 0.125) | 0.938 | 0.963 | +0.025 [+0.000, +0.058] |
 
 Other metrics (exploratory, chosen after scoring; all 573 held-out photos pooled, USGS label, v2 − v1): accuracy

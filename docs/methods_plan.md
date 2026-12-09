@@ -116,3 +116,18 @@ Same harness and 3 fold assignments; any tuning inside training folds. Reported 
   degree-days.
 Not run here (need downloads or Connor): RIce-Net (pickled weights; ask first) and the ResNet-50 retrain (Colab);
 zero-shot SigLIP (waits on Connor's Colab file).
+
+## Amendment 5 (2026-12-08, before the RIce-Net files are opened): comparison with RIce-Net
+Download approved by Connor 2026-12-08 ("just download on disk D"); files from the authors' HydroShare resource
+ff4e9c4e87ef4d7d923efe77f5ed2b83 (CC BY 4.0) into `data/rice_net/` (git-ignored). The weight file is a pickle:
+before loading, list every global it references (pickletools, no execution) and load it only if they are all
+torch / torchvision / collections / builtins; otherwise stop and ask Connor.
+- **R1, RIce-Net as released, on our photos.** Their preprocessing from their repo (full frame, resize, ImageNet
+  normalisation); no river outline, because outlines would have to be drawn per camera by a person (disclosed as a
+  handicap). Scored on all 1,350 dev photos (none were used to train it) against v1's out-of-fold predictions, and on
+  the locked test against v1's first-look numbers (logged as look 10 in docs/test_looks_ledger.md; it selects
+  nothing, since RIce-Net is fixed). Metrics: the full diagnostic set; paired gage-bootstrap ΔBA.
+- **R3, our v1 on their labelled photos.** v1 as frozen (trained on dev) scored on RIce-Net's classification photos
+  with their labels: an external test with a different label source. Before scoring, check whether their camera(s)
+  appear in our development data and report results with and without any overlap.
+- **R2, their recipe retrained on our folds** (ResNet-50 fine-tuned): needs a GPU; deferred to Colab.

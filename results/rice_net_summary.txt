@@ -1,0 +1,4 @@
+R1 dev (n 1350): RIce-Net BA 0.527 AUROC 0.750 precision 0.221 recall 0.983 | v1 BA 0.903 AUROC 0.959 | RIce-Net - v1 BA -0.377 [-0.403, -0.346]; RIce-Net calls ice on 94% (true 21%)
+R1 locked test (n 209): RIce-Net BA 0.552 AUROC 0.753 precision 0.321 recall 0.968 | v1 BA 0.941 AUROC 0.968 | RIce-Net - v1 BA -0.389 [-0.446, -0.314]; RIce-Net calls ice on 89% (true 30%)
+R3 v1 (dev incl. 7 photos of this camera) on RIce-Net's 1942 photos (their labels, 54% ice_affected): BA 0.891 AUROC 0.980 precision 0.998 recall 0.784 specificity 0.998
+R3 v1 (this camera held out) on RIce-Net's 1942 photos (their labels, 54% ice_affected): BA 0.890 AUROC 0.980 precision 0.998 recall 0.783 specificity 0.998
