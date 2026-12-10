@@ -1,5 +1,5 @@
 // The ice map, drawn like a Snap Map heat layer: every camera paints a soft blob into an alpha buffer, the blobs
-// pile up where cameras cluster, and the buffer is recoloured through a heat ramp. Brighter means more ice.
+// pile up where cameras cluster, and the buffer is recoloured through a sequential ramp. More prominent = more ice.
 // Months and the model/crew switch tween between states instead of cutting; the zoom glides.
 // AI-assisted (Claude), 2026-11-29
 import {geoAlbersUsa, geoPath} from 'd3-geo';
@@ -16,15 +16,23 @@ const root = document.documentElement;
 const MONTHS = ['11', '12', '1', '2', '3', '4'];
 const NAMES: Record<string, string> = {'11': 'November', '12': 'December', '1': 'January', '2': 'February', '3': 'March', '4': 'April', all: 'all winter'};
 
-// the heat ramp, after Snap Map: deep blue, blue, cyan, green, yellow, red
-const STOPS: [number, [number, number, number]][] = [[0, [27, 42, 107]], [.25, [47, 91, 255]], [.48, [24, 208, 255]], [.66, [98, 240, 111]], [.84, [255, 225, 77]], [1, [255, 90, 60]]];
-const LUT = new Uint8ClampedArray(256 * 3);
-for (let i = 0; i < 256; i++) {
-  const t = i / 255;
-  let k = 0; while (k < STOPS.length - 2 && t > STOPS[k + 1][0]) k++;
-  const [t0, c0] = STOPS[k], [t1, c1] = STOPS[k + 1], f = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
-  for (let j = 0; j < 3; j++) LUT[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * f;
-}
+// One sequential ramp, ordered by brightness (no rainbow; readable in greyscale and with colour blindness).
+// More ice is always the more prominent end: bright ice on the dark map, deep ice-blue on the light map.
+// The rainbow ramp was replaced on 2026-12-10 (design critique item 6). The legend (.ramp in site.css) matches.
+type Stops = [number, [number, number, number]][];
+const DARK: Stops = [[0, [30, 58, 110]], [.35, [52, 120, 200]], [.7, [140, 205, 235]], [1, [240, 250, 255]]];
+const LIGHT: Stops = [[0, [170, 215, 240]], [.35, [90, 160, 215]], [.7, [35, 95, 170]], [1, [12, 40, 95]]];
+const lut = (stops: Stops) => {
+  const out = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], f = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    for (let j = 0; j < 3; j++) out[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * f;
+  }
+  return out;
+};
+const LUTS = {dark: lut(DARK), light: lut(LIGHT)};
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -117,6 +125,7 @@ if (box) {
       hctx.fillStyle = g; hctx.fillRect(x - r, y - r, r * 2, r * 2);
     });
     const img = hctx.getImageData(0, 0, hw, hh), px = img.data;
+    const LUT = root.dataset.theme === 'light' ? LUTS.light : LUTS.dark;
     for (let i = 0; i < px.length; i += 4) {
       const a = px[i + 3];
       if (!a) continue;

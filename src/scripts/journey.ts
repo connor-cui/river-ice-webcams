@@ -48,11 +48,15 @@ if (!still && section) {
       c.style.setProperty('--o', o.toFixed(3));
       c.style.setProperty('--y', `${((1 - inn) * 28 - out * 28).toFixed(1)}px`);
       c.style.visibility = o < 0.005 ? 'hidden' : 'visible';
-      if (i === 2) story.finder = o;
+      if (i === 3) finder?.style.setProperty('--sc', o.toFixed(3));   // chapter 4: the same photo becomes a score
     });
+    // the camera frame holds from chapter 3 through chapter 4 (no blink between them), then leaves with the story
+    story.finder = smooth(2 * SLOT, 2 * SLOT + FADE, p) * (1 - smooth(4 * SLOT - FADE, 4 * SLOT, p));
     finder?.style.setProperty('--vf', story.finder.toFixed(3));
     if (payoff) {
-      const o = smooth(END - 0.01, END + 0.035, p);
+      // fades in after chapter 4; once the story lets go it fades out before it can slide under the nav pill
+      const release = smooth(1, 1 + (innerHeight * 0.32) / run, p);
+      const o = smooth(END - 0.01, END + 0.035, p) * (1 - release);
       payoff.style.setProperty('--o', o.toFixed(3));
       payoff.style.setProperty('--y', `${((1 - o) * 24).toFixed(1)}px`);
       payoff.style.visibility = o < 0.005 ? 'hidden' : 'visible';

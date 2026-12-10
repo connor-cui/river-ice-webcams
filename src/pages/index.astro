@@ -58,6 +58,12 @@ const fmt = (n: number) => n.toLocaleString('en-US');
       <img src="/frames/tanana-nenana-2026-04-03.jpg" width="720" height="405" alt="USGS camera photo of the Tanana River at Nenana, Alaska, covered in snow and ice under the railroad bridge, April 3, 2026" loading="lazy" decoding="async"/>
       <span class="vf c1" aria-hidden="true"></span><span class="vf c2" aria-hidden="true"></span><span class="vf c3" aria-hidden="true"></span><span class="vf c4" aria-hidden="true"></span>
       <figcaption class="vf-stamp">Tanana River, AK · crew: ice · model: 0.99</figcaption>
+      <div class="vf-score" aria-hidden="true">
+        <div class="sc-row"><span>Model ice score</span><span>0.99</span></div>
+        <div class="sc-track"><span class="sc-fill"></span><span class="sc-cut"></span></div>
+        <div class="sc-row"><span>0.5 = cut-off</span><span class="sc-call">call: ice</span></div>
+        <div class="sc-row" style="margin-top:6px"><span>Crew note</span><span>Ice - Cover ✓</span></div>
+      </div>
     </figure>
     <div class="chapter" data-at="0"><p class="ch-kicker">The problem</p><h2>Rivers freeze from the edges in</h2><p>River ice can cause ice-jam floods, and it affects boating and safety. Knowing where the ice is matters every winter.</p></div>
     <div class="chapter" data-at="1"><h2>Someone has to go and look</h2><p>USGS crews note river ice by hand when they visit a gage to measure its flow. From November 2023 to April 2026, crews at northern gages noted ice on 5,177 visits at 1,624 sites.</p></div>
@@ -110,7 +116,7 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
 <section class="block wide-block" id="map" tabindex="-1" aria-labelledby="map-title">
   <div class="block-head"><h2 id="map-title" class="rise">Where the rivers froze</h2>
-  <p class="lede rise">Each glow is a camera. The brighter it is, the higher the model’s ice score (or the more crew ice labels) there that month, pooled over four winters (2022–23 to 2025–26). Switch between what the model saw and what the crews wrote down.</p></div>
+  <p class="lede rise">Each glow is a camera. The stronger its colour, the higher the model’s ice score (or the more crew ice labels) there that month, pooled over four winters (2022–23 to 2025–26). Switch between what the model saw and what the crews wrote down.</p></div>
   <div class="heat" data-heat data-heat-src={JSON.stringify(heat)}>
     <div class="heat-controls">
       <div class="seg" role="radiogroup" aria-label="Month">{months.map(([v, l], i) => <button type="button" role="radio" aria-checked={i === 2 ? 'true' : 'false'} data-month={v}>{l}</button>)}<button type="button" role="radio" aria-checked="false" data-month="all">All</button></div>
@@ -142,17 +148,23 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   <ul class="tiles quad">{checks.map(([n, q, a]) => <li class="tile"><p class="stat sm">{n}</p><h3>{q}</h3><p>{a}</p></li>)}</ul>
 </section>
 
-<section class="block" id="how" tabindex="-1" aria-labelledby="how-title" style={`--n:${steps.length}`}>
-<div class="slide-track"><div class="slide-rail">
+<section class="block" id="how" tabindex="-1" aria-labelledby="how-title">
   <div class="block-head"><h2 id="how-title" class="rise">How it works</h2></div>
-  <div class="slide-window"><ol class="tiles slide-row" tabindex="0" aria-label="Steps">{steps.map(([h, p], i) => <li class="tile step"><p class="step-n">{i + 1}</p><h3>{h}</h3><p>{p}</p></li>)}</ol></div>
-  <div class="slide-progress" aria-hidden="true"><span></span></div>
-</div></div>
+  <ol class="tiles steps" aria-label="Steps">{steps.map(([h, p], i) => <li class="tile step"><p class="step-n">{i + 1}</p><h3>{h}</h3><p>{p}</p></li>)}</ol>
 </section>
 
 <section class="block" id="limits" tabindex="-1" aria-labelledby="limits-title">
   <div class="block-head"><h2 id="limits-title" class="rise">What it can’t tell you yet</h2></div>
   <ul class="tiles quad">{limits.map(([h, p]) => <li class="tile"><h3>{h}</h3><p>{p}</p></li>)}</ul>
+</section>
+
+<section class="credits" aria-labelledby="credits-title">
+  <h2 id="credits-title">Credits</h2>
+  <p>Photos and field measurements: U.S. Geological Survey (NIMS river cameras; field-visit records), public domain.</p>
+  <p>Image features: DINOv2 (Meta AI), Apache 2.0.</p>
+  <p>Compared with RIce-Net (Ayyad et al. 2025, Environmental Modelling &amp; Software, doi:10.1016/j.envsoft.2025.106454).</p>
+  <p>Built with AI assistance (Claude); every number on this page is checked against the project’s results files.</p>
+  <p>Code and data: release in preparation.</p>
 </section>
 </Base>
 <script>
