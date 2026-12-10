@@ -59,3 +59,18 @@ Inner-fold class-balanced Platt calibration of the attention networks:
 Calibration fixed the over-confidence (log loss 0.386 → 0.218, now below v1's 0.241) and the lost ice recall. Neither
 variant meets the frozen "better" rule (CI lower bound > 0); both are candidates for the 2026-27 confirmation
 (amendment 3), at most two, chosen now: **M4-a calibrated** and **M2-f** (3-state witness model, best calibrated).
+
+## More labelled data (amendment 7, dev, 2026-12-10; results/methods_more_data_*.{csv,txt})
+| Variant | BA | ΔBA vs v1 [CI] | Precision | Recall |
+|---|---|---|---|---|
+| D1a extra crew-free frames as training rows, weight 1 (main) | 0.900 | −0.005 [−0.019, +0.003] | 0.777 | 0.867 |
+| D1b same, weight 0.5 | 0.902 | −0.003 [−0.013, +0.004] | 0.777 | 0.871 |
+| D2ii 148 shore/anchor-ice photos added as "not ice cover" (main) | 0.896 | −0.009 [−0.020, +0.005] | 0.832 | 0.838 |
+| D1a + D2ii | 0.898 | −0.007 [−0.026, +0.000] | 0.804 | 0.852 |
+
+Descriptive: v1 calls 64% of the 148 shore-ice photos "ice cover" (median P 0.67); an "any ice" view (cover + shore +
+anchor vs clear) gives BA 0.864, ice recall 0.788. Reading: more frames of the same visits add no information, and
+shore-ice photos sit on the model's ice side, so teaching them as "not ice cover" only trades recall for precision.
+The limit is where the label draws the line between partial and full ice (also seen in the RIce-Net external test,
+December recall 0.15), not the amount of data. The next data step with a mechanism is a three-class label (open /
+partial / cover) checked by a person, i.e. the noise-audit page extended with a "partial" answer, not more frames.

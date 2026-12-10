@@ -1,0 +1,7 @@
+extra frames available for 719 of 1350 dev photos (1045 frames); shore/anchor photos at dev gages passing QC: 148 ({'shore': 140, 'anchor': 8})
+D1a extra frames, weight 1 (main)          BA 0.9000 dBA -0.0050 (min -0.0071) [-0.0191, +0.0025] AUROC 0.9559 precision 0.777 recall 0.867
+D1b extra frames, weight 0.5               BA 0.9016 dBA -0.0034 (min -0.0046) [-0.0128, +0.0042] AUROC 0.9566 precision 0.777 recall 0.871
+D2ii shore photos as not-ice-cover (main)  BA 0.8963 dBA -0.0088 (min -0.0107) [-0.0195, +0.0049] AUROC 0.9539 precision 0.832 recall 0.838
+D1a + D2ii                                 BA 0.8981 dBA -0.0070 (min -0.0120) [-0.0261, +0.0002] AUROC 0.9553 precision 0.804 recall 0.852
+D2i v1 on shore-ice photos (out-of-fold, n 148): called ice-cover on 64%; median P 0.67
+D2iii 'any ice' view (cover + shore + anchor vs clear), v1 out-of-fold: BA 0.864, recall 0.788 (ice-cover-only recall 0.867); descriptive
