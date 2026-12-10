@@ -175,10 +175,17 @@ async function start(cv: HTMLCanvasElement) {
     if (cur.away > .995 && done()) { running = false; gl!.clear(gl!.COLOR_BUFFER_BIT); return; }
     frame = requestAnimationFrame(loop);
   }
-  const wake = () => { if (!running && !document.hidden && !done()) { running = true; last = performance.now(); frame = requestAnimationFrame(loop); } };
+  // Check on the next frame, after journey.ts has updated the story from this scroll (its listener runs first and
+  // also defers to a frame). Checking straight away read the old story, so a jump back up after the river had let
+  // go left it asleep, and the canvas stayed blank.
+  const wake = () => requestAnimationFrame(() => {
+    if (!running && !document.hidden && !done()) { running = true; last = performance.now(); frame = requestAnimationFrame(loop); }
+  });
   addEventListener('resize', resize);
   addEventListener('scroll', wake, {passive: true});
-  addEventListener('themechange', () => { theme(); if (!running) gl.clear(gl.COLOR_BUFFER_BIT); });
+  // Theme switch: redraw the current scene in the new colours (it used to only clear, which left a blank field
+  // until the next scroll), then wake the loop if the story is still under way.
+  addEventListener('themechange', () => { theme(); if (!running) { if (done()) gl.clear(gl.COLOR_BUFFER_BIT); else draw(performance.now()); } wake(); });
   document.addEventListener('visibilitychange', () => { cancelAnimationFrame(frame); running = false; wake(); });
   wake();
 }

@@ -3,8 +3,6 @@
 // It also publishes how far along the story is, which the river reads to freeze and then let go.
 // AI-assisted (Claude), 2026-11-29
 
-import {lenis, scrollToY} from './smooth';
-
 export const story = {progress: 0, freeze: 0, finder: 0, away: 0, hero: 0, shift: 0};
 
 const root = document.documentElement;
@@ -14,10 +12,13 @@ const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math
 const section = document.querySelector<HTMLElement>('.journey');
 const chapters = [...document.querySelectorAll<HTMLElement>('.chapter')];
 const finder = document.querySelector<HTMLElement>('.viewfinder');
+const payoff = document.querySelector<HTMLElement>('.payoff');
 const heroCopy = document.querySelector<HTMLElement>('.hero-copy');
 // The story runs over the first END of its scroll; after that the stats rise in, so the two never share a screen.
 // Each chapter owns one slot of it: it fades in at the start of its slot and is gone by the end, so only one
-// chapter is ever on screen. When you stop scrolling inside the story, the page settles on the nearest chapter.
+// chapter is ever on screen. After the last chapter the result line (.payoff) rises in and stays while the story
+// lets go, so the pause before the stats holds one thing instead of an empty screen. The page never scrolls itself
+// (the old settle-on-the-nearest-chapter snap was removed on 2026-12-10, from the design critique).
 const END = 0.9, SLOT = END / 4, FADE = 0.055;
 const holds = [0, 1, 2, 3].map((i) => i === 0 ? 0.09 : i * SLOT + SLOT / 2);
 
@@ -50,6 +51,12 @@ if (!still && section) {
       if (i === 2) story.finder = o;
     });
     finder?.style.setProperty('--vf', story.finder.toFixed(3));
+    if (payoff) {
+      const o = smooth(END - 0.01, END + 0.035, p);
+      payoff.style.setProperty('--o', o.toFixed(3));
+      payoff.style.setProperty('--y', `${((1 - o) * 24).toFixed(1)}px`);
+      payoff.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+    }
     if (heroCopy) {
       const h = smooth(0.02, 0.45, scrollY / innerHeight);
       heroCopy.style.opacity = String(1 - h);
@@ -60,24 +67,6 @@ if (!still && section) {
   addEventListener('scroll', queue, {passive: true});
   addEventListener('resize', queue);
   update();
-
-  // Settle on the nearest chapter (or the hero, or the stats) once scrolling stops inside the story.
-  const intro = document.getElementById('intro');
-  let rest = 0, touching = false;
-  addEventListener('touchstart', () => { touching = true; }, {passive: true});
-  addEventListener('touchend', () => { touching = false; arm(); }, {passive: true});
-  function settle() {
-    if (touching) return;
-    const p = (scrollY - top) / run;
-    if (p < -0.6 || p > END + 0.08) return;
-    const bar = Math.max(...['.bar', '.menu-btn'].map((q) => document.querySelector(q)?.getBoundingClientRect().bottom ?? 0));
-    const stops = [0, ...holds.map((h) => top + run * h)];
-    if (intro) stops.push(intro.getBoundingClientRect().top + scrollY - Math.max(bar, 64) - 24);
-    const y = stops.reduce((a, b) => Math.abs(b - scrollY) < Math.abs(a - scrollY) ? b : a);
-    if (Math.abs(y - scrollY) > 3) scrollToY(y, 0.75);
-  }
-  function arm() { clearTimeout(rest); rest = window.setTimeout(settle, 160); }
-  if (lenis) lenis.on('scroll', arm); else addEventListener('scroll', arm, {passive: true});
 } else {
   story.freeze = 0.55;
 }

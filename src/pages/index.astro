@@ -63,6 +63,11 @@ const fmt = (n: number) => n.toLocaleString('en-US');
     <div class="chapter" data-at="1"><h2>Someone has to go and look</h2><p>USGS crews note river ice by hand when they visit a gage to measure its flow. From November 2023 to April 2026, crews at northern gages noted ice on 5,177 visits at 1,624 sites.</p></div>
     <div class="chapter" data-at="2"><h2>Cameras are already watching</h2><p>{fmt(heat.network.length)} USGS webcams watch rivers and lakes in cold regions, most taking a photo at least once an hour. Nobody has time to read them all.</p></div>
     <div class="chapter" data-at="3"><h2>So I taught a model to read them</h2><p>Each crew visit labels a camera photo taken within 80 minutes of it, once the crew is out of frame. A model learns ice from open water on those photos, then gets tested on rivers it never saw.</p></div>
+    <div class="payoff">
+      <p class="payoff-line">Tested on 39 rivers it never saw</p>
+      <p class="payoff-note">Balanced accuracy 0.941 <span class="nowrap">(95% CI 0.90–0.98)</span> on 209 photos</p>
+      <a class="payoff-cue" href="#intro">The numbers <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
   </div>
 </section>
 </Fragment>
@@ -71,8 +76,8 @@ const fmt = (n: number) => n.toLocaleString('en-US');
   <ul class="stats">
     <li class="stat-tile"><p class="stat" data-count="1815">1,815</p><p>labelled photos, each matched to a crew visit</p></li>
     <li class="stat-tile"><p class="stat" data-count={heat.cameras}>{heat.cameras}</p><p>cameras in {heat.states} states</p></li>
-    <li class="stat-tile"><p class="stat">0.941</p><p>balanced accuracy on rivers it never saw</p></li>
-    <li class="stat-tile"><p class="stat">+0.17</p><p>better than guessing from the month alone</p></li>
+    <li class="stat-tile"><p class="stat">0.941</p><p>balanced accuracy on 39 rivers it never saw (0.90–0.98)</p></li>
+    <li class="stat-tile"><p class="stat">+0.17</p><p>vs 0.77 for a month-only guess</p></li>
   </ul>
 </section>
 
