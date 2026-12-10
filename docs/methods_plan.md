@@ -131,3 +131,20 @@ torch / torchvision / collections / builtins; otherwise stop and ask Connor.
   with their labels: an external test with a different label source. Before scoring, check whether their camera(s)
   appear in our development data and report results with and without any overlap.
 - **R2, their recipe retrained on our folds** (ResNet-50 fine-tuned): needs a GPU; deferred to Colab.
+
+## Amendment 7 (2026-12-10, before running): more labelled data
+Connor asked for more data and a better model. Only real USGS labels are used; the 2026-27 winter is not touched;
+no held-out set is scored (amendment 3). Selection rules as in the main plan (3 fold assignments, gage bootstrap).
+- **D1, extra frames as training data.** Each dev training photo's QC-passing extra frames from the same crew visit
+  (`data/extra_frames/frames.csv`; 1,045 frames for 719 dev photos; same label, same gage group and fold) are added
+  to the training rows. Scored only on the original photos. Model: v1 recipe (DINOv2-S CLS + class-weighted logistic
+  regression, C by inner grouped CV with extras kept in their photo's group). Variants: (a) extras at weight 1 (main);
+  (b) extras at weight 0.5. Mechanism: more views of the same scene average out frame-level light and weather; label
+  noise is unchanged, so a large gain is not expected.
+- **D2, shore-ice and anchor-ice visits** (250 USGS field visits at camera gages labelled "Ice - Shore" or
+  "Ice - Anchor", never used): pair photos with the project's existing rules (`src/pair_images.py`, crew-free windows,
+  QC), download, embed (DINOv2-S CLS). Only visits at development gage groups are used; any at locked-test gages are
+  set aside unscored. Analyses on dev: (i) how v1 scores shore-ice photos (descriptive); (ii) adding shore-ice photos
+  to training as "not ice cover" (main) vs leaving them out, scored on the original ice / open dev photos; (iii) an
+  "any ice" view (cover ∪ shore ∪ anchor vs clear) reported descriptively for the partial-ice gap seen in the RIce-Net
+  external test.
