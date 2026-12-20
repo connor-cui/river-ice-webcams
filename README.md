@@ -8,6 +8,18 @@ time. The webcams are already up, so a model like this could track ice on many r
 
 **Project site:** [river-ice-site.vercel.app](https://river-ice-site.vercel.app)
 
+## Highlights
+
+- **0.941 balanced accuracy on rivers it had never seen.** The final test used 39 river gages held out from all
+  development and was scored exactly once.
+- **Far ahead of the standard shortcuts.** It beat a month-of-year rule by 0.17 and a freezing-degree-days weather rule
+  by 0.32 (both p < 0.001).
+- **It holds up across years.** On the 2022-23 winter, which no model saw, it scored 0.916.
+- **It reads the river, not the scenery.** Masking and swap tests show the prediction mainly follows the water.
+- **It caught errors in the official labels.** A blind photo check found that about 8% of held-out USGS "ice cover"
+  labels actually show open water.
+- **Public project site** with a live USGS camera feed and an ice map.
+
 ## How it works
 
 Each photo goes through DINOv2, a pretrained vision model that turns an image into features. A logistic regression
