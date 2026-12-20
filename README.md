@@ -1,5 +1,39 @@
 # River ice vs open water from USGS webcams
 
+A computer-vision model that looks at photos from U.S. Geological Survey river webcams and decides whether the river
+is covered in ice or open water. By Connor Cui.
+
+River ice can cause ice-jam floods and affects boating and safety, but it is usually checked by hand, one river at a
+time. The webcams are already up, so a model like this could track ice on many rivers at once.
+
+**Project site:** [river-ice-site.vercel.app](https://river-ice-site.vercel.app)
+
+## How it works
+
+Each photo goes through DINOv2, a pretrained vision model that turns an image into features. A logistic regression
+then makes the ice-or-open call. Labels come from USGS field visits that recorded ice cover on the day of the photo.
+
+## Results
+
+Balanced accuracy is the average of ice recall and open-water recall; brackets are 95% intervals. All numbers are in
+`docs/results_summary.md`, each with its source file.
+
+| Test | Photos | Model | Balanced accuracy |
+|---|---|---|---|
+| Locked test: 39 river gages never used in development, scored once | 209 | DINOv2-small probe (v1) | **0.941** [0.901, 0.975] |
+| Same test, month-of-year rule | 209 | baseline | 0.768 [0.686, 0.844] |
+| Same test, freezing-degree-days rule | 209 | baseline | 0.626 [0.542, 0.707] |
+| Winter 2022-23, a winter no model saw | 256 | v1 | 0.916 [0.834, 0.981] |
+| Cross-validation over all 1,815 labelled photos | 1,815 | v2 recipe | 0.932 [0.914, 0.950] |
+
+Checks behind these numbers: a random split would inflate the score, so every split keeps whole rivers apart; the
+model mainly reads the water, not the banks; and in a blind check of held-out photos, about 8% of USGS "ice cover" labels show open water.
+
+It has only been tested on northern-US USGS cameras, in daylight, November to April, full ice cover versus clear water.
+The next real test is the 2026-27 winter, scored once after 31 May 2027 (`docs/winter_2026_27_protocol.md`).
+
+## AI use and ISEF status
+
 Connor's ISEF 2027 project (Earth & Environmental Sciences). AI-assisted code is marked in each file and
 logged in `ai_log.md`; the lab notebook is `notebook.md`; the plan is `docs/plan.md`.
 
